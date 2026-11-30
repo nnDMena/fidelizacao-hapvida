@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -416,6 +416,11 @@
               </thead>
               <tbody id="finalizados-tbody" class="divide-y divide-slate-100 text-slate-700"></tbody>
             </table>
+            <div id="paginacao-finalizados" class="flex items-center justify-end gap-3 px-3 py-2 text-sm">
+              <button type="button" disabled onclick="mudarPaginaCofre(-1)" class="px-2 py-1 disabled:opacity-40">Anterior</button>
+              <span aria-live="polite"></span>
+              <button type="button" disabled onclick="mudarPaginaCofre(1)" class="px-2 py-1 disabled:opacity-40">Próxima</button>
+            </div>
           </div>
         </div>
       </div>
@@ -516,6 +521,11 @@
               </thead>
               <tbody id="historico-tbody" class="divide-y divide-slate-100 text-slate-700"></tbody>
             </table>
+            <div id="paginacao-historico" class="flex items-center justify-end gap-3 px-3 py-2 text-sm">
+              <button type="button" disabled onclick="mudarPaginaCofre(-1)" class="px-2 py-1 disabled:opacity-40">Anterior</button>
+              <span aria-live="polite"></span>
+              <button type="button" disabled onclick="mudarPaginaCofre(1)" class="px-2 py-1 disabled:opacity-40">Próxima</button>
+            </div>
           </div>
         </div>
       </div>
@@ -776,7 +786,7 @@
               <i class="fa-solid fa-file-invoice-dollar text-indigo-600"></i> Informações Cadastrais da Guia
             </h3>
             <span class="text-[10.5px] sm:text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 sm:px-2.5 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1">
-              <i class="fa-solid fa-cloud-arrow-up text-[9px] sm:text-[10px]"></i> Sincronizado na Nuvem
+              <i class="fa-solid fa-cloud-arrow-up text-[9px] sm:text-[10px]"></i> <span id="statusSalvamentoFicha" aria-live="polite">Ficha</span>
             </span>
           </div>
 
@@ -1433,7 +1443,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       if (msgErro) msgErro.classList.add('hidden');
       operadorAtual = escolhido;
-      localStorage.setItem('hapvida_operador_ativo', operadorAtual);
+      gravarLocal('hapvida_operador_ativo', operadorAtual);
       sessionStorage.setItem('hapvida_sessao_autenticada', 'true');
       atualizarLabelOperador();
       fecharModalOperador();
@@ -1596,50 +1606,131 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (isTextoNaoFinalizado(obj.MICRO_DESFECHO)) obj.MICRO_DESFECHO = '';
     }
 
-    let activeCases = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    let historyLog = JSON.parse(localStorage.getItem(HISTORY_KEY)) || {};
-    let vaultCases = JSON.parse(localStorage.getItem(VAULT_CASES_KEY)) || {};
-    try {
-      let mudou = false;
-      activeCases.forEach(c => {
-        if (c && (isTextoNaoFinalizado(c.FINALIZACAO_SIGO) || isTextoNaoFinalizado(c.ULTIMO_DESFECHO) || isTextoNaoFinalizado(c.DESFECHO))) {
-          limparTextosNaoFinalizados(c);
-          mudou = true;
-        }
-      });
-      if (mudou) localStorage.setItem(STORAGE_KEY, JSON.stringify(activeCases));
-
-      let mudouVault = false;
-      Object.values(vaultCases).forEach(c => {
-        if (c && (isTextoNaoFinalizado(c.FINALIZACAO_SIGO) || isTextoNaoFinalizado(c.ULTIMO_DESFECHO) || isTextoNaoFinalizado(c.DESFECHO))) {
-          limparTextosNaoFinalizados(c);
-          mudouVault = true;
-        }
-      });
-      if (mudouVault) localStorage.setItem(VAULT_CASES_KEY, JSON.stringify(vaultCases));
-
-      let mudouHist = false;
-      Object.keys(historyLog).forEach(cod => {
-        if (Array.isArray(historyLog[cod])) {
-          historyLog[cod].forEach(l => {
-            if (l) {
-              if (isTextoNaoFinalizado(l.sigo)) { l.sigo = ''; mudouHist = true; }
-              if (isTextoNaoFinalizado(l.desfecho)) { l.desfecho = ''; mudouHist = true; }
-            }
-          });
-        }
-      });
-      if (mudouHist) localStorage.setItem(HISTORY_KEY, JSON.stringify(historyLog));
-    } catch (_) {}
-    let currentCase = null;
-    let currentView = 'kanban';
-
     const isAmbienteLocal = typeof window !== 'undefined' && (
       window.location.protocol === 'file:' || 
       window.location.hostname === 'localhost' || 
       window.location.hostname === '127.0.0.1' || 
       window.location.hostname === ''
     );
+
+    const TAMANHO_PAGINA_COFRE = 100;
+    let cofreCompleto = false;
+    let consultaCofre = null;
+    let paginaCofre = 0;
+    let aberturaFicha = 0;
+    let consultaVista = 0;
+    let statusCofre = '';
+    const filasLogs = new Map();
+
+    function lerCacheLocal(chave, padrao) {
+      try {
+        return JSON.parse(localStorage.getItem(chave)) ?? padrao;
+      } catch (_) {
+        return padrao;
+      }
+    }
+
+    function gravarLocal(chave, valor) {
+      try {
+        localStorage.setItem(chave, valor);
+      } catch (_) {
+        // O cache é opcional e nunca determina o resultado de uma gravação na nuvem.
+      }
+    }
+
+    function gravarCacheCasosLocais() {
+      if (supabaseClient || !isAmbienteLocal) return;
+      gravarLocal(STORAGE_KEY, JSON.stringify(activeCases));
+      gravarLocal(VAULT_CASES_KEY, JSON.stringify(vaultCases));
+      gravarLocal(HISTORY_KEY, JSON.stringify(historyLog));
+    }
+
+    function erroOperacaoNuvem(texto, erro) {
+      console.warn(texto, erro);
+      const banner = document.getElementById('cloud-status-banner');
+      const label = document.getElementById('cloud-status-text');
+      if (banner) banner.classList.remove('hidden');
+      if (label) label.textContent = texto;
+    }
+
+    async function consultarPaginas(tabela, campos) {
+      const linhas = [];
+      for (let inicio = 0; ; inicio += TAMANHO_PAGINA_COFRE) {
+        const { data, error } = await supabaseClient.from(tabela).select(campos)
+          .order('cd_usuario').range(inicio, inicio + TAMANHO_PAGINA_COFRE - 1);
+        if (error) throw error;
+        linhas.push(...(data || []));
+        if ((data || []).length < TAMANHO_PAGINA_COFRE) return linhas;
+      }
+    }
+
+    async function garantirIndiceCofre() {
+      if (!supabaseClient || cofreCompleto) return;
+      if (!isCloudConnected) throw new Error('Conecte-se à nuvem para consultar o cofre.');
+      if (!consultaCofre) {
+        consultaCofre = consultarPaginas('cofre_casos', 'cd_usuario, dados').then(rows => {
+          for (const { cd_usuario, dados } of rows) {
+            if (!dados) continue;
+            limparTextosNaoFinalizados(dados);
+            if (!vaultCases[cd_usuario]) vaultCases[cd_usuario] = dados;
+          }
+          cofreCompleto = true;
+        }).finally(() => { consultaCofre = null; });
+      }
+      await consultaCofre;
+    }
+
+    async function consultarHistoricoFicha(codigo) {
+      if (!supabaseClient || !isCloudConnected) return;
+      const [cofre, logs] = await Promise.all([
+        supabaseClient.from('cofre_casos').select('dados').eq('cd_usuario', codigo).maybeSingle(),
+        supabaseClient.from('cofre_logs').select('itens').eq('cd_usuario', codigo).maybeSingle()
+      ]);
+      if (cofre.error || logs.error) throw cofre.error || logs.error;
+      if (cofre.data?.dados) {
+        limparTextosNaoFinalizados(cofre.data.dados);
+        vaultCases[codigo] = cofre.data.dados;
+      } else {
+        delete vaultCases[codigo];
+      }
+      if (!filasLogs.has(codigo)) historyLog[codigo] = logs.data?.itens || [];
+    }
+
+    async function consultarLogsImportacao(codigos) {
+      const unicos = [...new Set(codigos)].filter(Boolean);
+      for (let i = 0; i < unicos.length; i += TAMANHO_PAGINA_COFRE) {
+        const { data, error } = await supabaseClient.from('cofre_logs').select('cd_usuario,itens')
+          .in('cd_usuario', unicos.slice(i, i + TAMANHO_PAGINA_COFRE));
+        if (error) throw error;
+        for (const { cd_usuario, itens } of data || []) {
+          if (!filasLogs.has(cd_usuario)) historyLog[cd_usuario] = itens || [];
+        }
+      }
+    }
+
+    function paginaHistorico(linhas) {
+      if (!supabaseClient) return linhas;
+      const paginas = Math.max(1, Math.ceil(linhas.length / 50));
+      paginaCofre = Math.min(paginaCofre, paginas - 1);
+      const el = document.getElementById('paginacao-' + currentView);
+      if (el) {
+        el.querySelector('span').textContent = statusCofre || (linhas.length ? `Página ${paginaCofre + 1} de ${paginas}` : '');
+        const [anterior, proxima] = el.querySelectorAll('button');
+        anterior.disabled = paginaCofre === 0 || Boolean(statusCofre);
+        proxima.disabled = paginaCofre + 1 >= paginas || Boolean(statusCofre);
+      }
+      return linhas.slice(paginaCofre * 50, (paginaCofre + 1) * 50);
+    }
+
+    function mudarPaginaCofre(delta) {
+      paginaCofre = Math.max(0, paginaCofre + delta);
+      render();
+    }
+    let activeCases = isAmbienteLocal ? lerCacheLocal(STORAGE_KEY, []) : [];
+    let historyLog = isAmbienteLocal ? lerCacheLocal(HISTORY_KEY, {}) : {};
+    let vaultCases = isAmbienteLocal ? lerCacheLocal(VAULT_CASES_KEY, {}) : {};
+    let currentCase = null;
+    let currentView = 'kanban';
 
     async function initSupabase() {
       const banner = document.getElementById('cloud-status-banner');
@@ -1672,7 +1763,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           // Auto-correção caso o navegador tenha gravado a URL com o erro de digitação antigo ('qq')
           if (config && config.url && config.url.includes('fqetzdaansqqbgvavrrg')) {
             config.url = config.url.replace('fqetzdaansqqbgvavrrg', 'fqetzdaansqgbgvavrrg');
-            localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify(config));
+            gravarLocal(SUPABASE_CONFIG_KEY, JSON.stringify(config));
           }
         } catch (e) { console.error('Erro config salva:', e); }
       }
@@ -1699,7 +1790,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         supabaseClient = window.supabase.createClient(config.url, config.anonKey);
 
         await carregarDadosIniciaisNuvem();
-        iniciarOuvintesTempoReal();
+        if (isCloudConnected) iniciarOuvintesTempoReal();
       } catch (err) {
         console.error('Falha ao conectar no Supabase:', err);
         isCloudConnected = false;
@@ -1753,7 +1844,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         return;
       }
       const config = { url, anonKey };
-      localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify(config));
+      gravarLocal(SUPABASE_CONFIG_KEY, JSON.stringify(config));
       fecharConfigNuvem();
       await initSupabase();
       alert('ConfiguraÃ§Ã£o salva! Conectando ao Supabase...');
@@ -1838,76 +1929,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           throw atvErr;
         }
 
-        if (atvData && atvData.length > 0) {
-          activeCases = atvData.map(r => r.dados);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(activeCases));
-          render();
-        } else if (activeCases && activeCases.length > 0) {
-          // A nuvem está vazia, mas o operador tem casos locais: envia para o Supabase
-          try {
-            const rows = activeCases.map(c => ({
-              cd_usuario: String(c.CD_USUARIO).trim(),
-              dados: c,
-              updated_at: new Date().toISOString()
-            }));
-            await supabaseClient.from('casos_ativos').upsert(rows);
-          } catch (e) {
-            console.warn('Erro seed ativos:', e);
-          }
-        }
-
-        // 2. Cofre de Casos
-        const { data: vltData, error: vltErr } = await supabaseClient.from('cofre_casos').select('cd_usuario, dados');
-        if (!vltErr && vltData && vltData.length > 0) {
-          vltData.forEach(r => {
-            if (r.dados) limparTextosNaoFinalizados(r.dados);
-            vaultCases[r.cd_usuario] = r.dados;
-          });
-          localStorage.setItem(VAULT_CASES_KEY, JSON.stringify(vaultCases));
-          render();
-        } else if (Object.keys(vaultCases).length > 0) {
-          try {
-            const vRows = Object.keys(vaultCases).map(k => ({
-              cd_usuario: k,
-              dados: vaultCases[k],
-              updated_at: new Date().toISOString()
-            }));
-            for (let i = 0; i < vRows.length; i += 100) {
-              await supabaseClient.from('cofre_casos').upsert(vRows.slice(i, i + 100));
-            }
-          } catch (e) {
-            console.warn('Erro seed cofre:', e);
-          }
-        }
-
-        // 3. Cofre Logs
-        const { data: logData, error: logErr } = await supabaseClient.from('cofre_logs').select('cd_usuario, itens');
-        if (!logErr && logData && logData.length > 0) {
-          logData.forEach(r => {
-            historyLog[r.cd_usuario] = r.itens || [];
-          });
-          localStorage.setItem(HISTORY_KEY, JSON.stringify(historyLog));
-          if (currentCase) renderSingleTimeline();
-        } else if (Object.keys(historyLog).length > 0) {
-          try {
-            const lRows = Object.keys(historyLog).map(k => ({
-              cd_usuario: k,
-              itens: historyLog[k] || [],
-              updated_at: new Date().toISOString()
-            }));
-            for (let i = 0; i < lRows.length; i += 100) {
-              await supabaseClient.from('cofre_logs').upsert(lRows.slice(i, i + 100));
-            }
-          } catch (e) {
-            console.warn('Erro seed logs:', e);
-          }
-        }
+        activeCases = (atvData || []).map(r => r.dados).filter(Boolean);
 
         // Conexão bem-sucedida!
         isCloudConnected = true;
         if (banner) banner.classList.add('hidden');
         if (badge) badge.className = 'text-[9px] sm:text-[10px] bg-emerald-900/90 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-700/60 flex items-center gap-1 shrink-0';
         if (label) label.innerText = 'Conectado';
+        render();
 
       } catch (err) {
         console.warn('Erro ao carregar dados do Supabase:', err);
@@ -1938,13 +1967,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     function agendarSalvarLocalStorage(ms = 400) {
       if (timerRealtimeStorage) clearTimeout(timerRealtimeStorage);
       timerRealtimeStorage = setTimeout(() => {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(activeCases));
-          localStorage.setItem(VAULT_CASES_KEY, JSON.stringify(vaultCases));
-          localStorage.setItem(HISTORY_KEY, JSON.stringify(historyLog));
-        } catch (e) {
-          console.warn('Alerta storage background:', e);
-        }
+        gravarCacheCasosLocais();
       }, ms);
     }
 
@@ -1983,37 +2006,19 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         })
         .subscribe();
 
-      // 2. Escutar Cofre de Casos Arquivados
-      supabaseClient
-        .channel('canal_cofre_casos')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'cofre_casos' }, (payload) => {
-          if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
-            const cd = payload.new.cd_usuario;
-            vaultCases[cd] = payload.new.dados;
-            agendarSalvarLocalStorage(500);
-            agendarRealtimeRender(100);
-          }
-        })
-        .subscribe();
-
-      // 3. Escutar Linhas do Tempo / Logs
-      supabaseClient
-        .channel('canal_cofre_logs')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'cofre_logs' }, (payload) => {
-          if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
-            const cd = payload.new.cd_usuario;
-            historyLog[cd] = payload.new.itens || [];
-            agendarSalvarLocalStorage(500);
-            if (currentCase && String(currentCase.CD_USUARIO) === String(cd)) {
-              renderSingleTimeline();
-            }
-          }
-        })
-        .subscribe();
     }
 // ==========================================
     // OPERAÇÕES DE DADOS (NUVEM OU LOCAL)
     // ==========================================
+    function normalizarChaveBusca(txt) {
+      if (!txt) return '';
+      return String(txt).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+    function normalizarNomeBusca(txt) {
+      if (!txt) return '';
+      return normalizarTexto(String(txt).trim()).toUpperCase();
+    }
+
     function sanitizeDocId(id) {
       return String(id || '').trim().replace(/[\/\.#$\[\]]/g, '_');
     }
@@ -2028,12 +2033,19 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       vaultCases[cod] = payload;
 
       if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
-        supabaseClient.from('cofre_casos').upsert({
+        return Promise.resolve(supabaseClient.from('cofre_casos').upsert({
           cd_usuario: cod,
           dados: payload,
           updated_at: new Date().toISOString()
-        }).then(({ error }) => { if (error) console.error('Erro sync cofre_casos:', error); });
+        })).then(({ error }) => {
+          if (error) throw error;
+          return true;
+        }).catch(error => {
+          erroOperacaoNuvem('O Supabase não confirmou a gravação do cofre.', error);
+          return false;
+        });
       }
+      return Promise.resolve(isAmbienteLocal);
     }
 
     async function sincronizarCasoComNuvem(caso) {
@@ -2071,28 +2083,38 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         const item = { author, date, text: cleanText, ...extra };
         historyLog[cod].unshift(item);
         if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
-          supabaseClient.from('cofre_logs').upsert({
-            cd_usuario: cod,
-            itens: historyLog[cod],
-            updated_at: new Date().toISOString()
-          }).then(({ error }) => { if (error) console.error('Erro sync cofre_logs:', error); });
+          const anterior = filasLogs.get(cod) || Promise.resolve();
+          const fila = anterior.then(async () => {
+            for (let tentativa = 0; tentativa < 3; tentativa++) {
+              const { data, error } = await supabaseClient.from('cofre_logs')
+                .select('itens,updated_at').eq('cd_usuario', cod).maybeSingle();
+              if (error) throw error;
+              const itens = data?.itens || [];
+              if (itens.some(l => l.text === cleanText && l.author === author)) return;
+              const gravacao = { itens: [item, ...itens], updated_at: new Date().toISOString() };
+              if (!data) {
+                const novo = await supabaseClient.from('cofre_logs').insert({ cd_usuario: cod, ...gravacao });
+                if (!novo.error) return;
+                if (novo.error.code === '23505') continue;
+                throw novo.error;
+              }
+              let atualizacao = supabaseClient.from('cofre_logs').update(gravacao).eq('cd_usuario', cod);
+              atualizacao = data.updated_at ? atualizacao.eq('updated_at', data.updated_at) : atualizacao.is('updated_at', null);
+              const resposta = await atualizacao.select('cd_usuario');
+              if (resposta.error) throw resposta.error;
+              if (resposta.data?.length) return;
+            }
+            throw new Error('A linha do tempo mudou durante a gravação.');
+          }).catch(error => erroOperacaoNuvem('O Supabase não confirmou a gravação da linha do tempo.', error))
+            .finally(() => { if (filasLogs.get(cod) === fila) filasLogs.delete(cod); });
+          filasLogs.set(cod, fila);
         }
       }
     }
 
     function saveState(sincronizarTudo = false) {
-      try {
-        if (sincronizarTudo) {
-          activeCases.forEach(c => syncToVault(c));
-          localStorage.setItem(VAULT_CASES_KEY, JSON.stringify(vaultCases));
-        } else if (currentCase) {
-          syncToVault(currentCase);
-          localStorage.setItem(VAULT_CASES_KEY, JSON.stringify(vaultCases));
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(activeCases));
-      } catch (err) {
-        console.warn('Alerta de armazenamento:', err);
-      }
+      if (sincronizarTudo) activeCases.forEach(c => syncToVault(c));
+      gravarCacheCasosLocais();
     }
     function solicitarSubirPlanilha() {
       if (!isOperadorAdmin()) {
@@ -2885,15 +2907,6 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           // valores, pacote, observações, equipe, solicitante, contatos e demanda.
           // A planilha diária apenas atualiza prazos/SLA e preenche campos vazios.
           // =============================================================
-          function normalizarChaveBusca(txt) {
-            if (!txt) return '';
-            return String(txt).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-          }
-          function normalizarNomeBusca(txt) {
-            if (!txt) return '';
-            return normalizarTexto(String(txt).trim()).toUpperCase();
-          }
-
           const mapaCasosPorCodigo = new Map();
           const mapaCasosPorNome = new Map();
 
@@ -2915,6 +2928,16 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 mapaCasosPorNome.set(kNm, c);
               }
             }
+          }
+
+          if (supabaseClient) {
+            await garantirIndiceCofre();
+            const codigosDaPlanilha = new Set(dataRows.map(row => normalizarChaveBusca(row[mapeamentoColunas.CD_USUARIO])));
+            const nomesDaPlanilha = new Set(dataRows.map(row => normalizarNomeBusca(row[mapeamentoColunas.NM_USUARIO])));
+            const candidatos = [...activeCases, ...Object.values(vaultCases)].filter(c => c &&
+              (codigosDaPlanilha.has(normalizarChaveBusca(c.CD_USUARIO)) ||
+                nomesDaPlanilha.has(normalizarNomeBusca(c.NM_USUARIO))));
+            await consultarLogsImportacao(candidatos.map(c => String(c.CD_USUARIO || '').trim()));
           }
 
           // 1. Carrega primeiro do cofre (histórico geral)
@@ -3310,10 +3333,22 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       reader.readAsArrayBuffer(file);
     }
 
-    function exportarPlanilhaBaseHistorico() {
+    async function exportarPlanilhaBaseHistorico() {
       if (!isOperadorAdmin()) {
         alert('🔒 Acesso Restrito\nApenas os administradores (Fernando Mena e Vitor Hugo) têm permissão para exportar a planilha base.');
         return;
+      }
+      if (supabaseClient) {
+        try {
+          await garantirIndiceCofre();
+          const logs = await consultarPaginas('cofre_logs', 'cd_usuario,itens');
+          for (const { cd_usuario, itens } of logs) {
+            if (!filasLogs.has(cd_usuario)) historyLog[cd_usuario] = itens || [];
+          }
+        } catch (error) {
+          erroOperacaoNuvem('Exportação interrompida: não foi possível consultar todo o histórico.', error);
+          return;
+        }
       }
       const todosCodigos = Object.keys(vaultCases);
       if (todosCodigos.length === 0 && Object.keys(historyLog).length === 0) {
@@ -3474,6 +3509,22 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function setView(view) {
       currentView = view;
+      paginaCofre = 0;
+      const versao = ++consultaVista;
+      statusCofre = '';
+      if ((view === 'finalizados' || view === 'historico' || view.startsWith('rubens_')) && supabaseClient && !cofreCompleto) {
+        statusCofre = 'Carregando registros…';
+        garantirIndiceCofre().then(() => {
+          if (versao !== consultaVista) return;
+          statusCofre = '';
+          render();
+        }).catch(error => {
+          if (versao !== consultaVista) return;
+          statusCofre = 'Falha ao consultar. Abra a aba novamente para tentar.';
+          erroOperacaoNuvem(statusCofre, error);
+          render();
+        });
+      }
       ['kanban', 'lista', 'fichas', 'finalizados', 'historico', 'rubens_consenso', 'rubens_onco', 'rubens_criticos', 'rubens_junta'].forEach(v => {
         const el = document.getElementById('view-' + v);
         const btn = document.getElementById('btn-view-' + v);
@@ -3849,6 +3900,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const m = document.getElementById('searchInputMobile');
       if (d && d.value !== termo) d.value = termo;
       if (m && m.value !== termo) m.value = termo;
+      paginaCofre = 0;
       if (timerDebounceBusca) clearTimeout(timerDebounceBusca);
       timerDebounceBusca = setTimeout(() => {
         render();
@@ -3975,31 +4027,37 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     let filtroEquipeHistorico = '';
 
     function setFiltroDataFinalizados(val) {
+      paginaCofre = 0;
       filtroDataFinalizados = val || '';
       render();
     }
     function limparFiltroDataFinalizados() {
+      paginaCofre = 0;
       filtroDataFinalizados = '';
       const el = document.getElementById('filtroDataFinalizados');
       if (el) el.value = '';
       render();
     }
     function setFiltroEquipeFinalizados(val) {
+      paginaCofre = 0;
       filtroEquipeFinalizados = val || '';
       render();
     }
 
     function setFiltroDataHistorico(val) {
+      paginaCofre = 0;
       filtroDataHistorico = val || '';
       render();
     }
     function limparFiltroDataHistorico() {
+      paginaCofre = 0;
       filtroDataHistorico = '';
       const el = document.getElementById('filtroDataHistorico');
       if (el) el.value = '';
       render();
     }
     function setFiltroEquipeHistorico(val) {
+      paginaCofre = 0;
       filtroEquipeHistorico = val || '';
       render();
     }
@@ -4470,9 +4528,19 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       autoSalvarProfissionais();
     }
 
-        function openCaseDetail(cod) {
-      currentCase = activeCases.find(c => String(c.CD_USUARIO) === String(cod)) || vaultCases[String(cod)];
+    async function openCaseDetail(cod) {
+      const codigo = String(cod).trim();
+      const versao = ++aberturaFicha;
+      try {
+        await consultarHistoricoFicha(codigo);
+      } catch (error) {
+        erroOperacaoNuvem('Não foi possível consultar o histórico desta ficha.', error);
+      }
+      if (versao !== aberturaFicha) return;
+      currentCase = activeCases.find(c => String(c.CD_USUARIO).trim() === codigo) || vaultCases[codigo];
       if (!currentCase) return;
+      const statusFicha = document.getElementById('statusSalvamentoFicha');
+      if (statusFicha) statusFicha.textContent = isAmbienteLocal ? 'Modo de teste local' : 'Ficha carregada';
 
       // Atualiza o hash da URL para permitir compartilhamento direto por link
       try {
@@ -4779,6 +4847,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     }
 
     function closeCaseDetail() {
+      aberturaFicha++;
       // Limpa o hash da URL ao voltar para a esteira
       try {
         history.replaceState(null, null, window.location.pathname + window.location.search);
@@ -5094,7 +5163,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }, 300);
     }
 
-    function executarSalvarProfissionaisAgora() {
+    async function executarSalvarProfissionaisAgora() {
       if (!currentCase) return;
       currentCase.VALOR_INICIAL = document.getElementById('editCaseValorInicial')?.value || '';
       currentCase.ORIGEM_VALOR_INICIAL = document.getElementById('editCaseOrigemValorInicial')?.value || '';
@@ -5148,22 +5217,33 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const idx = activeCases.findIndex(c => String(c.CD_USUARIO) === String(currentCase.CD_USUARIO));
       if (idx !== -1) activeCases[idx] = { ...currentCase };
       
-      // Salva no Supabase em segundo plano
-      if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
-        // Se o caso for finalizado ou já possuir desfecho, NUNCA envia para casos_ativos!
-        // Casos finalizados pertencem exclusivamente ao cofre_casos (já atualizado via syncToVault).
-        const ehFinalizado = isCasoComDesfechoOuFinalizado(currentCase);
-        if (!ehFinalizado && idx !== -1) {
-          supabaseClient.from('casos_ativos').upsert({
-            cd_usuario: String(currentCase.CD_USUARIO).trim(),
-            dados: currentCase,
-            updated_at: new Date().toISOString()
-          }).then(({ error }) => { if (error) console.error('Erro save caso ativo:', error); });
-        }
-      }
-
-      syncToVault(currentCase);
+      const ficha = currentCase;
+      const status = document.getElementById('statusSalvamentoFicha');
+      if (status) status.textContent = 'Salvando…';
+      const precisaAtivo = idx !== -1 && !isCasoComDesfechoOuFinalizado(ficha);
       saveState();
+      const salvarCofre = syncToVault(ficha);
+      try {
+        let resposta = null;
+        if (!isAmbienteLocal) {
+          if (!isCloudConnected || !supabaseClient) throw new Error('Sem conexão com o Supabase.');
+          if (precisaAtivo) {
+            resposta = await supabaseClient.from('casos_ativos').upsert({
+              cd_usuario: String(ficha.CD_USUARIO).trim(),
+              dados: { ...ficha },
+              updated_at: new Date().toISOString()
+            });
+          }
+        } else {
+          saveState();
+        }
+        const cofreSalvo = await salvarCofre;
+        if (!cofreSalvo || resposta?.error) throw resposta?.error || new Error('Gravação não confirmada.');
+        if (status && currentCase === ficha) status.textContent = isAmbienteLocal ? 'Modo de teste local' : 'Salvo no Supabase';
+      } catch (error) {
+        if (status && currentCase === ficha) status.textContent = 'Salvamento não confirmado';
+        erroOperacaoNuvem('Salvamento não confirmado. Mantenha a ficha aberta e tente novamente.', error);
+      }
     }
 
     const modelosFinalizacaoSIGO = {
@@ -5576,7 +5656,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const elSemResp = document.getElementById('badge-count-sem-responsavel');
       if (elSemResp) elSemResp.innerText = semResponsavel.length;
       const kpiFinEl = document.getElementById('kpi-concluidas');
-      if (kpiFinEl) kpiFinEl.innerText = countFinalizadosHoje;
+      if (kpiFinEl) kpiFinEl.innerText = supabaseClient && !cofreCompleto ? '—' : countFinalizadosHoje;
 
       // Destaca visualmente a pill de filtro ativa no mostrador
       const pTotal = document.getElementById('pill-kpi-total');
@@ -5747,7 +5827,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const badgeTabFin = document.getElementById('tab-count-finalizados');
       if (badgeTabFin) {
         const ehAdmin = isOperadorAdmin();
-        badgeTabFin.innerText = totalNoCofre;
+        badgeTabFin.innerText = supabaseClient && !cofreCompleto ? '—' : totalNoCofre;
         if (ehAdmin) {
           badgeTabFin.classList.remove('hidden');
         } else {
@@ -5755,7 +5835,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }
       }
       const kpiFin = document.getElementById('kpi-concluidas');
-      if (kpiFin) kpiFin.innerText = countFinalizadosHoje;
+      if (kpiFin) kpiFin.innerText = supabaseClient && !cofreCompleto ? '—' : countFinalizadosHoje;
 
       const tbodyFin = document.getElementById('finalizados-tbody');
       if (tbodyFin && currentView === 'finalizados') {
@@ -5771,7 +5851,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           return casoCorrespondeBusca(c, q);
         }).sort(compararFinalizadosMaisRecentes);
 
-        tbodyFin.innerHTML = listaFinalizados.length ? listaFinalizados.map(c => {
+        const paginaFin = paginaHistorico(listaFinalizados);
+        tbodyFin.innerHTML = paginaFin.length ? paginaFin.map(c => {
           const logs = historyLog[c.CD_USUARIO] || [];
           const ultimoLog = logs[0] ? `${logs[0].text} (${logs[0].date})` : (c.ULTIMO_DESFECHO || 'Sem parecer final');
           const dtFinStr = extrairDataFinBR(c, c.CD_USUARIO);
@@ -5833,7 +5914,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }).sort(compararFinalizadosMaisRecentes);
 
         const temFiltroAtivo = Boolean(q || filtroDataHistorico || filtroEquipeHistorico);
-        const listaCofreExibida = (!temFiltroAtivo && listaCofre.length > 250) ? listaCofre.slice(0, 250) : listaCofre;
+        const listaCofreExibida = supabaseClient ? paginaHistorico(listaCofre) : ((!temFiltroAtivo && listaCofre.length > 250) ? listaCofre.slice(0, 250) : listaCofre);
 
         tbodyHist.innerHTML = listaCofreExibida.length ? listaCofreExibida.map(c => {
           const logs = historyLog[c.CD_USUARIO] || [];
@@ -6252,40 +6333,16 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     
     // Abertura Direta via Link (Hash na URL #caso=...)
     function verificarCasoNaURL() {
-      const hash = window.location.hash;
-      if (hash && hash.includes('caso=')) {
-        const cod = decodeURIComponent(hash.split('caso=')[1].split('&')[0]);
-        if (cod) {
-          const abrirSeExistir = () => {
-            const achou = activeCases.find(c => String(c.CD_USUARIO) === String(cod)) || vaultCases[String(cod)];
-            if (achou) {
-              openCaseDetail(cod);
-              return true;
-            }
-            return false;
-          };
-
-          if (!abrirSeExistir()) {
-            let tentativas = 0;
-            const timer = setInterval(() => {
-              tentativas++;
-              if (abrirSeExistir() || tentativas > 20) {
-                clearInterval(timer);
-              }
-            }, 300);
-          }
-        }
-      }
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      const codigo = params.get('caso');
+      if (codigo && String(currentCase?.CD_USUARIO) !== codigo) openCaseDetail(codigo);
     }
 
     window.addEventListener('hashchange', verificarCasoNaURL);
-
-    // Inicialização da Aplicação e Conexão Supabase
-    initSupabase();
+    initSupabase().then(verificarCasoNaURL);
     popularSelectAssumiuCaso();
     popularSelectAdministrativo();
     render();
-    verificarCasoNaURL();
     atualizarLabelOperador();
 
     // Solicita login com usuário e senha na inicialização da sessão
