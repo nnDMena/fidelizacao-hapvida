@@ -369,6 +369,7 @@
                   <option value="Dr João Henrique">Dr João Henrique</option>
                   <option value="Dra Marcela Gutierre">Dra Marcela Gutierre</option>
                   <option value="Dr Murilo Fernandes">Dr Murilo Fernandes</option>
+                  <option value="Dr Rubens">Dr Rubens</option>
                 </optgroup>
                 <optgroup label="⚙️ Equipe Técnica">
                   <option value="Amanda Regina Marques Lira">Amanda Regina Marques Lira</option>
@@ -473,6 +474,7 @@
                   <option value="Dra Lorena Santana">Dra Lorena Santana</option>
                   <option value="Dra Marcela Gutierre">Dra Marcela Gutierre</option>
                   <option value="Dr Murilo Fernandes">Dr Murilo Fernandes</option>
+                  <option value="Dr Rubens">Dr Rubens</option>
                 </optgroup>
                 <optgroup label="⚙️ Equipe Técnica">
                   <option value="Amanda Regina Marques Lira">Amanda Regina Marques Lira</option>
@@ -895,7 +897,7 @@
                   <label for="editCaseSolicitante" class="text-[9.5px] sm:text-[10px] font-extrabold uppercase text-indigo-900 tracking-wider flex items-center gap-1 mb-1">
                     <i class="fa-solid fa-user-pen text-indigo-600"></i> Nome do Solicitante:
                   </label>
-                  <input type="text" id="editCaseSolicitante" oninput="autoSalvarProfissionais()" placeholder="Nome do Solicitante..." class="w-full bg-white font-bold text-slate-900 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs">
+                  <input type="text" id="editCaseSolicitante" oninput="autoSalvarProfissionais()" onchange="aoMudarSolicitante(this.value)" onblur="aoMudarSolicitante(this.value)" placeholder="Nome do Solicitante..." class="w-full bg-white font-bold text-slate-900 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs">
                 </div>
 
                 <!-- CONTATOS DO MÉDICO SOLICITANTE (PESSOAL / CLÍNICA OU SECRETÁRIA) -->
@@ -1023,7 +1025,7 @@
                   <i class="fa-solid fa-user-doctor text-indigo-600 text-[10px]"></i> Trocar Gerente:
                 </label>
                 <div class="relative">
-                  <select id="selectTrocarGerenteMedico" onchange="trocarGerenteMedicoCaso(this.value)" class="text-[10px] sm:text-[10.5px] font-bold text-slate-800 bg-white border border-indigo-200 rounded-md pl-1.5 pr-5 py-0.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer shadow-2xs">
+                  <select id="selectTrocarGerenteMedico" onchange="trocarGerenteMedicoCaso(this.value)" class="min-w-[125px] text-[10px] sm:text-[10.5px] font-bold text-slate-800 bg-white border border-indigo-200 rounded-md pl-1.5 pr-5 py-0.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer shadow-2xs">
                     <!-- Preenchido dinamicamente via JS -->
                   </select>
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1 text-indigo-500">
@@ -2008,6 +2010,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
       limparTextosNaoFinalizados(dados);
       vaultCases[codigo] = dados;
+      registrarContatoSolicitante(dados);
       if (casoDentroJanelaHistorico(dados)) codigosCofreRecente.add(codigo);
       else codigosCofreRecente.delete(codigo);
     }
@@ -2100,6 +2103,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             if (!dados) continue;
             limparTextosNaoFinalizados(dados);
             vaultCases[cd_usuario] = dados;
+            registrarContatoSolicitante(dados);
           }
           cofreCompleto = true;
         }).finally(() => { consultaCofre = null; });
@@ -2123,7 +2127,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const nmBenef = String(casoBase?.NM_USUARIO || '').trim();
       if (nmBenef && nmBenef.length > 3 && !nmBenef.startsWith('Beneficiário ')) {
         try {
-          const nmEscapado = nmBenef.replace(/[%_\\]/g, '\\$&');
+          const nmEscapado = nmBenef.replace(/[%_\\]/g, '\\$&').replace(/\s+/g, '%');
           const { data: passagens } = await supabaseClient
             .from('cofre_casos')
             .select('cd_usuario, dados')
@@ -2139,6 +2143,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 limparTextosNaoFinalizados(p.dados);
                 // Mantém em memória para a linha do tempo sem poluir a aba recente se > 7 dias
                 vaultCases[cdP] = p.dados;
+                registrarContatoSolicitante(p.dados);
               }
               if (cdP !== codigo) codsExtras.push(cdP);
             });
@@ -2388,11 +2393,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }
 
         activeCases = (atvData || []).map(r => r.dados).filter(Boolean);
+        reconstruirIndiceSolicitantesLocal();
 
         // Conexão bem-sucedida!
         isCloudConnected = true;
-        // Verifica cache antigo com segurança: limpa apenas se não houver tratativas divergentes; caso haja, oferece backup.
-        verificarELimparCacheLegadoSeguro(activeCases);
+        // Limpa automaticamente o cache antigo do navegador ao conectar com sucesso na nuvem.
+        verificarELimparCacheLegadoSeguro();
         if (banner) banner.classList.add('hidden');
         if (badge) badge.className = 'text-[9px] sm:text-[10px] bg-emerald-900/90 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-700/60 flex items-center gap-1 shrink-0';
         if (label) label.innerText = 'Conectado';
@@ -2453,6 +2459,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
             const caso = payload.new?.dados;
             if (!caso || !caso.CD_USUARIO) return;
+            registrarContatoSolicitante(caso);
             const idx = activeCases.findIndex(c => String(c.CD_USUARIO) === String(caso.CD_USUARIO));
             if (idx !== -1) {
               activeCases[idx] = caso;
@@ -2524,6 +2531,455 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (!txt) return '';
       return normalizarTexto(String(txt).trim()).toUpperCase();
     }
+    function normalizarProcedimentoBusca(txt) {
+      if (!txt) return '';
+      const s = String(txt).trim();
+      if (!s || s === '-' || s === '--' || s === '---') return '';
+      const norm = normalizarTexto(s).toUpperCase();
+      if (!norm || norm === 'NAOINFORMADO' || norm === 'SEMPROCEDIMENTO' || norm === 'NULL' || norm === 'UNDEFINED') return '';
+      return norm;
+    }
+    function chaveTriplaCaso(codOuCaso, nome, proc) {
+      let c = codOuCaso;
+      let n = nome;
+      let p = proc;
+      if (codOuCaso && typeof codOuCaso === 'object') {
+        c = codOuCaso.CD_USUARIO;
+        n = codOuCaso.NM_USUARIO;
+        p = codOuCaso.PROCEDIMENTO_AGRUPADO;
+      }
+      const kCod = normalizarChaveBusca(c);
+      const kNm = normalizarNomeBusca(n);
+      const kProc = normalizarProcedimentoBusca(p);
+      if (!kCod || !kNm || !kProc) return '';
+      return `${kCod}|${kNm}|${kProc}`;
+    }
+
+    const CAMPOS_MOEDA_OPERADOR_ESQUERDA = ['VALOR_INICIAL', 'MENOR_VALOR', 'VALOR PACOTE', 'VALOR_RESOLUCAO'];
+    const CAMPOS_TEXTO_OPERADOR_ESQUERDA = [
+      'ORIGEM_VALOR_INICIAL', 'QUAL PACOTE?', 'PRESTADOR_PACOTE',
+      'OBSERVACAO', 'ENCAMINHAR',
+      'TIPO_DEMANDA', 'PRAZO_FINAL_DEMANDA',
+      'TIPO_DEMANDA_ALTERADO_POR', 'TIPO_DEMANDA_ALTERADO_EM',
+      'PRAZO_DEMANDA_ALTERADO_POR', 'PRAZO_DEMANDA_ALTERADO_EM',
+      'NM_SOLICITANTE'
+    ];
+    const MAX_PASSAGENS_PROCEDIMENTO = 8;
+
+    function valorTextoOperadorPreenchido(val) {
+      if (val === null || val === undefined) return false;
+      const s = String(val).trim();
+      if (!s || s === '-' || s === '--' || s === '---') return false;
+      const low = s.toLowerCase();
+      if (
+        low === 'não informado' || low === 'nao informado' ||
+        low === 'não atribuído' || low === 'nao atribuido' ||
+        low === 'não atribuída' || low === 'nao atribuida' ||
+        low === 'n/a' || low === 'null' || low === 'undefined'
+      ) return false;
+      return true;
+    }
+
+    function valorMonetarioPreenchido(val) {
+      if (!valorTextoOperadorPreenchido(val)) return false;
+      const s = String(val).trim();
+      if (s === '0' || s === '0,00' || s === '0.00' || s === 'R$ 0,00' || s === 'R$0,00') return false;
+      return parseMoedaBR(s) > 0;
+    }
+
+    function valorTelefoneValido(tel) {
+      if (!tel) return '';
+      const digitos = String(tel).replace(/\D/g, '');
+      if (digitos.length < 8) return '';
+      return formatarTelefoneValor(digitos);
+    }
+
+    function temDadosOperadorEsquerda(c) {
+      if (!c || typeof c !== 'object') return false;
+      if (CAMPOS_MOEDA_OPERADOR_ESQUERDA.some(k => valorMonetarioPreenchido(c[k]))) return true;
+      if (CAMPOS_TEXTO_OPERADOR_ESQUERDA.some(k => k !== 'NM_SOLICITANTE' && valorTextoOperadorPreenchido(c[k]))) return true;
+      if (valorTextoOperadorPreenchido(c.ASSUMIU_POR) || valorTextoOperadorPreenchido(c.ADMINISTRATIVO) || valorTextoOperadorPreenchido(c.GERENTE_MEDICO)) return true;
+      if (valorTelefoneValido(c.TEL_PESSOAL || c.CELULAR) || valorTelefoneValido(c.TEL_CLINICA || c.TELEFONE || c.TEL_SECRETARIA)) return true;
+      return false;
+    }
+
+    function extrairSnapshotProcedimento(c) {
+      if (!c || typeof c !== 'object') return null;
+      const chave = chaveTriplaCaso(c);
+      if (!chave || !temDadosOperadorEsquerda(c)) return null;
+      const snap = {
+        CD_USUARIO: String(c.CD_USUARIO || '').trim(),
+        NM_USUARIO: String(c.NM_USUARIO || '').trim(),
+        PROCEDIMENTO_AGRUPADO: String(c.PROCEDIMENTO_AGRUPADO || '').trim(),
+        TS_ATUALIZACAO: c.TS_ATUALIZACAO || obterDataCasoMs(c) || Date.now()
+      };
+      CAMPOS_MOEDA_OPERADOR_ESQUERDA.forEach(k => {
+        if (valorMonetarioPreenchido(c[k])) snap[k] = String(c[k]).trim();
+      });
+      CAMPOS_TEXTO_OPERADOR_ESQUERDA.forEach(k => {
+        const val = k === 'NM_SOLICITANTE' ? (c.NM_SOLICITANTE || c.SOLICITANTE) : c[k];
+        if (valorTextoOperadorPreenchido(val)) snap[k] = String(val).trim();
+      });
+      const telP = valorTelefoneValido(c.TEL_PESSOAL || c.CELULAR);
+      if (telP) snap.TEL_PESSOAL = telP;
+      const telC = valorTelefoneValido(c.TEL_CLINICA || c.TELEFONE || c.TEL_SECRETARIA);
+      if (telC) snap.TEL_CLINICA = telC;
+      if (valorTextoOperadorPreenchido(c.ASSUMIU_POR)) snap.ASSUMIU_POR = resolverNomeOperador(c.ASSUMIU_POR, 'equipe') || String(c.ASSUMIU_POR).trim();
+      if (valorTextoOperadorPreenchido(c.ADMINISTRATIVO)) snap.ADMINISTRATIVO = resolverNomeOperador(c.ADMINISTRATIVO, 'adm') || String(c.ADMINISTRATIVO).trim();
+      if (valorTextoOperadorPreenchido(c.GERENTE_MEDICO)) snap.GERENTE_MEDICO = resolverNomeGerente(c.GERENTE_MEDICO) || String(c.GERENTE_MEDICO).trim();
+      if (valorTextoOperadorPreenchido(c.DESFECHO)) snap.DESFECHO = String(c.DESFECHO).trim();
+      if (valorTextoOperadorPreenchido(c.FINALIZACAO_SIGO)) snap.FINALIZACAO_SIGO = String(c.FINALIZACAO_SIGO).trim();
+      if (c.DATA_FINALIZACAO) snap.DATA_FINALIZACAO = c.DATA_FINALIZACAO;
+      if (c.STATUS_COFRE) snap.STATUS_COFRE = c.STATUS_COFRE;
+      return snap;
+    }
+
+    function mesclarDoisSnapshots(antigo, novo) {
+      if (!antigo) return { ...novo };
+      if (!novo) return { ...antigo };
+      const tsA = antigo.TS_ATUALIZACAO || 0;
+      const tsN = novo.TS_ATUALIZACAO || 0;
+      const maisNovo = tsN >= tsA ? novo : antigo;
+      const maisAntigo = tsN >= tsA ? antigo : novo;
+      const resultado = { ...maisAntigo, ...maisNovo };
+      // Garante que nenhum campo preenchido no registro anterior seja perdido se o mais novo estiver vazio
+      CAMPOS_MOEDA_OPERADOR_ESQUERDA.forEach(k => {
+        if (!valorMonetarioPreenchido(resultado[k]) && valorMonetarioPreenchido(maisAntigo[k])) resultado[k] = maisAntigo[k];
+      });
+      CAMPOS_TEXTO_OPERADOR_ESQUERDA.forEach(k => {
+        if (!valorTextoOperadorPreenchido(resultado[k]) && valorTextoOperadorPreenchido(maisAntigo[k])) resultado[k] = maisAntigo[k];
+      });
+      if (!valorTelefoneValido(resultado.TEL_PESSOAL) && valorTelefoneValido(maisAntigo.TEL_PESSOAL)) resultado.TEL_PESSOAL = maisAntigo.TEL_PESSOAL;
+      if (!valorTelefoneValido(resultado.TEL_CLINICA) && valorTelefoneValido(maisAntigo.TEL_CLINICA)) resultado.TEL_CLINICA = maisAntigo.TEL_CLINICA;
+      ['ASSUMIU_POR', 'ADMINISTRATIVO', 'GERENTE_MEDICO'].forEach(k => {
+        if (!valorTextoOperadorPreenchido(resultado[k]) && valorTextoOperadorPreenchido(maisAntigo[k])) resultado[k] = maisAntigo[k];
+      });
+      resultado.TS_ATUALIZACAO = Math.max(tsA, tsN);
+      return resultado;
+    }
+
+    function salvarSnapshotProcedimentoNoCaso(caso, origemExtra = null) {
+      if (!caso || typeof caso !== 'object') return;
+      const mapa = new Map();
+      const inserir = (snap) => {
+        if (!snap) return;
+        const chave = chaveTriplaCaso(snap);
+        if (!chave) return;
+        mapa.set(chave, mesclarDoisSnapshots(mapa.get(chave), snap));
+      };
+      if (origemExtra && Array.isArray(origemExtra.PASSAGENS_POR_PROCEDIMENTO)) {
+        origemExtra.PASSAGENS_POR_PROCEDIMENTO.forEach(s => inserir(extrairSnapshotProcedimento(s)));
+      }
+      if (origemExtra) inserir(extrairSnapshotProcedimento(origemExtra));
+      if (Array.isArray(caso.PASSAGENS_POR_PROCEDIMENTO)) {
+        caso.PASSAGENS_POR_PROCEDIMENTO.forEach(s => inserir(extrairSnapshotProcedimento(s)));
+      }
+      inserir(extrairSnapshotProcedimento(caso));
+
+      const lista = Array.from(mapa.values())
+        .sort((a, b) => (b.TS_ATUALIZACAO || 0) - (a.TS_ATUALIZACAO || 0))
+        .slice(0, MAX_PASSAGENS_PROCEDIMENTO);
+      if (lista.length > 0) {
+        caso.PASSAGENS_POR_PROCEDIMENTO = lista;
+      }
+    }
+
+    function aplicarDadosOperadorDeOrigem(destino, origem) {
+      if (!destino || !origem) return false;
+      let alterou = false;
+
+      CAMPOS_MOEDA_OPERADOR_ESQUERDA.forEach(k => {
+        if (!valorMonetarioPreenchido(destino[k]) && valorMonetarioPreenchido(origem[k])) {
+          destino[k] = String(origem[k]).trim();
+          alterou = true;
+        }
+      });
+
+      CAMPOS_TEXTO_OPERADOR_ESQUERDA.forEach(k => {
+        const valDest = k === 'NM_SOLICITANTE' ? (destino.NM_SOLICITANTE || destino.SOLICITANTE) : destino[k];
+        const valOrig = k === 'NM_SOLICITANTE' ? (origem.NM_SOLICITANTE || origem.SOLICITANTE) : origem[k];
+        if (!valorTextoOperadorPreenchido(valDest) && valorTextoOperadorPreenchido(valOrig)) {
+          destino[k] = String(valOrig).trim();
+          alterou = true;
+        }
+      });
+
+      const telPOrig = valorTelefoneValido(origem.TEL_PESSOAL || origem.CELULAR);
+      if (!valorTelefoneValido(destino.TEL_PESSOAL || destino.CELULAR) && telPOrig) {
+        destino.TEL_PESSOAL = telPOrig;
+        alterou = true;
+      }
+      const telCOrig = valorTelefoneValido(origem.TEL_CLINICA || origem.TELEFONE || origem.TEL_SECRETARIA);
+      if (!valorTelefoneValido(destino.TEL_CLINICA || destino.TELEFONE || destino.TEL_SECRETARIA) && telCOrig) {
+        destino.TEL_CLINICA = telCOrig;
+        alterou = true;
+      }
+
+      if (!valorTextoOperadorPreenchido(destino.ASSUMIU_POR) && valorTextoOperadorPreenchido(origem.ASSUMIU_POR)) {
+        const res = resolverNomeOperador(origem.ASSUMIU_POR, 'equipe') || String(origem.ASSUMIU_POR).trim();
+        if (res) { destino.ASSUMIU_POR = res; alterou = true; }
+      }
+      if (!valorTextoOperadorPreenchido(destino.ADMINISTRATIVO) && valorTextoOperadorPreenchido(origem.ADMINISTRATIVO)) {
+        const res = resolverNomeOperador(origem.ADMINISTRATIVO, 'adm') || String(origem.ADMINISTRATIVO).trim();
+        if (res) { destino.ADMINISTRATIVO = res; alterou = true; }
+      }
+      if (!valorTextoOperadorPreenchido(destino.GERENTE_MEDICO) && valorTextoOperadorPreenchido(origem.GERENTE_MEDICO)) {
+        const res = resolverNomeGerente(origem.GERENTE_MEDICO) || String(origem.GERENTE_MEDICO).trim();
+        if (res) { destino.GERENTE_MEDICO = res; alterou = true; }
+      }
+
+      return alterou;
+    }
+
+    function encontrarHistoricosMesmoProcedimento(casoAlvo) {
+      const chaveAlvo = chaveTriplaCaso(casoAlvo);
+      if (!chaveAlvo) return [];
+      const candidatos = [];
+
+      const coletar = (item) => {
+        if (!item || typeof item !== 'object') return;
+        if (item !== casoAlvo && chaveTriplaCaso(item) === chaveAlvo && temDadosOperadorEsquerda(item)) {
+          candidatos.push(item);
+        }
+        if (Array.isArray(item.PASSAGENS_POR_PROCEDIMENTO)) {
+          item.PASSAGENS_POR_PROCEDIMENTO.forEach(snap => {
+            if (snap && chaveTriplaCaso(snap) === chaveAlvo && temDadosOperadorEsquerda(snap)) {
+              candidatos.push(snap);
+            }
+          });
+        }
+      };
+
+      if (Array.isArray(casoAlvo.PASSAGENS_POR_PROCEDIMENTO)) {
+        casoAlvo.PASSAGENS_POR_PROCEDIMENTO.forEach(snap => {
+          if (snap && chaveTriplaCaso(snap) === chaveAlvo && temDadosOperadorEsquerda(snap)) {
+            candidatos.push(snap);
+          }
+        });
+      }
+      (activeCases || []).forEach(coletar);
+      Object.values(vaultCases || {}).forEach(coletar);
+
+      candidatos.sort((a, b) => {
+        const tsA = a.TS_ATUALIZACAO || obterDataCasoMs(a) || 0;
+        const tsB = b.TS_ATUALIZACAO || obterDataCasoMs(b) || 0;
+        return tsB - tsA;
+      });
+      return candidatos;
+    }
+
+    function aplicarHistoricoMesmoProcedimentoNaFicha(ficha) {
+      if (!ficha) return false;
+      const historicos = encontrarHistoricosMesmoProcedimento(ficha);
+      if (historicos.length === 0) return false;
+      let alterou = false;
+      for (const hist of historicos) {
+        if (aplicarDadosOperadorDeOrigem(ficha, hist)) {
+          alterou = true;
+        }
+      }
+      return alterou;
+    }
+
+    // ==========================================
+    // BANCO DE CONTATOS DE MÉDICOS SOLICITANTES
+    // (Independente de paciente, código ou procedimento)
+    // ==========================================
+    const cacheContatosSolicitante = new Map();
+    const consultasSolicitanteNuvemTs = new Map();
+    let indiceSolicitantesInicializado = false;
+
+    function limparPrefixoSolicitante(nome) {
+      if (!nome) return '';
+      return String(nome)
+        .trim()
+        .replace(/^(?:dr\s*\(\s*a\s*\)\.?|dra?\.?|doutora?|m[eé]dic[oa])\s+/i, '')
+        .replace(/^(?:dr\s*\(\s*a\s*\)\.?|dra?\.?)\s+/i, '')
+        .trim();
+    }
+
+    function normalizarNomeSolicitante(nome) {
+      if (!nome) return '';
+      const semPrefixo = limparPrefixoSolicitante(nome);
+      const norm = normalizarTexto(semPrefixo).toUpperCase();
+      if (!norm || norm.length < 4) return '';
+      if (
+        norm === 'NAOINFORMADO' || norm === 'SEMSOLICITANTE' ||
+        norm === 'NAOATRIBUIDO' || norm === 'NULL' || norm === 'UNDEFINED'
+      ) return '';
+      return norm;
+    }
+
+    function termoBuscaSolicitanteIlike(nome) {
+      const semPrefixo = limparPrefixoSolicitante(nome);
+      const limpo = semPrefixo
+        .replace(/[%_\\,()]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (limpo.length < 4) return '';
+      return '%' + limpo.replace(/\s+/g, '%') + '%';
+    }
+
+    function registrarContatoSolicitante(caso, tsFallback = 0) {
+      if (!caso || typeof caso !== 'object') return;
+      const nome = caso.NM_SOLICITANTE || caso.SOLICITANTE || '';
+      const chave = normalizarNomeSolicitante(nome);
+      if (chave) {
+        const telP = valorTelefoneValido(caso.TEL_PESSOAL || caso.CELULAR);
+        const telC = valorTelefoneValido(caso.TEL_CLINICA || caso.TELEFONE || caso.TEL_SECRETARIA);
+        if (telP || telC) {
+          const ts = caso.TS_ATUALIZACAO || obterDataCasoMs(caso) || tsFallback || 0;
+          const atual = cacheContatosSolicitante.get(chave) || {
+            nomeOriginal: String(nome).trim(),
+            telPessoal: '',
+            tsPessoal: -1,
+            telClinica: '',
+            tsClinica: -1
+          };
+          if (telP && (!atual.telPessoal || ts >= atual.tsPessoal)) {
+            atual.telPessoal = telP;
+            atual.tsPessoal = ts;
+          }
+          if (telC && (!atual.telClinica || ts >= atual.tsClinica)) {
+            atual.telClinica = telC;
+            atual.tsClinica = ts;
+          }
+          cacheContatosSolicitante.set(chave, atual);
+        }
+      }
+      if (Array.isArray(caso.PASSAGENS_POR_PROCEDIMENTO)) {
+        caso.PASSAGENS_POR_PROCEDIMENTO.forEach(snap => registrarContatoSolicitante(snap, tsFallback));
+      }
+    }
+
+    function reconstruirIndiceSolicitantesLocal() {
+      Object.values(vaultCases || {}).forEach(c => registrarContatoSolicitante(c));
+      (activeCases || []).forEach(c => registrarContatoSolicitante(c));
+      indiceSolicitantesInicializado = true;
+    }
+
+    function obterContatosSolicitanteLocal(nomeSolicitante) {
+      const chave = normalizarNomeSolicitante(nomeSolicitante);
+      if (!chave) return { telPessoal: '', telClinica: '' };
+      if (!indiceSolicitantesInicializado) reconstruirIndiceSolicitantesLocal();
+      const reg = cacheContatosSolicitante.get(chave);
+      return {
+        telPessoal: reg?.telPessoal || '',
+        telClinica: reg?.telClinica || ''
+      };
+    }
+
+    async function buscarContatosSolicitanteNuvem(nomeSolicitante, forcarNuvem = false) {
+      const chave = normalizarNomeSolicitante(nomeSolicitante);
+      if (!chave) return { telPessoal: '', telClinica: '' };
+
+      const local = obterContatosSolicitanteLocal(nomeSolicitante);
+      if (local.telPessoal && local.telClinica) return local;
+
+      if (supabaseClient && isCloudConnected && !isAmbienteLocal) {
+        const ultimaConsulta = consultasSolicitanteNuvemTs.get(chave) || 0;
+        const jaConsultouRecente = (Date.now() - ultimaConsulta) < 120000;
+        if (forcarNuvem || !jaConsultouRecente) {
+          consultasSolicitanteNuvemTs.set(chave, Date.now());
+          const padrao = termoBuscaSolicitanteIlike(nomeSolicitante);
+          if (padrao) {
+            try {
+              const [resAtv, resCof] = await Promise.all([
+                supabaseClient
+                  .from('casos_ativos')
+                  .select('dados, updated_at')
+                  .ilike('dados->>NM_SOLICITANTE', padrao)
+                  .order('updated_at', { ascending: false })
+                  .limit(25),
+                supabaseClient
+                  .from('cofre_casos')
+                  .select('dados, updated_at')
+                  .ilike('dados->>NM_SOLICITANTE', padrao)
+                  .order('updated_at', { ascending: false })
+                  .limit(40)
+              ]);
+              const linhas = [...(resAtv.data || []), ...(resCof.data || [])];
+              for (const row of linhas) {
+                const d = row?.dados;
+                if (!d) continue;
+                const nomeRow = d.NM_SOLICITANTE || d.SOLICITANTE || '';
+                if (normalizarNomeSolicitante(nomeRow) !== chave) continue;
+                const tsRow = row.updated_at ? (Date.parse(row.updated_at) || 0) : 0;
+                registrarContatoSolicitante(d, tsRow);
+              }
+            } catch (errSolic) {
+              console.warn('Aviso ao consultar banco de contatos do solicitante:', errSolic);
+            }
+          }
+        }
+      }
+
+      const atualizado = cacheContatosSolicitante.get(chave);
+      return {
+        telPessoal: atualizado?.telPessoal || local.telPessoal || '',
+        telClinica: atualizado?.telClinica || local.telClinica || ''
+      };
+    }
+
+    async function aplicarContatosSolicitanteNoCaso(caso, consultarNuvem = true) {
+      if (!caso || typeof caso !== 'object') return false;
+      const nomeSolic = caso.NM_SOLICITANTE || caso.SOLICITANTE || '';
+      if (!normalizarNomeSolicitante(nomeSolic)) return false;
+
+      const faltaPessoal = !valorTelefoneValido(caso.TEL_PESSOAL || caso.CELULAR);
+      const faltaClinica = !valorTelefoneValido(caso.TEL_CLINICA || caso.TELEFONE || caso.TEL_SECRETARIA);
+      if (!faltaPessoal && !faltaClinica) return false;
+
+      const contatos = consultarNuvem
+        ? await buscarContatosSolicitanteNuvem(nomeSolic)
+        : obterContatosSolicitanteLocal(nomeSolic);
+
+      let alterou = false;
+      if (faltaPessoal && contatos.telPessoal) {
+        caso.TEL_PESSOAL = contatos.telPessoal;
+        alterou = true;
+      }
+      if (faltaClinica && contatos.telClinica) {
+        caso.TEL_CLINICA = contatos.telClinica;
+        alterou = true;
+      }
+      return alterou;
+    }
+
+    async function aoMudarSolicitante(valor) {
+      if (!currentCase) return;
+      const fichaRef = currentCase;
+      const elSolic = document.getElementById('editCaseSolicitante');
+      const nome = String(valor !== undefined ? valor : (elSolic?.value || '')).trim();
+      const chave = normalizarNomeSolicitante(nome);
+      if (!chave) return;
+
+      const elTelP = document.getElementById('editCaseTelPessoal');
+      const elTelC = document.getElementById('editCaseTelClinica');
+      const faltaPessoal = elTelP && !valorTelefoneValido(elTelP.value);
+      const faltaClinica = elTelC && !valorTelefoneValido(elTelC.value);
+      if (!faltaPessoal && !faltaClinica) return;
+
+      const contatos = await buscarContatosSolicitanteNuvem(nome);
+      if (currentCase !== fichaRef) return;
+      if (elSolic && normalizarNomeSolicitante(elSolic.value) !== chave) return;
+
+      let preenchido = false;
+      if (elTelP && !valorTelefoneValido(elTelP.value) && contatos.telPessoal) {
+        elTelP.value = contatos.telPessoal;
+        fichaRef.TEL_PESSOAL = contatos.telPessoal;
+        preenchido = true;
+      }
+      if (elTelC && !valorTelefoneValido(elTelC.value) && contatos.telClinica) {
+        elTelC.value = contatos.telClinica;
+        fichaRef.TEL_CLINICA = contatos.telClinica;
+        preenchido = true;
+      }
+      if (preenchido) {
+        atualizarLinksTelefone();
+        autoSalvarProfissionais();
+      }
+    }
 
     function sanitizeDocId(id) {
       return String(id || '').trim().replace(/[\/\.#$\[\]]/g, '_');
@@ -2534,6 +2990,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     function syncToVault(caso) {
       if (!caso || !caso.CD_USUARIO) return Promise.resolve(false);
       const cod = String(caso.CD_USUARIO).trim();
+      const anteriorCofre = vaultCases[cod] || null;
+      salvarSnapshotProcedimentoNoCaso(caso, anteriorCofre);
+      registrarContatoSolicitante(caso);
       const payload = {
         ...caso,
         ULTIMA_ATUALIZACAO: new Date().toLocaleString('pt-BR')
@@ -2886,7 +3345,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       "Dr Diego",
       "Dr João Henrique",
       "Dra Marcela Gutierre",
-      "Dr Murilo Fernandes"
+      "Dr Murilo Fernandes",
+      "Dr Rubens"
     ];
     const LISTA_GERENTES_MEDICOS_6_OPCOES = LISTA_GERENTES_MEDICOS_OFICIAL;
 
@@ -2905,6 +3365,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (limpo.includes('lorena') || limpo.includes('santana')) return 'Dra Lorena Santana';
       if (limpo.includes('marcela') || limpo.includes('gutierre')) return 'Dra Marcela Gutierre';
       if (limpo.includes('murilo') || limpo.includes('fernandes')) return 'Dr Murilo Fernandes';
+      if (limpo.includes('rubens') || limpo.includes('zapponi') || limpo.includes('nathan')) return 'Dr Rubens';
 
       if (/^dr\(a\)\.?\s*/i.test(str)) {
         const resto = str.replace(/^dr\(a\)\.?\s*/i, '').trim();
@@ -3465,32 +3926,44 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           let recuperadosDoCofre = 0;
 
           // =============================================================
-          // BLINDAGEM TOTAL CONTRA PERDA DE DADOS AO IMPORTAR PLANILHA:
-          // Se o caso já existe no sistema (por CD_USUARIO ou NM_USUARIO)
-          // na Esteira Ativa ou no Cofre (vaultCases), PRESERVA 100% dos dados:
-          // valores, pacote, observações, equipe, solicitante, contatos e demanda.
-          // A planilha diária apenas atualiza prazos/SLA e preenche campos vazios.
+          // BLINDAGEM DE HISTÓRICO POR CHAVE TRIPLA + BANCO DE SOLICITANTES:
+          // 1. Lado esquerdo (valores, pacote, observações, equipe, demanda):
+          //    busca e preenche dados efetuados por operadores SEMPRE que
+          //    Nome (NM_USUARIO) + Código Utente (CD_USUARIO) + Procedimento
+          //    Cirúrgico (PROCEDIMENTO_AGRUPADO) forem os mesmos.
+          //    Se o procedimento for diferente, preserva o procedimento anterior
+          //    em PASSAGENS_POR_PROCEDIMENTO e inicia limpo para o novo procedimento.
+          // 2. Contatos do Solicitante (TEL_PESSOAL / TEL_CLINICA):
+          //    busca automaticamente pelo Nome do Solicitante em toda a base,
+          //    independente de paciente, código ou procedimento.
           // =============================================================
           const mapaCasosPorCodigo = new Map();
-          const mapaCasosPorNome = new Map();
+          const mapaHistoricoPorTripla = new Map();
 
-          function registrarNoMapa(c) {
+          function registrarTriplaNoMapa(item, prioridadeAtivo = false) {
+            if (!item || typeof item !== 'object') return;
+            const chave = chaveTriplaCaso(item);
+            if (!chave) return;
+            const ts = item.TS_ATUALIZACAO || obterDataCasoMs(item) || 0;
+            const lista = mapaHistoricoPorTripla.get(chave) || [];
+            lista.push({ item, ts, prioridadeAtivo });
+            mapaHistoricoPorTripla.set(chave, lista);
+          }
+
+          function registrarNoMapa(c, prioridadeAtivo = false) {
             if (!c) return;
             const kCod = normalizarChaveBusca(c.CD_USUARIO);
-            const kNm = normalizarNomeBusca(c.NM_USUARIO);
             const tsAtual = obterDataCasoMs(c);
 
             if (kCod) {
               const existente = mapaCasosPorCodigo.get(kCod);
-              if (!existente || tsAtual >= obterDataCasoMs(existente)) {
+              if (!existente || prioridadeAtivo || tsAtual >= obterDataCasoMs(existente)) {
                 mapaCasosPorCodigo.set(kCod, c);
               }
             }
-            if (kNm) {
-              const existente = mapaCasosPorNome.get(kNm);
-              if (!existente || tsAtual >= obterDataCasoMs(existente)) {
-                mapaCasosPorNome.set(kNm, c);
-              }
+            registrarTriplaNoMapa(c, prioridadeAtivo);
+            if (Array.isArray(c.PASSAGENS_POR_PROCEDIMENTO)) {
+              c.PASSAGENS_POR_PROCEDIMENTO.forEach(snap => registrarTriplaNoMapa(snap, false));
             }
           }
 
@@ -3504,19 +3977,58 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             await consultarLogsImportacao(candidatos.map(c => String(c.CD_USUARIO || '').trim()));
           }
 
+          // Atualiza banco local de contatos de médicos solicitantes com 100% do cofre + esteira ativa
+          reconstruirIndiceSolicitantesLocal();
+
+          // Pré-indexa também contatos de solicitantes que já vierem preenchidos na própria planilha
+          dataRows.forEach((row) => {
+            if (!row || !Array.isArray(row)) return;
+            const idxSol = mapeamentoColunas.NM_SOLICITANTE;
+            const idxTelP = mapeamentoColunas.TEL_PESSOAL;
+            const idxTelC = mapeamentoColunas.TEL_CLINICA;
+            if (idxSol === undefined) return;
+            const nmSol = row[idxSol] !== undefined && row[idxSol] !== null ? String(row[idxSol]).trim() : '';
+            const tP = idxTelP !== undefined && row[idxTelP] !== undefined && row[idxTelP] !== null ? String(row[idxTelP]).trim() : '';
+            const tC = idxTelC !== undefined && row[idxTelC] !== undefined && row[idxTelC] !== null ? String(row[idxTelC]).trim() : '';
+            if (nmSol && (tP || tC)) {
+              registrarContatoSolicitante({ NM_SOLICITANTE: nmSol, TEL_PESSOAL: tP, TEL_CLINICA: tC }, Date.now());
+            }
+          });
+
           // 1. Carrega primeiro do cofre (histórico geral)
-          Object.values(vaultCases || {}).forEach(c => registrarNoMapa(c));
+          Object.values(vaultCases || {}).forEach(c => registrarNoMapa(c, false));
 
           // 2. Carrega da esteira ativa (tem prioridade por ter edições mais recentes em tela)
           const codigosAtivosAntes = new Set();
           const nomesAtivosAntes = new Set();
           activeCases.forEach(c => {
-            registrarNoMapa(c);
+            registrarNoMapa(c, true);
             const kCod = normalizarChaveBusca(c.CD_USUARIO);
             const kNm = normalizarNomeBusca(c.NM_USUARIO);
             if (kCod) codigosAtivosAntes.add(kCod);
             if (kNm) nomesAtivosAntes.add(kNm);
           });
+
+          // Ordena cada lista de histórico por chave tripla: ativos primeiro, depois mais recentes
+          mapaHistoricoPorTripla.forEach((lista) => {
+            lista.sort((a, b) => {
+              if (a.prioridadeAtivo !== b.prioridadeAtivo) return a.prioridadeAtivo ? -1 : 1;
+              return (b.ts || 0) - (a.ts || 0);
+            });
+          });
+
+          function aplicarContatosSolicitanteLocalNoCaso(casoObj) {
+            if (!casoObj) return;
+            const nmSol = casoObj.NM_SOLICITANTE || casoObj.SOLICITANTE || '';
+            if (!normalizarNomeSolicitante(nmSol)) return;
+            const contatos = obterContatosSolicitanteLocal(nmSol);
+            if (!valorTelefoneValido(casoObj.TEL_PESSOAL) && contatos.telPessoal) {
+              casoObj.TEL_PESSOAL = contatos.telPessoal;
+            }
+            if (!valorTelefoneValido(casoObj.TEL_CLINICA) && contatos.telClinica) {
+              casoObj.TEL_CLINICA = contatos.telClinica;
+            }
+          }
 
           const codigosNaNovaPlanilha = new Set();
           const codigosAtualizadosSet = new Set();
@@ -3576,11 +4088,44 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             if (obsAdmPlan) { const lg = addImmutableLog(codUsuario, 'ADM (Planilha)', dataHoje, obsAdmPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
             if (obsGeralPlan) { const lg = addImmutableLog(codUsuario, 'Observação (Planilha)', dataHoje, obsGeralPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
 
-            // Verifica se o caso já existe no sistema por CD_USUARIO ou NM_USUARIO
-            const casoExistente = (normCod && mapaCasosPorCodigo.get(normCod)) || (normNm && mapaCasosPorNome.get(normNm));
+            const procPlan = getVal('PROCEDIMENTO_AGRUPADO');
+            const normProcPlan = normalizarProcedimentoBusca(procPlan);
+            const casoPorCodigo = normCod ? mapaCasosPorCodigo.get(normCod) : null;
+            const procReferencia = procPlan || (casoPorCodigo ? casoPorCodigo.PROCEDIMENTO_AGRUPADO : '');
+            const chaveTripla = chaveTriplaCaso(codUsuario, nmUsuario, procReferencia);
+            const listaHistTripla = chaveTripla ? (mapaHistoricoPorTripla.get(chaveTripla) || []) : [];
 
-            if (casoExistente) {
+            // Verifica se o caso existente por código já corresponde ao MESMO Nome + Código + Procedimento
+            // (ou se a planilha não trouxe coluna de procedimento enquanto o caso já está ativo na esteira)
+            const casoPorCodigoEhMesmoTriplo = Boolean(
+              casoPorCodigo &&
+              normalizarNomeBusca(casoPorCodigo.NM_USUARIO) === normNm &&
+              (!normProcPlan || normalizarProcedimentoBusca(casoPorCodigo.PROCEDIMENTO_AGRUPADO) === normProcPlan)
+            );
+
+            if (casoPorCodigoEhMesmoTriplo || listaHistTripla.length > 0) {
               recuperadosDoCofre++;
+              const basePrincipal = casoPorCodigoEhMesmoTriplo ? casoPorCodigo : listaHistTripla[0].item;
+              const casoExistente = { ...basePrincipal };
+              delete casoExistente.TS_ATUALIZACAO;
+              casoExistente.CD_USUARIO = casoPorCodigoEhMesmoTriplo ? (casoPorCodigo.CD_USUARIO || codUsuario) : codUsuario;
+              casoExistente.NM_USUARIO = casoExistente.NM_USUARIO || nmUsuario;
+              if (procPlan && !normalizarProcedimentoBusca(casoExistente.PROCEDIMENTO_AGRUPADO)) {
+                casoExistente.PROCEDIMENTO_AGRUPADO = procPlan;
+              }
+              if (!casoExistente.BASE) casoExistente.BASE = getVal('BASE', 'NDI');
+              if (!casoExistente.TIPO_PENDENCIA) casoExistente.TIPO_PENDENCIA = getVal('TIPO_PENDENCIA', '69');
+              if (!casoExistente.DATA_IMPORTACAO) casoExistente.DATA_IMPORTACAO = new Date().toISOString();
+
+              // Preserva snapshots de outros procedimentos já registrados neste mesmo código
+              if (casoPorCodigo) {
+                salvarSnapshotProcedimentoNoCaso(casoExistente, casoPorCodigo);
+              }
+              // Preenche quaisquer campos vazios do lado esquerdo a partir de TODAS as passagens com a mesma chave tripla
+              listaHistTripla.forEach(entry => {
+                aplicarDadosOperadorDeOrigem(casoExistente, entry.item);
+              });
+
               const codOriginalNorm = normalizarChaveBusca(casoExistente.CD_USUARIO);
               const nmOriginalNorm = normalizarNomeBusca(casoExistente.NM_USUARIO);
               if (codOriginalNorm) codigosAtualizadosSet.add(codOriginalNorm);
@@ -3597,107 +4142,108 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               const camposCadastrais = [
                 'NM_PRESTADOR', 'NM_SOLICITANTE', 'PROCEDIMENTO_AGRUPADO', 'CD_PROCEDIMENTO',
                 'CIDADE', 'UF', 'NM_PLANO', 'NM_EMPRESA', 'TEL_PESSOAL', 'TEL_CLINICA',
-                'NM_FILIAL', 'CD_FILIAL', 'FILIAL', 'CLASSIFICACAO_PLANO'
+                'NM_FILIAL', 'CD_FILIAL', 'FILIAL', 'CLASSIFICACAO_PLANO', 'BASE', 'TIPO_PENDENCIA'
               ];
               camposCadastrais.forEach(cmp => {
-                let valPlan = getVal(cmp);
+                const valPlan = getVal(cmp);
                 if (valPlan && (!casoExistente[cmp] || casoExistente[cmp] === '-' || casoExistente[cmp] === '--')) {
                   casoExistente[cmp] = valPlan;
                 }
               });
 
-              // 3. REGRA DOS 30 DIAS PARA VALORES E OBSERVAÇÃO:
-              // Casos já ativos na esteira SEMPRE preservam dados; casos vindos do cofre preservam se <= 30 dias
-              // (protegido contra pequenas diferenças de relógio entre computadores da equipe).
-              const estaAtivoNaFila = (codOriginalNorm && codigosAtivosAntes.has(codOriginalNorm)) ||
-                                      (nmOriginalNorm && nomesAtivosAntes.has(nmOriginalNorm));
-              const dataCasoMs = obterDataCasoMs(casoExistente);
-              const agoraMs = Date.now();
-              const diffDias = dataCasoMs > 0 ? Math.floor((agoraMs - dataCasoMs) / (1000 * 60 * 60 * 24)) : 0;
-              const dentroDos30Dias = estaAtivoNaFila || (dataCasoMs === 0) || (diffDias <= 30);
-
-              if (dentroDos30Dias) {
-                // Responsáveis recentes
-                const assumiuPlan = resolverNomeOperador(getVal('ASSUMIU_POR'), 'equipe');
-                if (assumiuPlan && (!casoExistente.ASSUMIU_POR || casoExistente.ASSUMIU_POR === '-' || casoExistente.ASSUMIU_POR === '--')) {
-                  casoExistente.ASSUMIU_POR = assumiuPlan;
-                }
-                const admPlan = resolverNomeOperador(getVal('ADMINISTRATIVO'), 'adm');
-                if (admPlan && (!casoExistente.ADMINISTRATIVO || casoExistente.ADMINISTRATIVO === '-' || casoExistente.ADMINISTRATIVO === '--')) {
-                  casoExistente.ADMINISTRATIVO = admPlan;
-                }
-                const gmPlan = resolverNomeGerente(getVal('GERENTE_MEDICO'));
-                if (gmPlan && (!casoExistente.GERENTE_MEDICO || casoExistente.GERENTE_MEDICO === '-' || casoExistente.GERENTE_MEDICO === '--')) {
-                  casoExistente.GERENTE_MEDICO = gmPlan;
-                }
-
-                // Valores financeiros recentes: 100% blindados
-                const valIni = getVal('VALOR_INICIAL');
-                if (valIni && (!casoExistente.VALOR_INICIAL || casoExistente.VALOR_INICIAL === '0' || casoExistente.VALOR_INICIAL === 'R$ 0,00')) {
-                  casoExistente.VALOR_INICIAL = valIni;
-                }
-                const menVal = getVal('MENOR_VALOR');
-                if (menVal && (!casoExistente.MENOR_VALOR || casoExistente.MENOR_VALOR === '0' || casoExistente.MENOR_VALOR === 'R$ 0,00')) {
-                  casoExistente.MENOR_VALOR = menVal;
-                }
-                const valPac = getVal('VALOR PACOTE');
-                if (valPac && (!casoExistente['VALOR PACOTE'] || casoExistente['VALOR PACOTE'] === '0' || casoExistente['VALOR PACOTE'] === 'R$ 0,00')) {
-                  casoExistente['VALOR PACOTE'] = valPac;
-                }
-                const valRes = getVal('VALOR_RESOLUCAO');
-                if (valRes && (!casoExistente.VALOR_RESOLUCAO || casoExistente.VALOR_RESOLUCAO === '0' || casoExistente.VALOR_RESOLUCAO === 'R$ 0,00')) {
-                  casoExistente.VALOR_RESOLUCAO = valRes;
-                }
-                const qualPac = getVal('QUAL PACOTE?');
-                if (qualPac && !casoExistente['QUAL PACOTE?']) {
-                  casoExistente['QUAL PACOTE?'] = qualPac;
-                }
-                const prestPac = getVal('PRESTADOR_PACOTE');
-                if (prestPac && !casoExistente.PRESTADOR_PACOTE) {
-                  casoExistente.PRESTADOR_PACOTE = prestPac;
-                }
-
-                // Observações recentes: mantém existente e anexa novo texto da planilha se houver
-                const obsPlanilha = (getVal('OBSERVACAO') || '').trim();
-                if (obsPlanilha && !String(casoExistente.OBSERVACAO || '').includes(obsPlanilha)) {
-                  casoExistente.OBSERVACAO = (casoExistente.OBSERVACAO ? casoExistente.OBSERVACAO + '\n\n' : '') + obsPlanilha;
-                }
-
-                const jaFinalizadoAnteriormente = isCasoComDesfechoOuFinalizado(casoExistente) ||
-                                                  (casoExistente.STATUS_COFRE && String(casoExistente.STATUS_COFRE).toUpperCase().includes('CONCLU'));
-                if (jaFinalizadoAnteriormente) {
-                  const dtFinBR = extrairDataFinBR(casoExistente, casoExistente.CD_USUARIO);
-                  let desfechoPassado = casoExistente.DESFECHO || casoExistente.ULTIMO_DESFECHO || '';
-                  let sigoPassado = casoExistente.FINALIZACAO_SIGO ? ' - ' + casoExistente.FINALIZACAO_SIGO : '';
-                  if (!desfechoPassado) {
-                    const logs = (casoExistente.CD_USUARIO && historyLog[casoExistente.CD_USUARIO]) || [];
-                    const logFin = [...logs].reverse().find(l => l.desfecho || (l.text && l.text.includes('[DESFECHO:')));
-                    if (logFin) {
-                      desfechoPassado = logFin.desfecho || logFin.text;
-                      if (logFin.sigo && !sigoPassado) sigoPassado = ' - ' + logFin.sigo;
-                    }
-                  }
-                  if (!desfechoPassado) desfechoPassado = 'Desfecho registrado';
-                  const avisoHistPassado = `📌 [HISTÓRICO RECENTE]: Finalizado em ${dtFinBR || 'data recente'} com o desfecho: ${desfechoPassado}${sigoPassado}`;
-                  if (!String(casoExistente.OBSERVACAO || '').includes(avisoHistPassado)) {
-                    casoExistente.OBSERVACAO = casoExistente.OBSERVACAO ? `${casoExistente.OBSERVACAO}\n\n${avisoHistPassado}` : avisoHistPassado;
-                  }
-                }
-              } else {
-                // Passagem anterior é mais antiga que 30 dias (> 30 dias):
-                // Valores e observação começam do zero/limpos para esta nova demanda!
-                casoExistente.VALOR_INICIAL = getVal('VALOR_INICIAL', '');
-                casoExistente.ORIGEM_VALOR_INICIAL = getVal('ORIGEM_VALOR_INICIAL', '');
-                casoExistente.MENOR_VALOR = getVal('MENOR_VALOR', '');
-                casoExistente['VALOR PACOTE'] = getVal('VALOR PACOTE', '');
-                casoExistente['QUAL PACOTE?'] = getVal('QUAL PACOTE?', '');
-                casoExistente.PRESTADOR_PACOTE = getVal('PRESTADOR_PACOTE', '');
-                casoExistente.VALOR_RESOLUCAO = getVal('VALOR_RESOLUCAO', '');
-                casoExistente.OBSERVACAO = (getVal('OBSERVACAO') || '').trim();
-                casoExistente.ASSUMIU_POR = resolverNomeOperador(getVal('ASSUMIU_POR'), 'equipe');
-                casoExistente.ADMINISTRATIVO = resolverNomeOperador(getVal('ADMINISTRATIVO'), 'adm');
-                casoExistente.GERENTE_MEDICO = resolverNomeGerente(getVal('GERENTE_MEDICO'));
+              // 3. Preserva dados dos operadores para a mesma chave tripla (Nome + Código + Procedimento)
+              //    e complementa com a planilha apenas os campos que ainda estiverem vazios
+              const assumiuPlan = resolverNomeOperador(getVal('ASSUMIU_POR'), 'equipe');
+              if (assumiuPlan && !valorTextoOperadorPreenchido(casoExistente.ASSUMIU_POR)) {
+                casoExistente.ASSUMIU_POR = assumiuPlan;
               }
+              const admPlan = resolverNomeOperador(getVal('ADMINISTRATIVO'), 'adm');
+              if (admPlan && !valorTextoOperadorPreenchido(casoExistente.ADMINISTRATIVO)) {
+                casoExistente.ADMINISTRATIVO = admPlan;
+              }
+              const gmPlan = resolverNomeGerente(getVal('GERENTE_MEDICO'));
+              if (gmPlan && !valorTextoOperadorPreenchido(casoExistente.GERENTE_MEDICO)) {
+                casoExistente.GERENTE_MEDICO = gmPlan;
+              }
+
+              const valIni = getVal('VALOR_INICIAL');
+              if (valIni && !valorMonetarioPreenchido(casoExistente.VALOR_INICIAL)) {
+                casoExistente.VALOR_INICIAL = valIni;
+              }
+              const origValIni = getVal('ORIGEM_VALOR_INICIAL');
+              if (origValIni && !valorTextoOperadorPreenchido(casoExistente.ORIGEM_VALOR_INICIAL)) {
+                casoExistente.ORIGEM_VALOR_INICIAL = origValIni;
+              }
+              const menVal = getVal('MENOR_VALOR');
+              if (menVal && !valorMonetarioPreenchido(casoExistente.MENOR_VALOR)) {
+                casoExistente.MENOR_VALOR = menVal;
+              }
+              const valPac = getVal('VALOR PACOTE');
+              if (valPac && !valorMonetarioPreenchido(casoExistente['VALOR PACOTE'])) {
+                casoExistente['VALOR PACOTE'] = valPac;
+              }
+              const valRes = getVal('VALOR_RESOLUCAO');
+              if (valRes && !valorMonetarioPreenchido(casoExistente.VALOR_RESOLUCAO)) {
+                casoExistente.VALOR_RESOLUCAO = valRes;
+              }
+              const qualPac = getVal('QUAL PACOTE?');
+              if (qualPac && !valorTextoOperadorPreenchido(casoExistente['QUAL PACOTE?'])) {
+                casoExistente['QUAL PACOTE?'] = qualPac;
+              }
+              const prestPac = getVal('PRESTADOR_PACOTE');
+              if (prestPac && !valorTextoOperadorPreenchido(casoExistente.PRESTADOR_PACOTE)) {
+                casoExistente.PRESTADOR_PACOTE = prestPac;
+              }
+              const tipoDemPlan = getVal('TIPO_DEMANDA');
+              if (tipoDemPlan && !valorTextoOperadorPreenchido(casoExistente.TIPO_DEMANDA)) {
+                casoExistente.TIPO_DEMANDA = tipoDemPlan;
+              }
+              const prazoDemPlan = getVal('PRAZO_FINAL_DEMANDA');
+              if (prazoDemPlan && !valorTextoOperadorPreenchido(casoExistente.PRAZO_FINAL_DEMANDA)) {
+                casoExistente.PRAZO_FINAL_DEMANDA = prazoDemPlan;
+              }
+              const encPlan = getVal('ENCAMINHAR');
+              if (encPlan && !valorTextoOperadorPreenchido(casoExistente.ENCAMINHAR)) {
+                casoExistente.ENCAMINHAR = encPlan;
+              }
+
+              // Observações: mantém existente do mesmo procedimento e anexa novo texto da planilha se houver
+              const obsPlanilha = (getVal('OBSERVACAO') || '').trim();
+              if (obsPlanilha && !String(casoExistente.OBSERVACAO || '').includes(obsPlanilha)) {
+                casoExistente.OBSERVACAO = (casoExistente.OBSERVACAO ? casoExistente.OBSERVACAO + '\n\n' : '') + obsPlanilha;
+              }
+
+              // Se essa passagem do mesmo procedimento havia sido finalizada anteriormente, sinaliza na observação
+              const estavaAtivoComMesmoProc = casoPorCodigoEhMesmoTriplo && (
+                (codOriginalNorm && codigosAtivosAntes.has(codOriginalNorm)) ||
+                (nmOriginalNorm && nomesAtivosAntes.has(nmOriginalNorm))
+              );
+              const origemFinalizada = !estavaAtivoComMesmoProc && (
+                isCasoComDesfechoOuFinalizado(basePrincipal) ||
+                (basePrincipal.STATUS_COFRE && String(basePrincipal.STATUS_COFRE).toUpperCase().includes('CONCLU'))
+              );
+              if (origemFinalizada) {
+                const dtFinBR = extrairDataFinBR(basePrincipal, casoExistente.CD_USUARIO);
+                let desfechoPassado = basePrincipal.DESFECHO || basePrincipal.ULTIMO_DESFECHO || '';
+                let sigoPassado = basePrincipal.FINALIZACAO_SIGO ? ' - ' + basePrincipal.FINALIZACAO_SIGO : '';
+                if (!desfechoPassado) {
+                  const logs = (casoExistente.CD_USUARIO && historyLog[casoExistente.CD_USUARIO]) || [];
+                  const logFin = [...logs].reverse().find(l => l.desfecho || (l.text && l.text.includes('[DESFECHO:')));
+                  if (logFin) {
+                    desfechoPassado = logFin.desfecho || logFin.text;
+                    if (logFin.sigo && !sigoPassado) sigoPassado = ' - ' + logFin.sigo;
+                  }
+                }
+                if (!desfechoPassado) desfechoPassado = 'Desfecho registrado';
+                const avisoHistPassado = `📌 [HISTÓRICO RECENTE]: Finalizado em ${dtFinBR || 'data anterior'} com o desfecho: ${desfechoPassado}${sigoPassado}`;
+                if (!String(casoExistente.OBSERVACAO || '').includes(avisoHistPassado)) {
+                  casoExistente.OBSERVACAO = casoExistente.OBSERVACAO ? `${casoExistente.OBSERVACAO}\n\n${avisoHistPassado}` : avisoHistPassado;
+                }
+              }
+
+              // 4. Banco de contatos do Médico Solicitante (independente do restante)
+              aplicarContatosSolicitanteLocalNoCaso(casoExistente);
+              registrarContatoSolicitante(casoExistente);
 
               // Reativa o caso na esteira de trabalho
               casoExistente.DATA_ATUALIZACAO = new Date().toISOString();
@@ -3710,12 +4256,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               delete casoExistente.DATA_FINALIZACAO;
               delete casoExistente.FINALIZADO_EM_TS;
 
+              salvarSnapshotProcedimentoNoCaso(casoExistente);
               novosCasos.push(casoExistente);
               return;
             }
 
             // -------------------------------------------------------------
-            // CASO NOVO (NÃO estava no sistema nem no cofre)
+            // CASO NOVO OU PROCEDIMENTO CIRÚRGICO DIFERENTE
+            // (Não contamina com valores/obs de outro procedimento; preserva
+            //  o procedimento antigo em PASSAGENS_POR_PROCEDIMENTO se existir)
             // -------------------------------------------------------------
             let observacaoFinal = (getVal('OBSERVACAO') || '').trim();
 
@@ -3778,6 +4327,16 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               DATA_IMPORTACAO: new Date().toISOString()
             };
 
+            // Se já existia passagem anterior deste mesmo código com OUTRO procedimento,
+            // guarda o snapshot do procedimento antigo sem misturar os dados no procedimento novo.
+            if (casoPorCodigo) {
+              salvarSnapshotProcedimentoNoCaso(novoCaso, casoPorCodigo);
+            }
+
+            // Banco de contatos do Médico Solicitante (preenche Tel. Pessoal / Clínica sempre que o nome coincidir)
+            aplicarContatosSolicitanteLocalNoCaso(novoCaso);
+            registrarContatoSolicitante(novoCaso);
+
             novoCaso.DESFECHO = '';
             novoCaso.MICRO_DESFECHO = '';
             novoCaso.FINALIZACAO_SIGO = '';
@@ -3813,6 +4372,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
             casosQueSumiram.forEach(c => {
               const cod = String(c.CD_USUARIO).trim();
+              salvarSnapshotProcedimentoNoCaso(c);
               c.FINALIZACAO_SIGO = '';
               c.DESFECHO = c.DESFECHO || 'Cancelado / Não Consta em Planilha';
               c.MICRO_DESFECHO = c.MICRO_DESFECHO || c.DESFECHO;
@@ -4942,17 +5502,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const select = document.getElementById('selectTrocarGerenteMedico');
       if (!select || !currentCase) return;
 
-      const atualResolvido = resolverNomeGerente(currentCase.GERENTE_MEDICO || '');
-
-      let html = '<option value="">-- Selecione o Gerente Médico --</option>';
-      if (atualResolvido && !LISTA_GERENTES_MEDICOS_OFICIAL.includes(atualResolvido)) {
-        html += `<option value="${atualResolvido}" selected disabled>${atualResolvido} (histórico)</option>`;
-      }
+      let html = '<option value="" selected></option>';
       LISTA_GERENTES_MEDICOS_OFICIAL.forEach(m => {
-        const isSelected = (atualResolvido === m);
-        html += `<option value="${m}" ${isSelected ? 'selected' : ''}>${m}</option>`;
+        html += `<option value="${m}">${m}</option>`;
       });
       select.innerHTML = html;
+      select.value = '';
     }
 
     async function trocarGerenteMedicoCaso(novoGerente) {
@@ -4964,6 +5519,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const gerenteAnterior = resolverNomeGerente(currentCase.GERENTE_MEDICO) || 'Não atribuído';
       const formatadoNovo = resolverNomeGerente(novoGerente);
       if (gerenteAnterior.toLowerCase() === formatadoNovo.toLowerCase()) {
+        popularSelectTrocarGerente();
         return;
       }
 
@@ -4975,8 +5531,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         return;
       }
 
-      // 1. Atualiza no objeto atual
+      // 1. Atualiza no objeto atual e na esteira ativa
       currentCase.GERENTE_MEDICO = formatadoNovo;
+      const idxAtivo = activeCases.findIndex(c => String(c.CD_USUARIO).trim() === String(currentCase.CD_USUARIO).trim());
+      if (idxAtivo !== -1) {
+        activeCases[idxAtivo] = { ...activeCases[idxAtivo], GERENTE_MEDICO: formatadoNovo };
+      }
 
       // 2. Atualiza a exibição em EQUIPA DESIGNADA
       const elMedResp = document.getElementById('singleDetailMedResponsavel');
@@ -5244,8 +5804,38 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (versao !== aberturaFicha) return;
       currentCase = activeCases.find(c => String(c.CD_USUARIO).trim() === codigo) || vaultCases[codigo];
       if (!currentCase) return;
+
+      // 1. Busca histórico anterior sempre que Nome + Código Utente + Procedimento Cirúrgico forem iguais
+      //    e preenche campos vazios do lado esquerdo efetuados anteriormente por algum operador.
+      const enriqueceuHistorico = aplicarHistoricoMesmoProcedimentoNaFicha(currentCase);
+      // 2. Busca no banco de contatos do Médico Solicitante (independente de paciente/código/procedimento)
+      //    para preencher Tel. Pessoal e/ou Tel. Clínica se estiverem vazios.
+      const enriqueceuSolicitante = await aplicarContatosSolicitanteNoCaso(currentCase, true);
+      if (versao !== aberturaFicha) return;
+
+      if (enriqueceuHistorico || enriqueceuSolicitante) {
+        salvarSnapshotProcedimentoNoCaso(currentCase);
+        registrarContatoSolicitante(currentCase);
+        const idxAtvEnr = activeCases.findIndex(c => String(c.CD_USUARIO).trim() === codigo);
+        if (idxAtvEnr !== -1) {
+          activeCases[idxAtvEnr] = { ...currentCase };
+          saveState();
+          sincronizarCasoComNuvem(currentCase).catch(() => {});
+        }
+      }
+
       const statusFicha = document.getElementById('statusSalvamentoFicha');
-      if (statusFicha) statusFicha.textContent = isAmbienteLocal ? 'Modo de teste local' : 'Ficha carregada';
+      if (statusFicha) {
+        if (enriqueceuHistorico && enriqueceuSolicitante) {
+          statusFicha.textContent = 'Histórico e contatos do solicitante preenchidos';
+        } else if (enriqueceuHistorico) {
+          statusFicha.textContent = 'Dados preenchidos do histórico do procedimento';
+        } else if (enriqueceuSolicitante) {
+          statusFicha.textContent = 'Contatos do solicitante preenchidos';
+        } else {
+          statusFicha.textContent = isAmbienteLocal ? 'Modo de teste local' : 'Ficha carregada';
+        }
+      }
 
       // Atualiza o hash da URL para permitir compartilhamento direto por link
       try {
@@ -5387,7 +5977,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (elCity) elCity.innerHTML = '<i class="fa-solid fa-location-dot text-rose-500"></i> ' + (currentCase.CIDADE || '-') + ' - ' + (currentCase.UF || '-');
 
       const elSolic = document.getElementById('editCaseSolicitante');
-      if (elSolic) elSolic.value = currentCase.SOLICITANTE || currentCase.NM_SOLICITANTE || '';
+      if (elSolic) elSolic.value = currentCase.NM_SOLICITANTE || currentCase.SOLICITANTE || '';
 
       const elTelPessoal = document.getElementById('editCaseTelPessoal');
       if (elTelPessoal) {
@@ -5889,6 +6479,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       if (document.getElementById('editCaseSolicitante')) {
         ficha.NM_SOLICITANTE = document.getElementById('editCaseSolicitante').value;
+        if (ficha.SOLICITANTE !== undefined) ficha.SOLICITANTE = ficha.NM_SOLICITANTE;
       }
       if (document.getElementById('editCaseTelPessoal')) {
         ficha.TEL_PESSOAL = document.getElementById('editCaseTelPessoal').value;
@@ -5924,6 +6515,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         ficha.ENCAMINHAR = document.getElementById('singleSelectEncaminhar').value;
       }
       ficha.DATA_ATUALIZACAO = new Date().toISOString();
+      registrarContatoSolicitante(ficha);
+      salvarSnapshotProcedimentoNoCaso(ficha);
     }
 
     async function executarSalvarProfissionaisAgora() {
