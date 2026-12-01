@@ -1746,33 +1746,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       return pendentes;
     }
 
-    function verificarELimparCacheLegadoSeguro(casosNuvem) {
+    function verificarELimparCacheLegadoSeguro() {
       if (isAmbienteLocal || !isCloudConnected) return;
-      CHAVES_CACHE_LEGADAS.forEach(removerLocal);
-
-      const temChavesV4 = Boolean(
-        lerLocal(STORAGE_KEY, null) ||
-        lerLocal(HISTORY_KEY, null) ||
-        lerLocal(VAULT_CASES_KEY, null)
-      );
-      if (!temChavesV4) return;
-
-      const pendentes = detectarPendenciasCacheLegado(casosNuvem);
+      // Limpa automaticamente todo cache legado (v1..v4) do navegador ao conectar com sucesso na nuvem,
+      // preservando o operador ativo e as credenciais do Supabase.
+      limparCacheLegadoNavegador(true);
       const banner = document.getElementById('legacy-cache-banner');
-      const texto = document.getElementById('legacy-cache-text');
-
-      if (pendentes.length === 0) {
-        // Sem alterações locais divergentes: libera o espaço do navegador com segurança.
-        limparCacheLegadoNavegador(true);
-        if (banner) banner.classList.add('hidden');
-        return;
-      }
-
-      // Há possíveis tratativas locais não sincronizadas: preserva tudo e oferece backup + limpeza manual.
-      if (texto) {
-        texto.textContent = `Atenção: foram encontradas ${pendentes.length} ficha(s) no cache antigo deste navegador com diferenças em relação à nuvem. Baixe um backup antes de limpar.`;
-      }
-      if (banner) banner.classList.remove('hidden');
+      if (banner) banner.classList.add('hidden');
     }
 
     function baixarBackupCacheLegado() {
