@@ -786,6 +786,10 @@
             <span id="singleDetailClassificacaoPlanoTopBadge" class="hidden text-[9.5px] sm:text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300 items-center gap-1" title="Classificação do Plano">
               <i class="fa-solid fa-layer-group text-[8.5px]"></i> <span id="labelClassificacaoPlanoTop">-</span>
             </span>
+            <div id="grupoAjusteAuton" class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 p-0.5 gap-0.5 shadow-2xs" title="Ajuste reversível de dias de autorização sobre a base da planilha">
+              <button type="button" id="btnAutonMais1" onclick="definirAjusteAutonCaso(1)" title="Acrescentar +1 dia na autorização (clique novamente para voltar ao normal)" class="text-[9px] sm:text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full transition cursor-pointer bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-700">AUTON+1</button>
+              <button type="button" id="btnAutonMais2" onclick="definirAjusteAutonCaso(2)" title="Acrescentar +2 dias na autorização (clique novamente para voltar ao normal)" class="text-[9px] sm:text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full transition cursor-pointer bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-700">AUTON+2</button>
+            </div>
             <span id="singleDetailDemandaTopBadge" class="hidden text-[9.5px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs flex items-center gap-1 animate-pulse">
               <i class="fa-solid fa-triangle-exclamation text-[8.5px]"></i> <span id="labelDemandaTop">-</span>
             </span>
@@ -2472,6 +2476,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               const estaEditando = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
               if (!estaEditando) {
                 currentCase = caso;
+                atualizarUIAutonCaso();
               }
             }
           } else if (payload.eventType === 'DELETE') {
@@ -4134,8 +4139,11 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               if (normNm) nomesAtualizadosSet.add(normNm);
               codigosNaNovaPlanilha.add(casoExistente.CD_USUARIO || codUsuario);
 
-              // 1. Atualiza prazos e SLAs diários
-              casoExistente.DIAS_AUTORIZACAO = diasSla;
+              // 1. Atualiza prazos e SLAs diários (preservando ajuste AUTON+1 / AUTON+2 sobre a nova base)
+              casoExistente.DIAS_AUTORIZACAO_BASE = diasSla;
+              const ajusteAutonAtual = [1, 2].includes(Number(casoExistente.AJUSTE_AUTON_DIAS)) ? Number(casoExistente.AJUSTE_AUTON_DIAS) : 0;
+              casoExistente.AJUSTE_AUTON_DIAS = ajusteAutonAtual;
+              casoExistente.DIAS_AUTORIZACAO = diasSla + ajusteAutonAtual;
               if (diasSetor !== null) casoExistente.DIAS_SETOR = diasSetor;
 
               // 2. Preenche campos cadastrais se estiverem vazios no sistema
@@ -4276,6 +4284,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               CD_USUARIO: codUsuario,
               NM_USUARIO: nmUsuario,
               DIAS_AUTORIZACAO: diasSla,
+              DIAS_AUTORIZACAO_BASE: diasSla,
+              AJUSTE_AUTON_DIAS: 0,
               DIAS_SETOR: diasSetor !== null ? diasSetor : null,
               ASSUMIU_POR: resolverNomeOperador(getVal('ASSUMIU_POR'), 'equipe'),
               ADMINISTRATIVO: resolverNomeOperador(getVal('ADMINISTRATIVO'), 'adm'),
@@ -5793,6 +5803,83 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       autoSalvarProfissionais();
     }
 
+    function obterBaseDiasAutorizacao(caso) {
+      if (!caso) return 0;
+      const ajuste = [1, 2].includes(Number(caso.AJUSTE_AUTON_DIAS)) ? Number(caso.AJUSTE_AUTON_DIAS) : 0;
+      if (caso.DIAS_AUTORIZACAO_BASE !== undefined && caso.DIAS_AUTORIZACAO_BASE !== null && caso.DIAS_AUTORIZACAO_BASE !== '') {
+        return extrairNumeroDias(caso.DIAS_AUTORIZACAO_BASE);
+      }
+      return Math.max(0, extrairNumeroDias(caso.DIAS_AUTORIZACAO) - ajuste);
+    }
+
+    function atualizarUIAutonCaso() {
+      if (!currentCase) return;
+      const ajuste = [1, 2].includes(Number(currentCase.AJUSTE_AUTON_DIAS)) ? Number(currentCase.AJUSTE_AUTON_DIAS) : 0;
+      const base = obterBaseDiasAutorizacao(currentCase);
+      const dias = base + ajuste;
+
+      const slaBadge = document.getElementById('singleDetailSLA');
+      if (slaBadge) {
+        slaBadge.innerText = dias + 'd';
+        slaBadge.className = 'text-[9.5px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full ' +
+          (dias > 10 ? 'bg-rose-100 text-rose-700' : (dias >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'));
+        slaBadge.title = ajuste > 0
+          ? `Base planilha: ${base}d | Ajuste ativo: AUTON+${ajuste} → ${dias}d`
+          : `Dias de autorização: ${dias}d (Normal)`;
+      }
+
+      const btn1 = document.getElementById('btnAutonMais1');
+      const btn2 = document.getElementById('btnAutonMais2');
+      const clsBase = 'text-[9px] sm:text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full transition cursor-pointer ';
+      const clsInativo = clsBase + 'bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-700';
+      const clsAtivo = clsBase + 'bg-indigo-600 text-white shadow-xs';
+      if (btn1) {
+        btn1.className = ajuste === 1 ? clsAtivo : clsInativo;
+        btn1.setAttribute('aria-pressed', ajuste === 1 ? 'true' : 'false');
+      }
+      if (btn2) {
+        btn2.className = ajuste === 2 ? clsAtivo : clsInativo;
+        btn2.setAttribute('aria-pressed', ajuste === 2 ? 'true' : 'false');
+      }
+    }
+
+    async function definirAjusteAutonCaso(delta) {
+      if (!currentCase || ![1, 2].includes(delta)) return;
+      const ficha = currentCase;
+      const ajusteAnterior = [1, 2].includes(Number(ficha.AJUSTE_AUTON_DIAS)) ? Number(ficha.AJUSTE_AUTON_DIAS) : 0;
+      const base = obterBaseDiasAutorizacao(ficha);
+      const novoAjuste = (ajusteAnterior === delta) ? 0 : delta;
+
+      ficha.DIAS_AUTORIZACAO_BASE = base;
+      ficha.AJUSTE_AUTON_DIAS = novoAjuste;
+      ficha.DIAS_AUTORIZACAO = base + novoAjuste;
+      ficha.DATA_ATUALIZACAO = new Date().toISOString();
+
+      const cod = String(ficha.CD_USUARIO).trim();
+      const idx = activeCases.findIndex(c => String(c.CD_USUARIO).trim() === cod);
+      if (idx !== -1) {
+        activeCases[idx] = { ...ficha };
+      }
+
+      atualizarUIAutonCaso();
+      saveState();
+      render();
+
+      const status = document.getElementById('statusSalvamentoFicha');
+      if (status && currentCase === ficha) status.textContent = 'Salvando…';
+      try {
+        const ok = await sincronizarCasoComNuvem(ficha);
+        if (status && currentCase === ficha) {
+          status.textContent = ok
+            ? (novoAjuste > 0 ? `AUTON+${novoAjuste} aplicado (${ficha.DIAS_AUTORIZACAO}d)` : `Prazo restaurado (${ficha.DIAS_AUTORIZACAO}d)`)
+            : 'Salvamento não confirmado';
+        }
+      } catch (err) {
+        if (status && currentCase === ficha) status.textContent = 'Salvamento não confirmado';
+        console.warn('Erro ao sincronizar ajuste AUTON:', err);
+      }
+    }
+
     async function openCaseDetail(cod) {
       const codigo = String(cod).trim();
       const versao = ++aberturaFicha;
@@ -5852,13 +5939,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const elBenefHeader = document.getElementById('singleDetailBeneficiaryHeader');
       if (elBenefHeader) elBenefHeader.innerText = currentCase.NM_USUARIO || '-';
 
-      const dias = currentCase.DIAS_AUTORIZACAO || 0;
-      const slaBadge = document.getElementById('singleDetailSLA');
-      if (slaBadge) {
-        slaBadge.innerText = dias + 'd';
-        slaBadge.className = 'text-[9.5px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full ' + 
-          (dias > 10 ? 'bg-rose-100 text-rose-700' : (dias >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'));
-      }
+      atualizarUIAutonCaso();
 
       const setorBadge = document.getElementById('singleDetailSetor');
       if (setorBadge) {
