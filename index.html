@@ -750,6 +750,7 @@
                   <th class="py-2.5 sm:py-3 px-3 sm:px-4">Beneficiário</th>
                   <th class="py-2.5 sm:py-3 px-3 sm:px-4">Procedimento</th>
                   <th class="py-2.5 sm:py-3 px-3 sm:px-4">Prestador / Local</th>
+                  <th class="py-2.5 sm:py-3 px-3 sm:px-4 text-center">Prazos</th>
                   <th class="py-2.5 sm:py-3 px-3 sm:px-4">Desfecho de Junta</th>
                   <th class="py-2.5 sm:py-3 px-3 sm:px-4">Responsáveis</th>
                   <th class="py-2.5 sm:py-3 px-3 sm:px-4 text-right">Ações de Deliberação</th>
@@ -1147,6 +1148,7 @@
                   <option value="P67 (Finalizado com REGRA de OPME com valor menor que o menor pacote)">P67 (Finalizado com REGRA de OPME com valor menor que o menor pacote)</option>
                   <option value="P67 (Finalizado com REGRA de OPME menor que 3.000 reais)">P67 (Finalizado com REGRA de OPME menor que 3.000 reais)</option>
                   <option value="P67 (Delibera&#231;&#227;o de interna&#231;&#227;o, exame ou procedimento sem OPME, por aus&#234;ncia de adequa&#231;&#227;o)">P67 (Delibera&#231;&#227;o de interna&#231;&#227;o, exame ou procedimento sem OPME, por aus&#234;ncia de adequa&#231;&#227;o)</option>
+                  <option value="P67 (Adequação completa de OPME, sem adequação completa dos códigos)">P67 (Adequação completa de OPME, sem adequação completa dos códigos)</option>
                   <option value="P67 (Resolução)">P67 (Resolução)</option>
                   <option value="P67 (Verticalizado contratual com possibilidade de RESOLUÇÃO do valor, se falha da verticalização, por OPME baixo custo)">P67 (Verticalizado contratual com possibilidade de RESOLUÇÃO do valor, se falha da verticalização, por OPME baixo custo)</option>
                   <option value="P67 (Verticalizado contratual com possibilidade de JUNTA MÉDICA, se falha da verticalização)">P67 (Verticalizado contratual com possibilidade de JUNTA MÉDICA, se falha da verticalização)</option>
@@ -6672,6 +6674,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       "P67 (Finalizado com REGRA de OPME com valor menor que o menor pacote)": "C\u00d3DIGOS: [QUAL(IS) C\u00d3DIGOS ACORDADOS]. OPME: [QUAL(IS) OPME ACORDADOS]. CASO ENQUADRADO NA REGRA DE CUSTO DE OPME (FORA DO PROTOCOLO) MENOR QUE NOSSO MENOR PACOTE PARA A INDICA\u00c7\u00c3O. SEGUIR COM AUTORIZA\u00c7\u00c3O NAS REGRAS. CUSTO OPME INICIAL OU AP\u00d3S NEGOCIA\u00c7\u00c3O: R$ [VALOR]. CUSTO MENOR PACOTE: R$ [VALOR] [PRESTADOR]",
       "P67 (Finalizado com REGRA de OPME menor que 3.000 reais)": "C\u00d3DIGOS: [QUAL(IS) C\u00d3DIGOS ACORDADOS]. OPME: [QUAL(IS) OPME ACORDADOS]. CASO SEM CONSENSO. O CASO EQUADRA-SE NA LISTA DE PROCEDIMENTOS AT\u00c9 3.000 REAIS. SEGUIR COM AUTORIZA\u00c7\u00c3O ESTRAT\u00c9GICA, BASEADA EM ANALISE DE DADOS, COM A FINALIDADE DE EVITAR BACKLOG, DEMANDAS REGULAT\u00d3RIAS E LIMINARES.",
       "P67 (Delibera\u00e7\u00e3o de interna\u00e7\u00e3o, exame ou procedimento sem OPME, por aus\u00eancia de adequa\u00e7\u00e3o)": "AUTORIZAR TUSS CONSIDERADOS PERTINENTES PARA AUDITORIA ELETIVA. DEMAIS TUSS MANTIDO(S) EM GUIA PARA CONTINUIDADE DO FLUXO ASSISTENCIAL E AN\u00c1LISE P\u00d3S-CONTA.",
+      "P67 (Adequação completa de OPME, sem adequação completa dos códigos)": "CÓDIGOS: [QUAL(IS) CÓDIGOS ACORDADOS]. OPME: [QUAL(IS) OPME ACORDADOS]. AUTORIZAR TUSS CONSIDERADOS PERTINENTES PARA AUDITORIA ELETIVA. DEMAIS TUSS MANTIDO(S) EM GUIA PARA CONTINUIDADE DO FLUXO ASSISTENCIAL E ANÁLISE PÓS-CONTA.",
       "P67 (Resolu\u00e7\u00e3o)": "C\u00d3DIGOS: [QUAL(IS) C\u00d3DIGOS ACORDADOS]. OPME: [QUAL(IS) OPME ACORDADOS]. CASO SEM CONSENSO INTEGRAL, N\u00c3O PASS\u00cdVEL DE AUTORIZA\u00c7\u00c3O DENTRO DAS REGRAS ADMINISTRATIVAS. COM O OBJETIVO DE MITIGAR RISCOS REGULAT\u00d3RIOS, SEGUIR COM AUTORIZA\u00c7\u00c3O E RESOLU\u00c7\u00c3O DA DIFEREN\u00c7A DO OPME FORA DO PROTOCOLO E OPME CONSIDERADO PERTINENTE. [VALOR OPME NEGOCIADO COM SOLICITANTE] - [VALOR OPME DENTRO DO PROTOCOLO] = [VALOR DA RESOLU\u00c7\u00c3O].",
       "P67 (Verticalizado contratual com possibilidade de RESOLUÇÃO do valor, se falha da verticalização, por OPME baixo custo)": "CÓDIGOS: [QUAL(IS) CÓDIGOS ACORDADOS]. OPME: [QUAL(IS) OPME ACORDADOS]. CASO FORA DAS REGRAS DE AUTORIZAÇÃO. PACIENTE EM PLANOS PASSÍVEIS DE VERTICALIZAÇÃO (HMO \"NÃO LICITAÇÃO\", PPO ADVANCE 600/700 ENF). SINALIZAMOS PARA TRANSLADO/VERTICALIZAÇÃO. SUGERIMOS [ESPECIALIDADE]  [MÉDICO/CLÍNICA 00 00000000], QUE ATENDE NA CIDADE [CIDADE].",
       "P67 (Verticalizado contratual com possibilidade de JUNTA MÉDICA, se falha da verticalização)": "CÓDIGOS: [QUAL(IS) CÓDIGOS ACORDADOS]. OPME: [QUAL(IS) OPME ACORDADOS]. CASO PASSÍVEL DE JUNTA SE FALHA NA VERTICALIZAÇÃO. FORA DAS REGRAS DE AUTORIZAÇÃO. PACIENTE EM PLANOS PASSÍVEIS DE VERTICALIZAÇÃO (HMO \"NÃO LICITAÇÃO\", PPO ADVANCE 600/700 ENF). SINALIZAMOS PARA TRANSLADO/VERTICALIZAÇÃO. SUGERIMOS [ESPECIALIDADE]  [MÉDICO/CLÍNICA 00 00000000], QUE ATENDE NA CIDADE [CIDADE].",
@@ -7865,6 +7868,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           const logs = historyLog[c.CD_USUARIO] || [];
           const ultimoLog = logs[0] ? `${logs[0].text}` : (c.ULTIMO_DESFECHO || '-');
           const desfechoExibido = c.ULTIMO_DESFECHO || (c.MACRO_DESFECHO ? `${c.MACRO_DESFECHO} ➔ ${c.MICRO_DESFECHO || ''}` : ultimoLog);
+          const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
 
           let badgeStatusPrazo = '';
           if (isConcluido) {
@@ -7901,6 +7905,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 <div>${c.NM_PRESTADOR || '-'}</div>
                 ${c.CIDADE ? `<div class="text-[10px] text-slate-400">${c.CIDADE} - ${c.UF || ''}</div>` : ''}
               </td>
+              <td class="py-3 px-4 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1 justify-center">
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
+                </div>
+              </td>
               <td class="py-3 px-4 text-slate-800 truncate max-w-sm">
                 <span class="font-bold text-purple-900">${desfechoExibido}</span>
               </td>
@@ -7931,7 +7941,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               </td>
             </tr>
           `;
-        }).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-400 italic">${filtroAbaJunta === 'concluidos' ? 'Nenhum caso concluído pela Junta ainda.' : 'Nenhum caso de Junta Médica pendente na janela de 48h! 🎉'}</td></tr>`;
+        }).join('') : `<tr><td colspan="9" class="py-8 text-center text-slate-400 italic">${filtroAbaJunta === 'concluidos' ? 'Nenhum caso concluído pela Junta ainda.' : 'Nenhum caso de Junta Médica pendente na janela de 48h! 🎉'}</td></tr>`;
       }
     }
     
