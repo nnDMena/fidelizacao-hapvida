@@ -179,6 +179,15 @@
         </button>
       </div>
 
+      <!-- Botão Atualizar Inteligente (ao lado do operador, visível para toda a equipe) -->
+      <button id="btnAtualizarSistema" type="button" onclick="atualizarSistemaInteligente()"
+        title="Atualizar dados da esteira agora (se houver nova versão do sistema, recarrega automaticamente)"
+        class="relative text-[10.5px] sm:text-[11px] bg-indigo-800/90 hover:bg-indigo-700 active:scale-95 text-indigo-100 hover:text-white font-bold px-2.5 sm:px-3 py-1.5 rounded-lg border border-indigo-500/60 flex items-center gap-1.5 transition shadow-xs shrink-0 cursor-pointer">
+        <i id="iconAtualizarSistema" class="fa-solid fa-arrows-rotate text-emerald-300 text-xs"></i>
+        <span id="lblAtualizarSistema" class="hidden sm:inline">Atualizar</span>
+        <span id="dotLembreteAtualizar" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-200 ring-2 ring-rose-700 animate-ping" title="Faz mais de 60 minutos desde a última atualização — clique para atualizar"></span>
+      </button>
+
       <!-- Operador Ativo Customizável -->
       <div onclick="trocarOperadorAtivo()" title="Clique para trocar seu nome de operador" class="cursor-pointer text-right pl-1.5 sm:pl-2 pr-1 py-0.5 sm:py-1 rounded-lg hover:bg-indigo-900/60 transition shrink-0">
         <p id="lblOperadorNome" class="text-[11px] sm:text-xs font-extrabold text-white leading-tight flex items-center justify-end gap-1">
@@ -320,9 +329,8 @@
               <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200/80 text-[10.5px] sm:text-[11px]">
                 <th class="py-2.5 sm:py-3 px-3 sm:px-4">Cód. Utente</th>
                 <th class="py-2.5 sm:py-3 px-3 sm:px-4">Beneficiário</th>
-                <th class="py-2.5 sm:py-3 px-3 sm:px-4">Gerente Médico</th>
+                <th class="py-2.5 sm:py-3 px-3 sm:px-4">Procedimento</th>
                 <th class="py-2.5 sm:py-3 px-3 sm:px-4">Eq. Técnica</th>
-                <th class="py-2.5 sm:py-3 px-3 sm:px-4">Administrativo</th>
                 <th class="py-2.5 sm:py-3 px-3 sm:px-4">Prestador Solicitante</th>
                 <th class="py-2.5 sm:py-3 px-3 sm:px-4 text-center">Prazos</th>
                 <th class="py-2.5 sm:py-3 px-3 sm:px-4 text-right">Ação</th>
@@ -787,10 +795,7 @@
             <span id="singleDetailClassificacaoPlanoTopBadge" class="hidden text-[9.5px] sm:text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300 items-center gap-1" title="Classificação do Plano">
               <i class="fa-solid fa-layer-group text-[8.5px]"></i> <span id="labelClassificacaoPlanoTop">-</span>
             </span>
-            <div id="grupoAjusteAuton" class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 p-0.5 gap-0.5 shadow-2xs" title="Ajuste reversível de dias de autorização sobre a base da planilha">
-              <button type="button" id="btnAutonMais1" onclick="definirAjusteAutonCaso(1)" title="Acrescentar +1 dia na autorização (clique novamente para voltar ao normal)" class="text-[9px] sm:text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full transition cursor-pointer bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-700">AUTON+1</button>
-              <button type="button" id="btnAutonMais2" onclick="definirAjusteAutonCaso(2)" title="Acrescentar +2 dias na autorização (clique novamente para voltar ao normal)" class="text-[9px] sm:text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full transition cursor-pointer bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-700">AUTON+2</button>
-            </div>
+            <button type="button" id="btnAjusteDiferencaAuton" onclick="alternarAjusteDiferencaAuton()" title="Diferença em dias entre Dt. Autorização e Dt. Auton" class="text-[9.5px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300 shadow-2xs">AUTON —</button>
             <span id="singleDetailDemandaTopBadge" class="hidden text-[9.5px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs flex items-center gap-1 animate-pulse">
               <i class="fa-solid fa-triangle-exclamation text-[8.5px]"></i> <span id="labelDemandaTop">-</span>
             </span>
@@ -1757,8 +1762,6 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function verificarELimparCacheLegadoSeguro() {
       if (isAmbienteLocal || !isCloudConnected) return;
-      // Limpa automaticamente todo cache legado (v1..v4) do navegador ao conectar com sucesso na nuvem,
-      // preservando o operador ativo e as credenciais do Supabase.
       limparCacheLegadoNavegador(true);
       const banner = document.getElementById('legacy-cache-banner');
       if (banner) banner.classList.add('hidden');
@@ -2009,17 +2012,31 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     }
 
     function registrarMovimentoCofre(codigo, dados) {
-      codigosEmAtualizacaoDoCofre?.add(codigo);
-      if (!dados) {
-        delete vaultCases[codigo];
-        codigosCofreRecente.delete(codigo);
+      const codTrim = String(codigo || '').trim();
+      if (ehRegistroSnapshotSenha(codTrim, dados)) {
+        registrarSnapshotCamposPorSenha(codTrim, dados);
         return;
       }
+      if (!dados) {
+        const chaveDel = vaultCases[codTrim]
+          ? codTrim
+          : Object.keys(vaultCases).find(k => String(vaultCases[k]?._pkNuvem || '').trim() === codTrim);
+        if (chaveDel) {
+          codigosEmAtualizacaoDoCofre?.add(chaveDel);
+          delete vaultCases[chaveDel];
+          codigosCofreRecente.delete(chaveDel);
+        }
+        return;
+      }
+      anexarPkNuvemCaso(dados, codTrim);
+      const chaveCofre = obterIdUnicoCaso(dados) || codTrim;
+      if (!chaveCofre) return;
+      codigosEmAtualizacaoDoCofre?.add(chaveCofre);
       limparTextosNaoFinalizados(dados);
-      vaultCases[codigo] = dados;
+      vaultCases[chaveCofre] = dados;
       registrarContatoSolicitante(dados);
-      if (casoDentroJanelaHistorico(dados)) codigosCofreRecente.add(codigo);
-      else codigosCofreRecente.delete(codigo);
+      if (casoDentroJanelaHistorico(dados)) codigosCofreRecente.add(chaveCofre);
+      else codigosCofreRecente.delete(chaveCofre);
     }
 
     function casosCofreRecentes() {
@@ -2051,7 +2068,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               datados = resDatados;
               // Complementa logs apenas para legados que ainda não têm histórico carregado em memória
               const codsSemLogs = resLegados
-                .map(r => String(r.cd_usuario || '').trim())
+                .map(r => obterChaveLogCaso(r.dados || r.cd_usuario))
                 .filter(cod => cod && !historyLog[cod]);
               if (codsSemLogs.length) {
                 await consultarLogsImportacao(codsSemLogs);
@@ -2069,8 +2086,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             console.warn('Fallback na consulta recente do cofre:', orErr);
             datados = await consultarPaginas('cofre_casos', 'cd_usuario, dados', q => q.gte('updated_at', corteFallbackISO));
             const codsSemData = datados
-              .filter(r => r.dados && !dataFinalizacaoISO(r.dados, r.cd_usuario) && !historyLog[r.cd_usuario])
-              .map(r => String(r.cd_usuario || '').trim())
+              .filter(r => r.dados && !dataFinalizacaoISO(r.dados, obterChaveLogCaso(r.dados)) && !historyLog[obterChaveLogCaso(r.dados)])
+              .map(r => obterChaveLogCaso(r.dados || r.cd_usuario))
               .filter(Boolean);
             if (codsSemData.length) {
               try { await consultarLogsImportacao(codsSemData); } catch (_) {}
@@ -2080,11 +2097,22 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
           const proximos = new Set();
           for (const { cd_usuario, dados } of [...datados, ...legados]) {
-            if (!dados || alterados.has(cd_usuario)) continue;
+            if (!dados) continue;
+            const pkRow = String(cd_usuario || '').trim();
+            if (ehRegistroSnapshotSenha(pkRow, dados)) {
+              registrarSnapshotCamposPorSenha(pkRow, dados);
+              continue;
+            }
+            anexarPkNuvemCaso(dados, pkRow);
+            const chaveCofre = obterIdUnicoCaso(dados) || pkRow;
+            if (!chaveCofre || alterados.has(chaveCofre)) continue;
             limparTextosNaoFinalizados(dados);
             if (casoDentroJanelaHistorico(dados)) {
-              vaultCases[cd_usuario] = dados;
-              proximos.add(cd_usuario);
+              const existente = vaultCases[chaveCofre];
+              if (!existente || pkRow === chaveCofre || obterDataCasoMs(dados) >= obterDataCasoMs(existente)) {
+                vaultCases[chaveCofre] = dados;
+              }
+              proximos.add(chaveCofre);
             }
           }
           // Um evento recebido durante a consulta é mais recente que a página que acabou de chegar.
@@ -2108,8 +2136,19 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         consultaCofre = consultarPaginas('cofre_casos', 'cd_usuario, dados').then(rows => {
           for (const { cd_usuario, dados } of rows) {
             if (!dados) continue;
+            const pkRow = String(cd_usuario || '').trim();
+            if (ehRegistroSnapshotSenha(pkRow, dados)) {
+              registrarSnapshotCamposPorSenha(pkRow, dados);
+              continue;
+            }
+            anexarPkNuvemCaso(dados, pkRow);
+            const chaveCofre = obterIdUnicoCaso(dados) || pkRow;
+            if (!chaveCofre) continue;
             limparTextosNaoFinalizados(dados);
-            vaultCases[cd_usuario] = dados;
+            const existente = vaultCases[chaveCofre];
+            if (!existente || pkRow === chaveCofre || obterDataCasoMs(dados) >= obterDataCasoMs(existente)) {
+              vaultCases[chaveCofre] = dados;
+            }
             registrarContatoSolicitante(dados);
           }
           cofreCompleto = true;
@@ -2120,46 +2159,76 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     async function consultarHistoricoFicha(codigo) {
       if (!supabaseClient || !isCloudConnected) return;
-      const [cofre, logs] = await Promise.all([
-        supabaseClient.from('cofre_casos').select('dados').eq('cd_usuario', codigo).maybeSingle(),
-        supabaseClient.from('cofre_logs').select('itens').eq('cd_usuario', codigo).maybeSingle()
-      ]);
-      if (cofre.error || logs.error) throw cofre.error || logs.error;
-      if (!filasLogs.has(codigo)) historyLog[codigo] = logs.data?.itens || [];
-      registrarMovimentoCofre(codigo, cofre.data?.dados);
+      const alvo = String(codigo || '').trim();
+      if (!alvo) return;
+      const casoLocal = encontrarCasoPorId(alvo);
+      const senhaLocal = obterSenhaAutorizacao(casoLocal) || (casoLocal ? '' : normalizarSenhaAutorizacao(alvo));
+      const chavePkConsulta = casoLocal ? obterChaveNuvemCaso(casoLocal) : alvo;
+      const chaveLogInicial = casoLocal
+        ? obterChaveLogCaso(casoLocal)
+        : (senhaLocal && !vaultCases[alvo] ? ('SENHA_' + senhaLocal) : alvo);
 
-      // Busca cirúrgica (apenas para este beneficiário) de TODAS as passagens anteriores por NM_USUARIO
-      // para que a Linha do Tempo Blindada exiba 100% de todas as datas sem precisar baixar a base inteira!
-      const casoBase = activeCases.find(c => String(c.CD_USUARIO).trim() === codigo) || cofre.data?.dados || vaultCases[codigo];
-      const nmBenef = String(casoBase?.NM_USUARIO || '').trim();
-      if (nmBenef && nmBenef.length > 3 && !nmBenef.startsWith('Beneficiário ')) {
+      const promessas = [
+        supabaseClient.from('cofre_casos').select('cd_usuario, dados').eq('cd_usuario', chavePkConsulta).maybeSingle(),
+        supabaseClient.from('cofre_logs').select('itens').eq('cd_usuario', chaveLogInicial).maybeSingle()
+      ];
+      if (senhaLocal) {
+        promessas.push(
+          supabaseClient.from('cofre_casos').select('dados').eq('cd_usuario', 'SENHA_' + senhaLocal).maybeSingle()
+        );
+      }
+
+      const [cofre, logs, snapSenhaInicial] = await Promise.all(promessas);
+      if (cofre.error || logs.error) throw cofre.error || logs.error;
+      if (!filasLogs.has(chaveLogInicial)) historyLog[chaveLogInicial] = logs.data?.itens || [];
+      if (snapSenhaInicial && !snapSenhaInicial.error && snapSenhaInicial.data?.dados) {
+        registrarSnapshotCamposPorSenha('SENHA_' + senhaLocal, snapSenhaInicial.data.dados);
+      }
+      if (cofre.data?.dados) {
+        registrarMovimentoCofre(cofre.data.cd_usuario || chavePkConsulta, cofre.data.dados);
+      }
+
+      // Se a senha só apareceu ao carregar o cofre, consulta o snapshot dedicado e os logs específicos dessa senha
+      const casoFinal = encontrarCasoPorId(alvo) || cofre.data?.dados || null;
+      const senhaFinal = obterSenhaAutorizacao(casoFinal) || senhaLocal;
+      if (senhaFinal) {
+        const chaveSenha = 'SENHA_' + senhaFinal;
+        if (chaveSenha !== chaveLogInicial) {
+          try {
+            const [resLogSenha, resSnapSenha] = await Promise.all([
+              supabaseClient.from('cofre_logs').select('itens').eq('cd_usuario', chaveSenha).maybeSingle(),
+              supabaseClient.from('cofre_casos').select('dados').eq('cd_usuario', chaveSenha).maybeSingle()
+            ]);
+            if (!resLogSenha.error && !filasLogs.has(chaveSenha)) {
+              historyLog[chaveSenha] = resLogSenha.data?.itens || [];
+            }
+            if (!resSnapSenha.error && resSnapSenha.data?.dados) {
+              registrarSnapshotCamposPorSenha(chaveSenha, resSnapSenha.data.dados);
+            }
+          } catch (errLogS) {
+            console.warn('Aviso ao consultar dados da senha:', errLogS);
+          }
+        }
+        // Busca somente registros vinculados à MESMA CD_AUTORIZACAO_SENHA (nunca outras senhas!)
         try {
-          const nmEscapado = nmBenef.replace(/[%_\\]/g, '\\$&').replace(/\s+/g, '%');
-          const { data: passagens } = await supabaseClient
+          const { data: mesmaSenhaRows } = await supabaseClient
             .from('cofre_casos')
             .select('cd_usuario, dados')
-            .ilike('dados->>NM_USUARIO', nmEscapado)
-            .limit(50);
-
-          if (passagens && passagens.length > 0) {
-            const codsExtras = [];
-            passagens.forEach(p => {
-              if (!p || !p.cd_usuario) return;
+            .eq('dados->>CD_AUTORIZACAO_SENHA', senhaFinal)
+            .limit(10);
+          if (mesmaSenhaRows && mesmaSenhaRows.length > 0) {
+            mesmaSenhaRows.forEach(p => {
+              if (!p || !p.cd_usuario || !p.dados) return;
               const cdP = String(p.cd_usuario).trim();
-              if (p.dados) {
-                limparTextosNaoFinalizados(p.dados);
-                // Mantém em memória para a linha do tempo sem poluir a aba recente se > 7 dias
-                vaultCases[cdP] = p.dados;
-                registrarContatoSolicitante(p.dados);
+              if (ehRegistroSnapshotSenha(cdP, p.dados)) {
+                registrarSnapshotCamposPorSenha(cdP, p.dados);
+                return;
               }
-              if (cdP !== codigo) codsExtras.push(cdP);
+              registrarMovimentoCofre(cdP, p.dados);
             });
-            if (codsExtras.length > 0) {
-              await consultarLogsImportacao(codsExtras);
-            }
           }
-        } catch (errPassagens) {
-          console.warn('Aviso ao consultar passagens históricas do beneficiário:', errPassagens);
+        } catch (errSenhaCofre) {
+          console.warn('Aviso ao consultar histórico por CD_AUTORIZACAO_SENHA:', errSenhaCofre);
         }
       }
     }
@@ -2382,7 +2451,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         // 1. Casos Ativos (paginado para nunca cortar se a fila passar de 1000 casos)
         let atvData = [];
         try {
-          atvData = await consultarPaginas('casos_ativos', 'dados');
+          atvData = await consultarPaginas('casos_ativos', 'cd_usuario, dados');
         } catch (atvErr) {
           console.error('Erro ao consultar casos_ativos no Supabase:', atvErr);
           if (atvErr && (atvErr.code === 'PGRST205' || (atvErr.message && atvErr.message.includes('schema cache')))) {
@@ -2399,17 +2468,37 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           throw atvErr;
         }
 
-        activeCases = (atvData || []).map(r => r.dados).filter(Boolean);
+        const mapaAtivosIniciais = new Map();
+        (atvData || []).forEach(r => {
+          if (!r || !r.dados) return;
+          const pkRow = String(r.cd_usuario || '').trim();
+          const item = anexarPkNuvemCaso(r.dados, pkRow);
+          const idUnico = obterIdUnicoCaso(item) || pkRow;
+          if (!idUnico) return;
+          const existente = mapaAtivosIniciais.get(idUnico);
+          if (!existente || pkRow === idUnico || obterDataCasoMs(item) >= obterDataCasoMs(existente)) {
+            mapaAtivosIniciais.set(idUnico, item);
+          }
+        });
+        activeCases = Array.from(mapaAtivosIniciais.values());
         reconstruirIndiceSolicitantesLocal();
 
         // Conexão bem-sucedida!
         isCloudConnected = true;
-        // Limpa automaticamente o cache antigo do navegador ao conectar com sucesso na nuvem.
+        // Limpeza automática e silenciosa do cache legado do navegador (sem faixa roxa).
         verificarELimparCacheLegadoSeguro();
         if (banner) banner.classList.add('hidden');
         if (badge) badge.className = 'text-[9px] sm:text-[10px] bg-emerald-900/90 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-700/60 flex items-center gap-1 shrink-0';
         if (label) label.innerText = 'Conectado';
         render();
+
+        // Restaura em lote os campos vinculados por CD_AUTORIZACAO_SENHA (Orçamento/Pacote, Equipe e Observação)
+        // mesmo quando a esteira ativa veio zerada por uma importação/rotina externa.
+        hidratarCasosAtivosPorSenhaNuvem(activeCases).then(alterou => {
+          if (alterou) render();
+        }).catch(err => {
+          console.warn('Aviso ao hidratar campos por CD_AUTORIZACAO_SENHA:', err);
+        });
 
         // Carrega em segundo plano somente os últimos 7 dias do cofre para manter o contador de Finalizados (Hoje) e Junta (48h) atualizados sem baixar o banco inteiro.
         carregarCofreRecente().then(() => render()).catch(err => {
@@ -2465,15 +2554,17 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         .on('postgres_changes', { event: '*', schema: 'public', table: 'casos_ativos' }, (payload) => {
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
             const caso = payload.new?.dados;
-            if (!caso || !caso.CD_USUARIO) return;
+            const pkRow = String(payload.new?.cd_usuario || '').trim();
+            if (!caso || (!caso.CD_USUARIO && !obterSenhaAutorizacao(caso))) return;
+            anexarPkNuvemCaso(caso, pkRow);
             registrarContatoSolicitante(caso);
-            const idx = activeCases.findIndex(c => String(c.CD_USUARIO) === String(caso.CD_USUARIO));
+            const idx = activeCases.findIndex(c => mesmoCaso(c, caso) || (pkRow && String(c._pkNuvem || '').trim() === pkRow));
             if (idx !== -1) {
               activeCases[idx] = caso;
             } else {
               activeCases.push(caso);
             }
-            if (currentCase && String(currentCase.CD_USUARIO) === String(caso.CD_USUARIO)) {
+            if (currentCase && mesmoCaso(currentCase, caso)) {
               // Não sobrepõe currentCase em tela se o usuário estiver editando ativamente um campo/seletor do formulário
               const activeEl = document.activeElement;
               const estaEditando = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
@@ -2483,8 +2574,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               }
             }
           } else if (payload.eventType === 'DELETE') {
-            const cd = payload.old?.cd_usuario;
-            if (cd) activeCases = activeCases.filter(c => String(c.CD_USUARIO) !== String(cd));
+            const cd = String(payload.old?.cd_usuario || '').trim();
+            if (cd) {
+              activeCases = activeCases.filter(c =>
+                String(c._pkNuvem || '').trim() !== cd &&
+                obterIdUnicoCaso(c) !== cd
+              );
+            }
             // NUNCA fecha a tela automaticamente durante a visualização/digitação do operador
             // para evitar que reconciliações em segundo plano fechem o caso involuntariamente
           }
@@ -2498,7 +2594,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         .channel('canal_cofre_casos')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'cofre_casos' }, (payload) => {
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
-            const cd = payload.new?.cd_usuario || payload.new?.dados?.CD_USUARIO;
+            const cd = payload.new?.cd_usuario || obterIdUnicoCaso(payload.new?.dados);
             const dados = payload.new?.dados;
             if (!cd || !dados) return;
             registrarMovimentoCofre(String(cd).trim(), dados);
@@ -2517,7 +2613,11 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
             const cd = String(payload.new?.cd_usuario || '').trim();
             if (!cd || filasLogs.has(cd)) return;
-            const ehFichaAtual = currentCase && String(currentCase.CD_USUARIO).trim() === cd;
+            const ehFichaAtual = currentCase && (
+              obterChaveLogCaso(currentCase) === cd ||
+              obterIdUnicoCaso(currentCase) === cd ||
+              String(currentCase.CD_USUARIO || '').trim() === cd
+            );
             if (ehFichaAtual || Object.prototype.hasOwnProperty.call(historyLog, cd)) {
               historyLog[cd] = payload.new.itens || [];
               if (currentCase) renderSingleTimeline();
@@ -2539,28 +2639,205 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (!txt) return '';
       return normalizarTexto(String(txt).trim()).toUpperCase();
     }
-    function normalizarProcedimentoBusca(txt) {
-      if (!txt) return '';
-      const s = String(txt).trim();
-      if (!s || s === '-' || s === '--' || s === '---') return '';
-      const norm = normalizarTexto(s).toUpperCase();
-      if (!norm || norm === 'NAOINFORMADO' || norm === 'SEMPROCEDIMENTO' || norm === 'NULL' || norm === 'UNDEFINED') return '';
+    function normalizarSenhaAutorizacao(val) {
+      if (val === null || val === undefined) return '';
+      const s = String(val).trim();
+      if (!s || s === '-' || s === '--' || s === '---' || s === '0') return '';
+      const norm = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!norm || norm === '0' || norm === 'NULL' || norm === 'UNDEFINED' || norm === 'NAOINFORMADO') return '';
       return norm;
     }
-    function chaveTriplaCaso(codOuCaso, nome, proc) {
-      let c = codOuCaso;
-      let n = nome;
-      let p = proc;
-      if (codOuCaso && typeof codOuCaso === 'object') {
-        c = codOuCaso.CD_USUARIO;
-        n = codOuCaso.NM_USUARIO;
-        p = codOuCaso.PROCEDIMENTO_AGRUPADO;
+    function obterSenhaAutorizacao(caso) {
+      if (!caso || typeof caso !== 'object') return '';
+      return normalizarSenhaAutorizacao(caso.CD_AUTORIZACAO_SENHA);
+    }
+    function obterIdUnicoCaso(caso) {
+      if (!caso || typeof caso !== 'object') return '';
+      const senha = obterSenhaAutorizacao(caso);
+      if (senha) return senha;
+      const pk = String(caso._pkNuvem || '').trim();
+      if (pk && !pk.startsWith('SENHA_')) return pk;
+      return String(caso.CD_USUARIO || '').trim();
+    }
+    function obterIdAttrCaso(caso) {
+      return obterIdUnicoCaso(caso).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+    function obterChaveNuvemCaso(caso) {
+      if (!caso || typeof caso !== 'object') return '';
+      const pk = String(caso._pkNuvem || '').trim();
+      if (pk && !pk.startsWith('SENHA_')) return pk;
+      return obterIdUnicoCaso(caso);
+    }
+    function anexarPkNuvemCaso(caso, pk) {
+      if (!caso || typeof caso !== 'object') return caso;
+      const pkLimpa = String(pk || '').trim();
+      if (pkLimpa && !pkLimpa.startsWith('SENHA_')) {
+        caso._pkNuvem = pkLimpa;
       }
-      const kCod = normalizarChaveBusca(c);
-      const kNm = normalizarNomeBusca(n);
-      const kProc = normalizarProcedimentoBusca(p);
-      if (!kCod || !kNm || !kProc) return '';
-      return `${kCod}|${kNm}|${kProc}`;
+      return caso;
+    }
+    function limparMetadadosInternosCaso(caso) {
+      if (!caso || typeof caso !== 'object') return caso;
+      const copia = { ...caso };
+      delete copia._pkNuvem;
+      delete copia._origem;
+      return copia;
+    }
+    function mesmoCaso(a, b) {
+      if (!a || !b) return false;
+      const idA = obterIdUnicoCaso(a);
+      const idB = obterIdUnicoCaso(b);
+      if (idA && idB) return idA === idB;
+      const pkA = String(a._pkNuvem || '').trim();
+      const pkB = String(b._pkNuvem || '').trim();
+      if (pkA && pkB) return pkA === pkB;
+      return String(a.CD_USUARIO || '').trim() === String(b.CD_USUARIO || '').trim();
+    }
+    function casoCorrespondeId(c, id) {
+      if (!c || !id) return false;
+      const alvo = String(id).trim();
+      if (!alvo) return false;
+      if (obterIdUnicoCaso(c) === alvo) return true;
+      if (String(c._pkNuvem || '').trim() === alvo) return true;
+      const senhaNorm = normalizarSenhaAutorizacao(alvo);
+      if (senhaNorm && obterSenhaAutorizacao(c) === senhaNorm) return true;
+      return false;
+    }
+    function encontrarIndiceAtivoPorId(id) {
+      const alvo = String(id || '').trim();
+      if (!alvo) return -1;
+      const idx = (activeCases || []).findIndex(c => casoCorrespondeId(c, alvo));
+      if (idx !== -1) return idx;
+      return (activeCases || []).findIndex(c => String(c.CD_USUARIO || '').trim() === alvo);
+    }
+    function encontrarCasoPorId(id, preferirCofre = false) {
+      const alvo = String(id || '').trim();
+      if (!alvo) return null;
+      const buscarAtivo = () => {
+        const idx = encontrarIndiceAtivoPorId(alvo);
+        return idx !== -1 ? activeCases[idx] : null;
+      };
+      const buscarCofre = () => {
+        if (vaultCases && vaultCases[alvo]) return vaultCases[alvo];
+        const senhaNorm = normalizarSenhaAutorizacao(alvo);
+        if (senhaNorm && vaultCases && vaultCases[senhaNorm]) return vaultCases[senhaNorm];
+        const vals = Object.values(vaultCases || {});
+        return vals.find(c => casoCorrespondeId(c, alvo))
+          || vals.find(c => String(c.CD_USUARIO || '').trim() === alvo)
+          || null;
+      };
+      return preferirCofre ? (buscarCofre() || buscarAtivo()) : (buscarAtivo() || buscarCofre());
+    }
+    function obterChaveLogCaso(casoOuCod) {
+      if (!casoOuCod) return '';
+      if (typeof casoOuCod === 'object') {
+        const senha = obterSenhaAutorizacao(casoOuCod);
+        if (senha) return 'SENHA_' + senha;
+        return obterIdUnicoCaso(casoOuCod);
+      }
+      const cod = String(casoOuCod).trim();
+      if (!cod) return '';
+      if (cod.startsWith('SENHA_')) return cod;
+      if (currentCase && casoCorrespondeId(currentCase, cod)) {
+        const s = obterSenhaAutorizacao(currentCase);
+        if (s) return 'SENHA_' + s;
+      }
+      const encontrado = encontrarCasoPorId(cod);
+      if (encontrado) {
+        const s = obterSenhaAutorizacao(encontrado);
+        if (s) return 'SENHA_' + s;
+      }
+      return cod;
+    }
+    const historicoCamposPorSenha = new Map();
+
+    function ehRegistroSnapshotSenha(codigo, dados) {
+      if (codigo && String(codigo).trim().startsWith('SENHA_')) return true;
+      if (dados && dados.IS_HISTORICO_SENHA === true) return true;
+      if (dados && String(dados.STATUS_COFRE || '').toUpperCase() === 'HISTORICO_SENHA') return true;
+      return false;
+    }
+
+    function registrarSnapshotCamposPorSenha(codigo, dados) {
+      if (!dados || typeof dados !== 'object') return;
+      let senha = obterSenhaAutorizacao(dados);
+      if (!senha && codigo && String(codigo).trim().startsWith('SENHA_')) {
+        senha = normalizarSenhaAutorizacao(String(codigo).trim().slice(6));
+      }
+      if (!senha) return;
+      const atual = historicoCamposPorSenha.get(senha);
+      const tsNovo = dados.TS_ATUALIZACAO || obterDataCasoMs(dados) || 0;
+      const tsAtual = atual ? (atual.TS_ATUALIZACAO || obterDataCasoMs(atual) || 0) : -1;
+      if (!atual || tsNovo >= tsAtual) {
+        historicoCamposPorSenha.set(senha, { ...dados, CD_AUTORIZACAO_SENHA: senha, IS_HISTORICO_SENHA: true });
+      }
+      registrarContatoSolicitante(dados);
+    }
+
+    function extrairRegistroCamposPorSenha(c) {
+      if (!c || typeof c !== 'object') return null;
+      const senha = obterSenhaAutorizacao(c);
+      if (!senha) return null;
+      return {
+        IS_HISTORICO_SENHA: true,
+        STATUS_COFRE: 'HISTORICO_SENHA',
+        CD_AUTORIZACAO_SENHA: senha,
+        CD_USUARIO: String(c.CD_USUARIO || '').trim(),
+        NM_USUARIO: String(c.NM_USUARIO || '').trim(),
+        PROCEDIMENTO_AGRUPADO: String(c.PROCEDIMENTO_AGRUPADO || '').trim(),
+        ORIGEM_VALOR_INICIAL: String(c.ORIGEM_VALOR_INICIAL || '').trim(),
+        VALOR_INICIAL: String(c.VALOR_INICIAL || '').trim(),
+        MENOR_VALOR: String(c.MENOR_VALOR || '').trim(),
+        'VALOR PACOTE': String(c['VALOR PACOTE'] || '').trim(),
+        VALOR_RESOLUCAO: String(c.VALOR_RESOLUCAO || '').trim(),
+        'QUAL PACOTE?': String(c['QUAL PACOTE?'] || '').trim(),
+        PRESTADOR_PACOTE: String(c.PRESTADOR_PACOTE || '').trim(),
+        GERENTE_MEDICO: resolverNomeGerente(c.GERENTE_MEDICO) || String(c.GERENTE_MEDICO || '').trim(),
+        ASSUMIU_POR: resolverNomeOperador(c.ASSUMIU_POR, 'equipe') || String(c.ASSUMIU_POR || '').trim(),
+        ADMINISTRATIVO: resolverNomeOperador(c.ADMINISTRATIVO, 'adm') || String(c.ADMINISTRATIVO || '').trim(),
+        OBSERVACAO: String(c.OBSERVACAO || ''),
+        ENCAMINHAR: String(c.ENCAMINHAR || '').trim(),
+        TIPO_DEMANDA: String(c.TIPO_DEMANDA || '').trim(),
+        PRAZO_FINAL_DEMANDA: String(c.PRAZO_FINAL_DEMANDA || '').trim(),
+        TIPO_DEMANDA_ALTERADO_POR: String(c.TIPO_DEMANDA_ALTERADO_POR || '').trim(),
+        TIPO_DEMANDA_ALTERADO_EM: String(c.TIPO_DEMANDA_ALTERADO_EM || '').trim(),
+        PRAZO_DEMANDA_ALTERADO_POR: String(c.PRAZO_DEMANDA_ALTERADO_POR || '').trim(),
+        PRAZO_DEMANDA_ALTERADO_EM: String(c.PRAZO_DEMANDA_ALTERADO_EM || '').trim(),
+        AJUSTE_AUTON_DIAS: obterAjusteAutonDias(c),
+        TS_ATUALIZACAO: Date.now()
+      };
+    }
+
+    async function hidratarCasosAtivosPorSenhaNuvem(listaCasos) {
+      if (!supabaseClient || !isCloudConnected || isAmbienteLocal || !Array.isArray(listaCasos) || !listaCasos.length) return false;
+      const chaves = [...new Set(
+        listaCasos.map(c => obterSenhaAutorizacao(c)).filter(Boolean).map(s => 'SENHA_' + s)
+      )];
+      if (!chaves.length) return false;
+
+      for (let i = 0; i < chaves.length; i += TAMANHO_PAGINA_COFRE) {
+        const { data, error } = await supabaseClient
+          .from('cofre_casos')
+          .select('cd_usuario, dados')
+          .in('cd_usuario', chaves.slice(i, i + TAMANHO_PAGINA_COFRE));
+        if (error) continue;
+        for (const row of data || []) {
+          if (row && row.dados) registrarSnapshotCamposPorSenha(row.cd_usuario, row.dados);
+        }
+      }
+
+      let alterouAlgum = false;
+      for (const c of listaCasos) {
+        if (aplicarHistoricoMesmaSenhaNaFicha(c)) {
+          alterouAlgum = true;
+        }
+      }
+      return alterouAlgum;
+    }
+
+    function obterLogsDoCaso(casoOuCod) {
+      const chave = obterChaveLogCaso(casoOuCod);
+      return (chave && historyLog[chave]) ? historyLog[chave] : [];
     }
 
     const CAMPOS_MOEDA_OPERADOR_ESQUERDA = ['VALOR_INICIAL', 'MENOR_VALOR', 'VALOR PACOTE', 'VALOR_RESOLUCAO'];
@@ -2572,7 +2849,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       'PRAZO_DEMANDA_ALTERADO_POR', 'PRAZO_DEMANDA_ALTERADO_EM',
       'NM_SOLICITANTE'
     ];
-    const MAX_PASSAGENS_PROCEDIMENTO = 8;
+    const MAX_PASSAGENS_SENHA = 12;
 
     function valorTextoOperadorPreenchido(val) {
       if (val === null || val === undefined) return false;
@@ -2608,14 +2885,16 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (CAMPOS_TEXTO_OPERADOR_ESQUERDA.some(k => k !== 'NM_SOLICITANTE' && valorTextoOperadorPreenchido(c[k]))) return true;
       if (valorTextoOperadorPreenchido(c.ASSUMIU_POR) || valorTextoOperadorPreenchido(c.ADMINISTRATIVO) || valorTextoOperadorPreenchido(c.GERENTE_MEDICO)) return true;
       if (valorTelefoneValido(c.TEL_PESSOAL || c.CELULAR) || valorTelefoneValido(c.TEL_CLINICA || c.TELEFONE || c.TEL_SECRETARIA)) return true;
+      if (obterAjusteAutonDias(c) > 0) return true;
       return false;
     }
 
-    function extrairSnapshotProcedimento(c) {
+    function extrairSnapshotPorSenha(c) {
       if (!c || typeof c !== 'object') return null;
-      const chave = chaveTriplaCaso(c);
-      if (!chave || !temDadosOperadorEsquerda(c)) return null;
+      const senha = obterSenhaAutorizacao(c);
+      if (!senha || !temDadosOperadorEsquerda(c)) return null;
       const snap = {
+        CD_AUTORIZACAO_SENHA: senha,
         CD_USUARIO: String(c.CD_USUARIO || '').trim(),
         NM_USUARIO: String(c.NM_USUARIO || '').trim(),
         PROCEDIMENTO_AGRUPADO: String(c.PROCEDIMENTO_AGRUPADO || '').trim(),
@@ -2635,6 +2914,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (valorTextoOperadorPreenchido(c.ASSUMIU_POR)) snap.ASSUMIU_POR = resolverNomeOperador(c.ASSUMIU_POR, 'equipe') || String(c.ASSUMIU_POR).trim();
       if (valorTextoOperadorPreenchido(c.ADMINISTRATIVO)) snap.ADMINISTRATIVO = resolverNomeOperador(c.ADMINISTRATIVO, 'adm') || String(c.ADMINISTRATIVO).trim();
       if (valorTextoOperadorPreenchido(c.GERENTE_MEDICO)) snap.GERENTE_MEDICO = resolverNomeGerente(c.GERENTE_MEDICO) || String(c.GERENTE_MEDICO).trim();
+      if (obterAjusteAutonDias(c) > 0) snap.AJUSTE_AUTON_DIAS = obterAjusteAutonDias(c);
       if (valorTextoOperadorPreenchido(c.DESFECHO)) snap.DESFECHO = String(c.DESFECHO).trim();
       if (valorTextoOperadorPreenchido(c.FINALIZACAO_SIGO)) snap.FINALIZACAO_SIGO = String(c.FINALIZACAO_SIGO).trim();
       if (c.DATA_FINALIZACAO) snap.DATA_FINALIZACAO = c.DATA_FINALIZACAO;
@@ -2650,7 +2930,6 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const maisNovo = tsN >= tsA ? novo : antigo;
       const maisAntigo = tsN >= tsA ? antigo : novo;
       const resultado = { ...maisAntigo, ...maisNovo };
-      // Garante que nenhum campo preenchido no registro anterior seja perdido se o mais novo estiver vazio
       CAMPOS_MOEDA_OPERADOR_ESQUERDA.forEach(k => {
         if (!valorMonetarioPreenchido(resultado[k]) && valorMonetarioPreenchido(maisAntigo[k])) resultado[k] = maisAntigo[k];
       });
@@ -2666,30 +2945,34 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       return resultado;
     }
 
-    function salvarSnapshotProcedimentoNoCaso(caso, origemExtra = null) {
+    function salvarSnapshotPorSenhaNoCaso(caso, origemExtra = null) {
       if (!caso || typeof caso !== 'object') return;
       const mapa = new Map();
       const inserir = (snap) => {
         if (!snap) return;
-        const chave = chaveTriplaCaso(snap);
+        const chave = obterSenhaAutorizacao(snap);
         if (!chave) return;
         mapa.set(chave, mesclarDoisSnapshots(mapa.get(chave), snap));
       };
-      if (origemExtra && Array.isArray(origemExtra.PASSAGENS_POR_PROCEDIMENTO)) {
-        origemExtra.PASSAGENS_POR_PROCEDIMENTO.forEach(s => inserir(extrairSnapshotProcedimento(s)));
+      if (origemExtra && Array.isArray(origemExtra.PASSAGENS_POR_SENHA)) {
+        origemExtra.PASSAGENS_POR_SENHA.forEach(s => inserir(extrairSnapshotPorSenha(s)));
       }
-      if (origemExtra) inserir(extrairSnapshotProcedimento(origemExtra));
-      if (Array.isArray(caso.PASSAGENS_POR_PROCEDIMENTO)) {
-        caso.PASSAGENS_POR_PROCEDIMENTO.forEach(s => inserir(extrairSnapshotProcedimento(s)));
+      if (origemExtra) inserir(extrairSnapshotPorSenha(origemExtra));
+      if (Array.isArray(caso.PASSAGENS_POR_SENHA)) {
+        caso.PASSAGENS_POR_SENHA.forEach(s => inserir(extrairSnapshotPorSenha(s)));
       }
-      inserir(extrairSnapshotProcedimento(caso));
+      inserir(extrairSnapshotPorSenha(caso));
 
       const lista = Array.from(mapa.values())
         .sort((a, b) => (b.TS_ATUALIZACAO || 0) - (a.TS_ATUALIZACAO || 0))
-        .slice(0, MAX_PASSAGENS_PROCEDIMENTO);
+        .slice(0, MAX_PASSAGENS_SENHA);
       if (lista.length > 0) {
-        caso.PASSAGENS_POR_PROCEDIMENTO = lista;
+        caso.PASSAGENS_POR_SENHA = lista;
       }
+    }
+    // Compatibilidade com chamadas existentes
+    function salvarSnapshotProcedimentoNoCaso(caso, origemExtra = null) {
+      return salvarSnapshotPorSenhaNoCaso(caso, origemExtra);
     }
 
     function aplicarDadosOperadorDeOrigem(destino, origem) {
@@ -2739,28 +3022,33 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       return alterou;
     }
 
-    function encontrarHistoricosMesmoProcedimento(casoAlvo) {
-      const chaveAlvo = chaveTriplaCaso(casoAlvo);
-      if (!chaveAlvo) return [];
+    function encontrarHistoricosMesmaSenha(casoAlvo) {
+      const senhaAlvo = obterSenhaAutorizacao(casoAlvo);
+      if (!senhaAlvo) return [];
       const candidatos = [];
+
+      const regDedicado = historicoCamposPorSenha.get(senhaAlvo);
+      if (regDedicado) {
+        candidatos.push(regDedicado);
+      }
 
       const coletar = (item) => {
         if (!item || typeof item !== 'object') return;
-        if (item !== casoAlvo && chaveTriplaCaso(item) === chaveAlvo && temDadosOperadorEsquerda(item)) {
+        if (item !== casoAlvo && obterSenhaAutorizacao(item) === senhaAlvo && temDadosOperadorEsquerda(item)) {
           candidatos.push(item);
         }
-        if (Array.isArray(item.PASSAGENS_POR_PROCEDIMENTO)) {
-          item.PASSAGENS_POR_PROCEDIMENTO.forEach(snap => {
-            if (snap && chaveTriplaCaso(snap) === chaveAlvo && temDadosOperadorEsquerda(snap)) {
+        if (Array.isArray(item.PASSAGENS_POR_SENHA)) {
+          item.PASSAGENS_POR_SENHA.forEach(snap => {
+            if (snap && obterSenhaAutorizacao(snap) === senhaAlvo && temDadosOperadorEsquerda(snap)) {
               candidatos.push(snap);
             }
           });
         }
       };
 
-      if (Array.isArray(casoAlvo.PASSAGENS_POR_PROCEDIMENTO)) {
-        casoAlvo.PASSAGENS_POR_PROCEDIMENTO.forEach(snap => {
-          if (snap && chaveTriplaCaso(snap) === chaveAlvo && temDadosOperadorEsquerda(snap)) {
+      if (Array.isArray(casoAlvo.PASSAGENS_POR_SENHA)) {
+        casoAlvo.PASSAGENS_POR_SENHA.forEach(snap => {
+          if (snap && obterSenhaAutorizacao(snap) === senhaAlvo && temDadosOperadorEsquerda(snap)) {
             candidatos.push(snap);
           }
         });
@@ -2776,9 +3064,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       return candidatos;
     }
 
-    function aplicarHistoricoMesmoProcedimentoNaFicha(ficha) {
+    function aplicarHistoricoMesmaSenhaNaFicha(ficha) {
       if (!ficha) return false;
-      const historicos = encontrarHistoricosMesmoProcedimento(ficha);
+      const historicos = encontrarHistoricosMesmaSenha(ficha);
       if (historicos.length === 0) return false;
       let alterou = false;
       for (const hist of historicos) {
@@ -2787,6 +3075,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }
       }
       return alterou;
+    }
+    // Compatibilidade com chamadas existentes
+    function aplicarHistoricoMesmoProcedimentoNaFicha(ficha) {
+      return aplicarHistoricoMesmaSenhaNaFicha(ficha);
     }
 
     // ==========================================
@@ -2806,15 +3098,65 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         .trim();
     }
 
+    const TERMOS_SOLICITANTE_GENERICO_EXATOS = new Set([
+      'NAOINFORMADO', 'NAOIDENTIFICADO', 'NAOCADASTRADO', 'NAOCONSTA', 'NAOATRIBUIDO',
+      'NAODEFINIDO', 'INDEFINIDO', 'ADEFINIR', 'DESCONHECIDO', 'SEMSOLICITANTE',
+      'SEMMEDICO', 'SEMNOME', 'SEMCADASTRO', 'SOLICITANTE', 'MEDICO', 'MEDICA',
+      'DOUTOR', 'DOUTORA', 'GENERICO', 'GENERICA', 'PADRAO', 'SISTEMA', 'EXTERNO',
+      'EXTERNA', 'OUTRO', 'OUTROS', 'NENHUM', 'NA', 'NULL', 'UNDEFINED', 'TESTE',
+      'AVULSO', 'AVULSA', 'TRANSCRICAO', 'TRASCRICAO', 'TRASNCRICAO', 'TRANSCRITOR',
+      'TRANSCRITORA', 'PLANTONISTA', 'PLANTAO', 'URGENCIA', 'EMERGENCIA',
+      'AMBULATORIO', 'INTERNACAO', 'AUDITORIA', 'SECRETARIA', 'ADMINISTRATIVO',
+      'REGULACAO', 'EQUIPE', 'HOSPITAL', 'CLINICA', 'CONVENIO', 'OPERADORA'
+    ]);
+
+    const PADROES_SOLICITANTE_GENERICO = [
+      'transcri', 'trascri', 'trasncri',
+      'plantonist', 'plantao',
+      'generic',
+      'nao informad', 'nao cadastrad', 'nao identificad', 'nao consta', 'nao atribuid', 'nao definid',
+      'sem medic', 'sem solicit', 'sem cadastr', 'a definir', 'indefinid', 'desconhecid',
+      'pronto socorro', 'pronto atendimento', 'rede propria', 'rede credenciada',
+      'corpo clinico', 'equipe medica', 'central de regulacao', 'centro medico',
+      'unidade de saude', 'posto de saude', 'hospital', 'hapvida', 'notredame',
+      'notre dame', 'intermedica', 'assistencia medica', 'clinica ', ' clinica',
+      'laboratorio', 'servicos medicos', 'medicina diagnostica', 'auditoria',
+      'fidelizacao', 'autorizacao', 'regulacao', 'emergencia', 'urgencia',
+      'ambulatori', 'internacao', 'medico externo', 'medica externa',
+      'medico avulso', 'medico padrao', 'medico teste', 'medico titular',
+      'medico assistente', 'medico cirurgiao', 'medico solicitante',
+      'solicitante externo', 'solicitante padrao', 'crm generico',
+      'convenio', 'operadora', 'ltda', 'eireli', ' s/a', ' s.a'
+    ];
+
+    function ehSolicitanteGenerico(nome) {
+      if (!nome) return true;
+      const textoEspacos = String(nome)
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\/\.\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const compactoBruto = normalizarTexto(textoEspacos).toUpperCase();
+      const compactoSemPrefixo = normalizarTexto(limparPrefixoSolicitante(nome)).toUpperCase();
+
+      if (!compactoSemPrefixo || compactoSemPrefixo.length < 4 || /^\d+$/.test(compactoSemPrefixo)) return true;
+      if (TERMOS_SOLICITANTE_GENERICO_EXATOS.has(compactoBruto) || TERMOS_SOLICITANTE_GENERICO_EXATOS.has(compactoSemPrefixo)) {
+        return true;
+      }
+      if (PADROES_SOLICITANTE_GENERICO.some(p => textoEspacos.includes(p))) {
+        return true;
+      }
+      return false;
+    }
+
     function normalizarNomeSolicitante(nome) {
-      if (!nome) return '';
+      if (!nome || ehSolicitanteGenerico(nome)) return '';
       const semPrefixo = limparPrefixoSolicitante(nome);
       const norm = normalizarTexto(semPrefixo).toUpperCase();
       if (!norm || norm.length < 4) return '';
-      if (
-        norm === 'NAOINFORMADO' || norm === 'SEMSOLICITANTE' ||
-        norm === 'NAOATRIBUIDO' || norm === 'NULL' || norm === 'UNDEFINED'
-      ) return '';
       return norm;
     }
 
@@ -2854,6 +3196,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           }
           cacheContatosSolicitante.set(chave, atual);
         }
+      }
+      if (Array.isArray(caso.PASSAGENS_POR_SENHA)) {
+        caso.PASSAGENS_POR_SENHA.forEach(snap => registrarContatoSolicitante(snap, tsFallback));
       }
       if (Array.isArray(caso.PASSAGENS_POR_PROCEDIMENTO)) {
         caso.PASSAGENS_POR_PROCEDIMENTO.forEach(snap => registrarContatoSolicitante(snap, tsFallback));
@@ -2995,26 +3340,44 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     const filasCofre = new Map();
 
-    function syncToVault(caso) {
-      if (!caso || !caso.CD_USUARIO) return Promise.resolve(false);
-      const cod = String(caso.CD_USUARIO).trim();
-      const anteriorCofre = vaultCases[cod] || null;
-      salvarSnapshotProcedimentoNoCaso(caso, anteriorCofre);
+    function syncToVault(caso, forcarGravacaoSenha = false) {
+      if (!caso || (!caso.CD_USUARIO && !obterSenhaAutorizacao(caso))) return Promise.resolve(false);
+      const idUnico = obterIdUnicoCaso(caso);
+      if (!idUnico) return Promise.resolve(false);
+      const anteriorCofre = vaultCases[idUnico] || null;
+      salvarSnapshotPorSenhaNoCaso(caso, anteriorCofre);
       registrarContatoSolicitante(caso);
-      const payload = {
-        ...caso,
+      const payloadLimpo = {
+        ...limparMetadadosInternosCaso(caso),
         ULTIMA_ATUALIZACAO: new Date().toLocaleString('pt-BR')
       };
-      registrarMovimentoCofre(cod, payload);
+      registrarMovimentoCofre(idUnico, { ...payloadLimpo });
+
+      const senha = obterSenhaAutorizacao(caso);
+      const chaveSenha = senha ? ('SENHA_' + senha) : '';
+      const deveGravarPorSenha = Boolean(chaveSenha && (forcarGravacaoSenha || temDadosOperadorEsquerda(caso)));
+      const payloadSenha = deveGravarPorSenha ? extrairRegistroCamposPorSenha(caso) : null;
+      if (payloadSenha) {
+        historicoCamposPorSenha.set(senha, payloadSenha);
+      }
 
       if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
-        const anterior = filasCofre.get(cod) || Promise.resolve();
+        const anterior = filasCofre.get(idUnico) || Promise.resolve();
         const fila = anterior.catch(() => {}).then(async () => {
-          const { error } = await executarComRetryNuvem(() => supabaseClient.from('cofre_casos').upsert({
-            cd_usuario: cod,
-            dados: payload,
-            updated_at: new Date().toISOString()
-          }));
+          const agoraISO = new Date().toISOString();
+          const linhasUpsert = [{
+            cd_usuario: idUnico,
+            dados: payloadLimpo,
+            updated_at: agoraISO
+          }];
+          if (payloadSenha && chaveSenha && chaveSenha !== idUnico) {
+            linhasUpsert.push({
+              cd_usuario: chaveSenha,
+              dados: payloadSenha,
+              updated_at: agoraISO
+            });
+          }
+          const { error } = await executarComRetryNuvem(() => supabaseClient.from('cofre_casos').upsert(linhasUpsert));
           if (!error) {
             limparErroOperacaoNuvem();
             return true;
@@ -3022,17 +3385,18 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           erroOperacaoNuvem('O Supabase não confirmou a gravação do cofre.', error);
           return false;
         }).finally(() => {
-          if (filasCofre.get(cod) === fila) filasCofre.delete(cod);
+          if (filasCofre.get(idUnico) === fila) filasCofre.delete(idUnico);
         });
-        filasCofre.set(cod, fila);
+        filasCofre.set(idUnico, fila);
         return fila;
       }
       return Promise.resolve(isAmbienteLocal);
     }
 
     async function sincronizarCasoComNuvem(caso) {
-      if (!caso || !caso.CD_USUARIO) return false;
-      const cod = String(caso.CD_USUARIO).trim();
+      if (!caso || (!caso.CD_USUARIO && !obterSenhaAutorizacao(caso))) return false;
+      const chaveAtivo = obterChaveNuvemCaso(caso);
+      if (!chaveAtivo) return false;
 
       // 1. Garante sincronização no cofre (cofre_casos)
       const promessaCofre = syncToVault(caso);
@@ -3040,11 +3404,11 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       // 2. Se for caso ativo da esteira, sincroniza em casos_ativos no Supabase com retry para alertar todos os operadores online via Realtime
       let okAtivo = true;
       if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
-        const isAtivo = activeCases.some(a => String(a.CD_USUARIO).trim() === cod);
+        const isAtivo = activeCases.some(a => mesmoCaso(a, caso));
         if (isAtivo) {
           const { error } = await executarComRetryNuvem(() => supabaseClient.from('casos_ativos').upsert({
-            cd_usuario: cod,
-            dados: caso,
+            cd_usuario: chaveAtivo,
+            dados: limparMetadadosInternosCaso(caso),
             updated_at: new Date().toISOString()
           }));
           if (error) {
@@ -3110,7 +3474,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function addImmutableLog(codUsuario, author, date, text, extra = {}, adiarNuvem = false) {
       if (!codUsuario || !text || !String(text).trim()) return null;
-      const cod = String(codUsuario).trim();
+      const cod = obterChaveLogCaso(codUsuario);
+      if (!cod) return null;
       if (!historyLog[cod]) historyLog[cod] = [];
       const cleanText = String(text).trim();
       const jaExiste = historyLog[cod].some(l => l.text === cleanText && l.author === author);
@@ -3417,8 +3782,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         const t = Date.parse(c.DATA_IMPORTACAO);
         if (!isNaN(t)) return t;
       }
-      const codAlvo = c.CD_USUARIO;
-      const logs = (codAlvo && historyLog[codAlvo]) || [];
+      const logs = obterLogsDoCaso(c);
       if (logs.length > 0) {
         let maxLogTs = 0;
         logs.forEach(l => {
@@ -3553,7 +3917,6 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         'carteira', 'carteirinha', 'nrcarteira', 'numcarteira', 'cdcarteira', 'codcarteira',
         'matricula', 'cdmatricula', 'codmatricula', 'nummatricula', 'nrmatricula',
         'guia', 'nrguia', 'numeroguia', 'numguia', 'nroguia', 'codguia', 'cdguia', 'guiaprincipal',
-        'senha', 'senhapendencia', 'nrsenha', 'numsenha', 'codsenha',
         'solicitacao', 'nrsolicitacao', 'numsolicitacao', 'solicitacaoid',
         'atendimento', 'nratendimento', 'numatendimento', 'protocolo', 'nrprotocolo',
         'codbeneficiario', 'cdbeneficiario', 'codigobeneficiario', 'idbeneficiario',
@@ -3829,6 +4192,36 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               const norm = normalizarTexto(cell);
               if (!norm) return;
 
+              // Prioridade explícita para CD_AUTORIZACAO_SENHA (chave única de histórico nos bastidores)
+              if (
+                norm === 'cdautorizacaosenha' || norm === 'autorizacaosenha' ||
+                norm === 'senhaautorizacao' || norm === 'senhapendencia' ||
+                norm === 'nrsenha' || norm === 'numsenha' || norm === 'codsenha' || norm === 'senha'
+              ) {
+                mapTentativo['CD_AUTORIZACAO_SENHA'] = colIdx;
+                pontos += 15;
+                return;
+              }
+              if (norm === 'enf' || norm === 'enfermeira' || norm === 'enfermagem') {
+                mapTentativo['ENF'] = colIdx;
+                pontos += 3;
+                return;
+              }
+              if (norm === 'dtautorizacao' || norm === 'dataautorizacao') {
+                mapTentativo['DT_AUTORIZACAO'] = colIdx;
+                pontos += 3;
+                return;
+              }
+              if (norm === 'entradafidelizacao' || norm === 'dtentradafidelizacao' || norm === 'dataentradafidelizacao') {
+                mapTentativo['ENTRADA_FIDELIZACAO'] = colIdx;
+                pontos += 3;
+                return;
+              }
+              if (norm === 'dtauton' || norm === 'dataauton') {
+                mapTentativo['DT_AUTON'] = colIdx;
+                pontos += 3;
+                return;
+              }
               // Prioridade explícita para o Nome da Filial (evita confusão com coluna de código numérico 'filial')
               if (norm === 'nmfilial' || norm === 'nm_filial' || norm === 'nomefilial' || norm === 'nome_filial' || norm === 'nomedafilial') {
                 mapTentativo['NM_FILIAL'] = colIdx;
@@ -3934,28 +4327,28 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           let recuperadosDoCofre = 0;
 
           // =============================================================
-          // BLINDAGEM DE HISTÓRICO POR CHAVE TRIPLA + BANCO DE SOLICITANTES:
-          // 1. Lado esquerdo (valores, pacote, observações, equipe, demanda):
-          //    busca e preenche dados efetuados por operadores SEMPRE que
-          //    Nome (NM_USUARIO) + Código Utente (CD_USUARIO) + Procedimento
-          //    Cirúrgico (PROCEDIMENTO_AGRUPADO) forem os mesmos.
-          //    Se o procedimento for diferente, preserva o procedimento anterior
-          //    em PASSAGENS_POR_PROCEDIMENTO e inicia limpo para o novo procedimento.
+          // VINCULAÇÃO ÚNICA DE HISTÓRICO POR CD_AUTORIZACAO_SENHA (NOS BASTIDORES)
+          // + BANCO DE CONTATOS DE MÉDICOS SOLICITANTES:
+          // 1. Todo histórico (valores, pacote, observações, equipe, demanda, logs):
+          //    vinculado EXCLUSIVAMENTE por CD_AUTORIZACAO_SENHA.
+          //    Se a guia entrar com outra CD_AUTORIZACAO_SENHA, inicia limpa
+          //    (sem herdar dados nem linha do tempo de senhas anteriores),
+          //    preservando snapshots de senhas antigas em PASSAGENS_POR_SENHA.
           // 2. Contatos do Solicitante (TEL_PESSOAL / TEL_CLINICA):
           //    busca automaticamente pelo Nome do Solicitante em toda a base,
-          //    independente de paciente, código ou procedimento.
+          //    independente da senha, paciente ou procedimento.
           // =============================================================
           const mapaCasosPorCodigo = new Map();
-          const mapaHistoricoPorTripla = new Map();
+          const mapaHistoricoPorSenha = new Map();
 
-          function registrarTriplaNoMapa(item, prioridadeAtivo = false) {
+          function registrarSenhaNoMapa(item, prioridadeAtivo = false) {
             if (!item || typeof item !== 'object') return;
-            const chave = chaveTriplaCaso(item);
-            if (!chave) return;
+            const senha = obterSenhaAutorizacao(item);
+            if (!senha) return;
             const ts = item.TS_ATUALIZACAO || obterDataCasoMs(item) || 0;
-            const lista = mapaHistoricoPorTripla.get(chave) || [];
+            const lista = mapaHistoricoPorSenha.get(senha) || [];
             lista.push({ item, ts, prioridadeAtivo });
-            mapaHistoricoPorTripla.set(chave, lista);
+            mapaHistoricoPorSenha.set(senha, lista);
           }
 
           function registrarNoMapa(c, prioridadeAtivo = false) {
@@ -3969,20 +4362,23 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 mapaCasosPorCodigo.set(kCod, c);
               }
             }
-            registrarTriplaNoMapa(c, prioridadeAtivo);
-            if (Array.isArray(c.PASSAGENS_POR_PROCEDIMENTO)) {
-              c.PASSAGENS_POR_PROCEDIMENTO.forEach(snap => registrarTriplaNoMapa(snap, false));
+            registrarSenhaNoMapa(c, prioridadeAtivo);
+            if (Array.isArray(c.PASSAGENS_POR_SENHA)) {
+              c.PASSAGENS_POR_SENHA.forEach(snap => registrarSenhaNoMapa(snap, false));
             }
           }
 
           if (supabaseClient && isCloudConnected && !isAmbienteLocal) {
             await garantirIndiceCofre(true);
-            const codigosDaPlanilha = new Set(dataRows.map(row => normalizarChaveBusca(row[mapeamentoColunas.CD_USUARIO])));
-            const nomesDaPlanilha = new Set(dataRows.map(row => normalizarNomeBusca(row[mapeamentoColunas.NM_USUARIO])));
-            const candidatos = [...activeCases, ...Object.values(vaultCases)].filter(c => c &&
-              (codigosDaPlanilha.has(normalizarChaveBusca(c.CD_USUARIO)) ||
-                nomesDaPlanilha.has(normalizarNomeBusca(c.NM_USUARIO))));
-            await consultarLogsImportacao(candidatos.map(c => String(c.CD_USUARIO || '').trim()));
+            const senhasDaPlanilha = new Set(dataRows.map(row => normalizarSenhaAutorizacao(row[mapeamentoColunas.CD_AUTORIZACAO_SENHA])).filter(Boolean));
+            const codigosDaPlanilha = new Set(dataRows.map(row => normalizarChaveBusca(row[mapeamentoColunas.CD_USUARIO])).filter(Boolean));
+            const candidatos = [...activeCases, ...Object.values(vaultCases)].filter(c => {
+              if (!c) return false;
+              const s = obterSenhaAutorizacao(c);
+              if (s && senhasDaPlanilha.has(s)) return true;
+              return !s && codigosDaPlanilha.has(normalizarChaveBusca(c.CD_USUARIO));
+            });
+            await consultarLogsImportacao(candidatos.map(c => obterChaveLogCaso(c)).filter(Boolean));
           }
 
           // Atualiza banco local de contatos de médicos solicitantes com 100% do cofre + esteira ativa
@@ -4003,22 +4399,26 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             }
           });
 
-          // 1. Carrega primeiro do cofre (histórico geral)
+          // 1. Carrega primeiro do cofre (histórico geral + registros dedicados por CD_AUTORIZACAO_SENHA)
+          historicoCamposPorSenha.forEach(reg => registrarSenhaNoMapa(reg, false));
           Object.values(vaultCases || {}).forEach(c => registrarNoMapa(c, false));
 
           // 2. Carrega da esteira ativa (tem prioridade por ter edições mais recentes em tela)
+          const senhasAtivasAntes = new Set();
           const codigosAtivosAntes = new Set();
           const nomesAtivosAntes = new Set();
           activeCases.forEach(c => {
             registrarNoMapa(c, true);
+            const sAtv = obterSenhaAutorizacao(c);
             const kCod = normalizarChaveBusca(c.CD_USUARIO);
             const kNm = normalizarNomeBusca(c.NM_USUARIO);
+            if (sAtv) senhasAtivasAntes.add(sAtv);
             if (kCod) codigosAtivosAntes.add(kCod);
             if (kNm) nomesAtivosAntes.add(kNm);
           });
 
-          // Ordena cada lista de histórico por chave tripla: ativos primeiro, depois mais recentes
-          mapaHistoricoPorTripla.forEach((lista) => {
+          // Ordena cada lista de histórico por senha: ativos primeiro, depois mais recentes
+          mapaHistoricoPorSenha.forEach((lista) => {
             lista.sort((a, b) => {
               if (a.prioridadeAtivo !== b.prioridadeAtivo) return a.prioridadeAtivo ? -1 : 1;
               return (b.ts || 0) - (a.ts || 0);
@@ -4039,6 +4439,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           }
 
           const codigosNaNovaPlanilha = new Set();
+          const senhasAtualizadasSet = new Set();
           const codigosAtualizadosSet = new Set();
           const nomesAtualizadosSet = new Set();
           const logsPendentesNuvem = [];
@@ -4076,6 +4477,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             if (codUsuario && !nmUsuario) nmUsuario = 'Beneficiário ' + codUsuario;
             if (!codUsuario && !nmUsuario) return;
 
+            const senhaPlan = getVal('CD_AUTORIZACAO_SENHA');
+            const normSenha = normalizarSenhaAutorizacao(senhaPlan);
+            const chaveLogLinha = normSenha ? ('SENHA_' + normSenha) : codUsuario;
+
             let diasSla = 0;
             if (mapeamentoColunas.DIAS_AUTORIZACAO !== undefined && row[mapeamentoColunas.DIAS_AUTORIZACAO] !== undefined) {
               diasSla = calcularDiasDeDataOuNumero(row[mapeamentoColunas.DIAS_AUTORIZACAO]);
@@ -4091,60 +4496,65 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             const obsAdmPlan = getVal('OBS_ADM');
             const obsGeralPlan = getVal('OBSERVACAO');
 
-            if (obsMedPlan) { const lg = addImmutableLog(codUsuario, 'Médico (Planilha)', dataHoje, obsMedPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
-            if (obsEnfPlan) { const lg = addImmutableLog(codUsuario, 'Enfermagem (Planilha)', dataHoje, obsEnfPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
-            if (obsAdmPlan) { const lg = addImmutableLog(codUsuario, 'ADM (Planilha)', dataHoje, obsAdmPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
-            if (obsGeralPlan) { const lg = addImmutableLog(codUsuario, 'Observação (Planilha)', dataHoje, obsGeralPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
+            if (obsMedPlan) { const lg = addImmutableLog(chaveLogLinha, 'Médico (Planilha)', dataHoje, obsMedPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
+            if (obsEnfPlan) { const lg = addImmutableLog(chaveLogLinha, 'Enfermagem (Planilha)', dataHoje, obsEnfPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
+            if (obsAdmPlan) { const lg = addImmutableLog(chaveLogLinha, 'ADM (Planilha)', dataHoje, obsAdmPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
+            if (obsGeralPlan) { const lg = addImmutableLog(chaveLogLinha, 'Observação (Planilha)', dataHoje, obsGeralPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
 
-            const procPlan = getVal('PROCEDIMENTO_AGRUPADO');
-            const normProcPlan = normalizarProcedimentoBusca(procPlan);
             const casoPorCodigo = normCod ? mapaCasosPorCodigo.get(normCod) : null;
-            const procReferencia = procPlan || (casoPorCodigo ? casoPorCodigo.PROCEDIMENTO_AGRUPADO : '');
-            const chaveTripla = chaveTriplaCaso(codUsuario, nmUsuario, procReferencia);
-            const listaHistTripla = chaveTripla ? (mapaHistoricoPorTripla.get(chaveTripla) || []) : [];
+            const listaHistSenha = normSenha ? (mapaHistoricoPorSenha.get(normSenha) || []) : [];
 
-            // Verifica se o caso existente por código já corresponde ao MESMO Nome + Código + Procedimento
-            // (ou se a planilha não trouxe coluna de procedimento enquanto o caso já está ativo na esteira)
-            const casoPorCodigoEhMesmoTriplo = Boolean(
-              casoPorCodigo &&
-              normalizarNomeBusca(casoPorCodigo.NM_USUARIO) === normNm &&
-              (!normProcPlan || normalizarProcedimentoBusca(casoPorCodigo.PROCEDIMENTO_AGRUPADO) === normProcPlan)
-            );
+            // Regra única por CD_AUTORIZACAO_SENHA:
+            // - Se a linha tem CD_AUTORIZACAO_SENHA, vincula EXCLUSIVAMENTE por essa senha.
+            // - Fallback legado (somente se a planilha não tiver coluna CD_AUTORIZACAO_SENHA e o registro antigo também não tiver senha).
+            const matchLegadoSemSenha = Boolean(!normSenha && casoPorCodigo && !obterSenhaAutorizacao(casoPorCodigo));
+            const encontrouMesmaSenha = listaHistSenha.length > 0;
 
-            if (casoPorCodigoEhMesmoTriplo || listaHistTripla.length > 0) {
+            if (encontrouMesmaSenha || matchLegadoSemSenha) {
               recuperadosDoCofre++;
-              const basePrincipal = casoPorCodigoEhMesmoTriplo ? casoPorCodigo : listaHistTripla[0].item;
+              const basePrincipal = encontrouMesmaSenha ? listaHistSenha[0].item : casoPorCodigo;
               const casoExistente = { ...basePrincipal };
               delete casoExistente.TS_ATUALIZACAO;
-              casoExistente.CD_USUARIO = casoPorCodigoEhMesmoTriplo ? (casoPorCodigo.CD_USUARIO || codUsuario) : codUsuario;
+              casoExistente.CD_USUARIO = codUsuario || casoExistente.CD_USUARIO;
               casoExistente.NM_USUARIO = casoExistente.NM_USUARIO || nmUsuario;
-              if (procPlan && !normalizarProcedimentoBusca(casoExistente.PROCEDIMENTO_AGRUPADO)) {
+              if (normSenha) casoExistente.CD_AUTORIZACAO_SENHA = senhaPlan;
+              const procPlan = getVal('PROCEDIMENTO_AGRUPADO');
+              if (procPlan && (!casoExistente.PROCEDIMENTO_AGRUPADO || casoExistente.PROCEDIMENTO_AGRUPADO === '-' || casoExistente.PROCEDIMENTO_AGRUPADO === '--')) {
                 casoExistente.PROCEDIMENTO_AGRUPADO = procPlan;
               }
               if (!casoExistente.BASE) casoExistente.BASE = getVal('BASE', 'NDI');
               if (!casoExistente.TIPO_PENDENCIA) casoExistente.TIPO_PENDENCIA = getVal('TIPO_PENDENCIA', '69');
               if (!casoExistente.DATA_IMPORTACAO) casoExistente.DATA_IMPORTACAO = new Date().toISOString();
 
-              // Preserva snapshots de outros procedimentos já registrados neste mesmo código
+              // Preserva snapshots de outras senhas já registradas neste mesmo código
               if (casoPorCodigo) {
-                salvarSnapshotProcedimentoNoCaso(casoExistente, casoPorCodigo);
+                salvarSnapshotPorSenhaNoCaso(casoExistente, casoPorCodigo);
               }
-              // Preenche quaisquer campos vazios do lado esquerdo a partir de TODAS as passagens com a mesma chave tripla
-              listaHistTripla.forEach(entry => {
+              // Preenche quaisquer campos vazios do lado esquerdo a partir de TODAS as passagens da MESMA senha
+              listaHistSenha.forEach(entry => {
                 aplicarDadosOperadorDeOrigem(casoExistente, entry.item);
               });
 
               const codOriginalNorm = normalizarChaveBusca(casoExistente.CD_USUARIO);
               const nmOriginalNorm = normalizarNomeBusca(casoExistente.NM_USUARIO);
+              if (normSenha) senhasAtualizadasSet.add(normSenha);
               if (codOriginalNorm) codigosAtualizadosSet.add(codOriginalNorm);
               if (nmOriginalNorm) nomesAtualizadosSet.add(nmOriginalNorm);
               if (normCod) codigosAtualizadosSet.add(normCod);
               if (normNm) nomesAtualizadosSet.add(normNm);
               codigosNaNovaPlanilha.add(casoExistente.CD_USUARIO || codUsuario);
 
-              // 1. Atualiza prazos e SLAs diários (preservando ajuste AUTON+1 / AUTON+2 sobre a nova base)
+              // 1. Atualiza prazos, datas e SLAs diários (preservando ajuste AUTON sobre a nova base)
+              const dtAutPlan = mapeamentoColunas.DT_AUTORIZACAO !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.DT_AUTORIZACAO]) : '';
+              const dtAutonPlan = mapeamentoColunas.DT_AUTON !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.DT_AUTON]) : '';
+              if (dtAutPlan) casoExistente.DT_AUTORIZACAO = dtAutPlan;
+              if (dtAutonPlan) casoExistente.DT_AUTON = dtAutonPlan;
               casoExistente.DIAS_AUTORIZACAO_BASE = diasSla;
-              const ajusteAutonAtual = [1, 2].includes(Number(casoExistente.AJUSTE_AUTON_DIAS)) ? Number(casoExistente.AJUSTE_AUTON_DIAS) : 0;
+              let ajusteAutonAtual = obterAjusteAutonDias(casoExistente);
+              if (ajusteAutonAtual > 0) {
+                const novaDiffAuton = calcularDiferencaDiasAuton(casoExistente);
+                if (novaDiffAuton !== null && novaDiffAuton > 0) ajusteAutonAtual = novaDiffAuton;
+              }
               casoExistente.AJUSTE_AUTON_DIAS = ajusteAutonAtual;
               casoExistente.DIAS_AUTORIZACAO = diasSla + ajusteAutonAtual;
               if (diasSetor !== null) casoExistente.DIAS_SETOR = diasSetor;
@@ -4153,7 +4563,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               const camposCadastrais = [
                 'NM_PRESTADOR', 'NM_SOLICITANTE', 'PROCEDIMENTO_AGRUPADO', 'CD_PROCEDIMENTO',
                 'CIDADE', 'UF', 'NM_PLANO', 'NM_EMPRESA', 'TEL_PESSOAL', 'TEL_CLINICA',
-                'NM_FILIAL', 'CD_FILIAL', 'FILIAL', 'CLASSIFICACAO_PLANO', 'BASE', 'TIPO_PENDENCIA'
+                'NM_FILIAL', 'CD_FILIAL', 'FILIAL', 'CLASSIFICACAO_PLANO', 'BASE', 'TIPO_PENDENCIA',
+                'ENF', 'DT_AUTORIZACAO', 'ENTRADA_FIDELIZACAO', 'DT_AUTON'
               ];
               camposCadastrais.forEach(cmp => {
                 const valPlan = getVal(cmp);
@@ -4162,7 +4573,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 }
               });
 
-              // 3. Preserva dados dos operadores para a mesma chave tripla (Nome + Código + Procedimento)
+              // 3. Preserva dados dos operadores da MESMA CD_AUTORIZACAO_SENHA
               //    e complementa com a planilha apenas os campos que ainda estiverem vazios
               const assumiuPlan = resolverNomeOperador(getVal('ASSUMIU_POR'), 'equipe');
               if (assumiuPlan && !valorTextoOperadorPreenchido(casoExistente.ASSUMIU_POR)) {
@@ -4218,27 +4629,26 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 casoExistente.ENCAMINHAR = encPlan;
               }
 
-              // Observações: mantém existente do mesmo procedimento e anexa novo texto da planilha se houver
+              // Observações: mantém existente da mesma senha e anexa novo texto da planilha se houver
               const obsPlanilha = (getVal('OBSERVACAO') || '').trim();
               if (obsPlanilha && !String(casoExistente.OBSERVACAO || '').includes(obsPlanilha)) {
                 casoExistente.OBSERVACAO = (casoExistente.OBSERVACAO ? casoExistente.OBSERVACAO + '\n\n' : '') + obsPlanilha;
               }
 
-              // Se essa passagem do mesmo procedimento havia sido finalizada anteriormente, sinaliza na observação
-              const estavaAtivoComMesmoProc = casoPorCodigoEhMesmoTriplo && (
-                (codOriginalNorm && codigosAtivosAntes.has(codOriginalNorm)) ||
-                (nmOriginalNorm && nomesAtivosAntes.has(nmOriginalNorm))
-              );
-              const origemFinalizada = !estavaAtivoComMesmoProc && (
+              // Se esta MESMA CD_AUTORIZACAO_SENHA havia sido finalizada anteriormente, sinaliza na observação
+              const estavaAtivaMesmaSenha = normSenha
+                ? senhasAtivasAntes.has(normSenha)
+                : ((codOriginalNorm && codigosAtivosAntes.has(codOriginalNorm)) || (nmOriginalNorm && nomesAtivosAntes.has(nmOriginalNorm)));
+              const origemFinalizada = !estavaAtivaMesmaSenha && (
                 isCasoComDesfechoOuFinalizado(basePrincipal) ||
                 (basePrincipal.STATUS_COFRE && String(basePrincipal.STATUS_COFRE).toUpperCase().includes('CONCLU'))
               );
               if (origemFinalizada) {
-                const dtFinBR = extrairDataFinBR(basePrincipal, casoExistente.CD_USUARIO);
+                const dtFinBR = extrairDataFinBR(basePrincipal, obterChaveLogCaso(casoExistente));
                 let desfechoPassado = basePrincipal.DESFECHO || basePrincipal.ULTIMO_DESFECHO || '';
                 let sigoPassado = basePrincipal.FINALIZACAO_SIGO ? ' - ' + basePrincipal.FINALIZACAO_SIGO : '';
                 if (!desfechoPassado) {
-                  const logs = (casoExistente.CD_USUARIO && historyLog[casoExistente.CD_USUARIO]) || [];
+                  const logs = obterLogsDoCaso(casoExistente);
                   const logFin = [...logs].reverse().find(l => l.desfecho || (l.text && l.text.includes('[DESFECHO:')));
                   if (logFin) {
                     desfechoPassado = logFin.desfecho || logFin.text;
@@ -4256,7 +4666,16 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               aplicarContatosSolicitanteLocalNoCaso(casoExistente);
               registrarContatoSolicitante(casoExistente);
 
-              // Reativa o caso na esteira de trabalho
+              // Se esta guia já estava na esteira de Junta Médica, preserva o carimbo do timer de 48h
+              // para nunca removê-la antes do prazo expirar
+              const eraJuntaMedica = isCasoJuntaMedica(basePrincipal);
+              if (eraJuntaMedica) {
+                const dtJuntaBase = extrairDataFinalizacaoCaso(basePrincipal);
+                casoExistente.JUNTA_MEDICA_ORIGEM = true;
+                casoExistente.JUNTA_MEDICA_ENTRADA_TS = basePrincipal.JUNTA_MEDICA_ENTRADA_TS || (dtJuntaBase ? dtJuntaBase.getTime() : Date.now());
+              }
+
+              // Reativa o caso na esteira de trabalho e reseta STATUS_ONCOLOGIA e STATUS_JUNTA
               casoExistente.DATA_ATUALIZACAO = new Date().toISOString();
               casoExistente.STATUS_COFRE = 'EM ANDAMENTO';
               casoExistente.DESFECHO = '';
@@ -4266,16 +4685,22 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               delete casoExistente.BAIXA_AUTOMATICA;
               delete casoExistente.DATA_FINALIZACAO;
               delete casoExistente.FINALIZADO_EM_TS;
+              delete casoExistente.STATUS_ONCOLOGIA;
+              delete casoExistente.DATA_CONCLUSAO_ONCO;
+              delete casoExistente.CONCLUIDO_POR_ONCO;
+              delete casoExistente.STATUS_JUNTA;
+              delete casoExistente.DATA_CONCLUSAO_JUNTA;
+              delete casoExistente.CONCLUIDO_POR_JUNTA;
 
-              salvarSnapshotProcedimentoNoCaso(casoExistente);
+              salvarSnapshotPorSenhaNoCaso(casoExistente);
               novosCasos.push(casoExistente);
               return;
             }
 
             // -------------------------------------------------------------
-            // CASO NOVO OU PROCEDIMENTO CIRÚRGICO DIFERENTE
-            // (Não contamina com valores/obs de outro procedimento; preserva
-            //  o procedimento antigo em PASSAGENS_POR_PROCEDIMENTO se existir)
+            // CASO NOVO OU NOVA CD_AUTORIZACAO_SENHA
+            // (Inicia 100% limpo, sem puxar dados nem desfechos de outras senhas;
+            //  preserva o snapshot da senha antiga em PASSAGENS_POR_SENHA se existir)
             // -------------------------------------------------------------
             let observacaoFinal = (getVal('OBSERVACAO') || '').trim();
 
@@ -4285,11 +4710,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
             const novoCaso = {
               CD_USUARIO: codUsuario,
+              CD_AUTORIZACAO_SENHA: senhaPlan || '',
               NM_USUARIO: nmUsuario,
               DIAS_AUTORIZACAO: diasSla,
               DIAS_AUTORIZACAO_BASE: diasSla,
               AJUSTE_AUTON_DIAS: 0,
               DIAS_SETOR: diasSetor !== null ? diasSetor : null,
+              DT_AUTORIZACAO: mapeamentoColunas.DT_AUTORIZACAO !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.DT_AUTORIZACAO]) : '',
+              ENTRADA_FIDELIZACAO: mapeamentoColunas.ENTRADA_FIDELIZACAO !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.ENTRADA_FIDELIZACAO]) : '',
+              DT_AUTON: mapeamentoColunas.DT_AUTON !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.DT_AUTON]) : '',
               ASSUMIU_POR: resolverNomeOperador(getVal('ASSUMIU_POR'), 'equipe'),
               ADMINISTRATIVO: resolverNomeOperador(getVal('ADMINISTRATIVO'), 'adm'),
               BASE: getVal('BASE', 'NDI'),
@@ -4340,10 +4769,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               DATA_IMPORTACAO: new Date().toISOString()
             };
 
-            // Se já existia passagem anterior deste mesmo código com OUTRO procedimento,
-            // guarda o snapshot do procedimento antigo sem misturar os dados no procedimento novo.
+            // Se já existia passagem anterior deste mesmo código com OUTRA CD_AUTORIZACAO_SENHA,
+            // guarda o snapshot da senha antiga sem misturar nenhum dado na senha nova.
             if (casoPorCodigo) {
-              salvarSnapshotProcedimentoNoCaso(novoCaso, casoPorCodigo);
+              salvarSnapshotPorSenhaNoCaso(novoCaso, casoPorCodigo);
             }
 
             // Banco de contatos do Médico Solicitante (preenche Tel. Pessoal / Clínica sempre que o nome coincidir)
@@ -4358,6 +4787,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             delete novoCaso.FINALIZADO_EM_TS;
 
             novosCasos.push(novoCaso);
+            if (normSenha) senhasAtualizadasSet.add(normSenha);
             if (normCod) codigosAtualizadosSet.add(normCod);
             if (normNm) nomesAtualizadosSet.add(normNm);
             codigosNaNovaPlanilha.add(codUsuario);
@@ -4375,6 +4805,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           let casosQueSumiram = [];
           if (!isModoIncremental) {
             casosQueSumiram = activeCases.filter(c => {
+              const sAtv = obterSenhaAutorizacao(c);
+              if (sAtv) {
+                return !senhasAtualizadasSet.has(sAtv);
+              }
               const kCod = normalizarChaveBusca(c.CD_USUARIO);
               const kNm = normalizarNomeBusca(c.NM_USUARIO);
               return (!kCod || !codigosAtualizadosSet.has(kCod)) && (!kNm || !nomesAtualizadosSet.has(kNm));
@@ -4384,8 +4818,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             const agoraStr = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
             casosQueSumiram.forEach(c => {
-              const cod = String(c.CD_USUARIO).trim();
-              salvarSnapshotProcedimentoNoCaso(c);
+              salvarSnapshotPorSenhaNoCaso(c);
               c.FINALIZACAO_SIGO = '';
               c.DESFECHO = c.DESFECHO || 'Cancelado / Não Consta em Planilha';
               c.MICRO_DESFECHO = c.MICRO_DESFECHO || c.DESFECHO;
@@ -4396,7 +4829,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               c.ULTIMO_DESFECHO = c.DESFECHO || 'Cancelado / Não Consta em Planilha';
 
               const lg = addImmutableLog(
-                cod,
+                c,
                 'Sistema (Conciliação Planilha)',
                 agoraStr,
                 '📋 [BAIXA AUTOMÁTICA]: Caso retirado da esteira pois não constava na nova planilha carregada.',
@@ -4409,28 +4842,45 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
           removerLocal('hapvida_fila_limpa_manual');
 
-          // Deduplica os casos da planilha por cd_usuario
+          // Deduplica os casos da planilha por CD_AUTORIZACAO_SENHA (fallback CD_USUARIO)
+          // permitindo 2 ou mais guias simultâneas do mesmo beneficiário com senhas diferentes na esteira ativa
           const mapaUnicos = new Map();
           novosCasos.forEach(c => {
-            const cod = String(c.CD_USUARIO || '').trim();
-            if (cod) mapaUnicos.set(cod, c);
+            const idUnico = obterIdUnicoCaso(c);
+            if (idUnico) {
+              anexarPkNuvemCaso(c, idUnico);
+              mapaUnicos.set(idUnico, c);
+            }
           });
           const listaPlanilha = Array.from(mapaUnicos.values());
 
-          // Atualiza o cofre em memória para todos os casos da planilha e baixas automáticas
+          // Atualiza o cofre em memória: baixas automáticas primeiro, depois casos da planilha
+          // (cada senha ocupa sua própria chave, nunca sobrescrevendo outra senha do mesmo beneficiário)
           const carimboLocal = new Date().toLocaleString('pt-BR');
           const carimboISO = new Date().toISOString();
           const mapaCofreLote = new Map();
-          [...listaPlanilha, ...casosQueSumiram].forEach(c => {
-            const cod = String(c.CD_USUARIO || '').trim();
-            if (!cod) return;
-            const payloadCofre = { ...c, ULTIMA_ATUALIZACAO: carimboLocal };
-            registrarMovimentoCofre(cod, payloadCofre);
-            mapaCofreLote.set(cod, {
-              cd_usuario: cod,
+          [...casosQueSumiram, ...listaPlanilha].forEach(c => {
+            const idUnico = obterIdUnicoCaso(c);
+            if (!idUnico) return;
+            const payloadCofre = { ...limparMetadadosInternosCaso(c), ULTIMA_ATUALIZACAO: carimboLocal };
+            registrarMovimentoCofre(idUnico, { ...payloadCofre });
+            mapaCofreLote.set(idUnico, {
+              cd_usuario: idUnico,
               dados: payloadCofre,
               updated_at: carimboISO
             });
+            const sLote = obterSenhaAutorizacao(c);
+            if (sLote && temDadosOperadorEsquerda(c)) {
+              const snapSenhaLote = extrairRegistroCamposPorSenha(c);
+              if (snapSenhaLote) {
+                historicoCamposPorSenha.set(sLote, snapSenhaLote);
+                mapaCofreLote.set('SENHA_' + sLote, {
+                  cd_usuario: 'SENHA_' + sLote,
+                  dados: snapSenhaLote,
+                  updated_at: carimboISO
+                });
+              }
+            }
           });
 
           // Se estiver conectado na Nuvem, sincroniza EM LOTES (evita tempestade de requisições HTTP 429
@@ -4439,8 +4889,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
             const rowsCofre = Array.from(mapaCofreLote.values());
             const rowsAtivos = listaPlanilha.map(c => ({
-              cd_usuario: String(c.CD_USUARIO).trim(),
-              dados: c,
+              cd_usuario: obterIdUnicoCaso(c),
+              dados: limparMetadadosInternosCaso(c),
               updated_at: carimboISO
             }));
 
@@ -4448,13 +4898,26 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             const resAtivos = await upsertEmLotesNuvem('casos_ativos', rowsAtivos, 50);
             totalErrosNuvem += resCofre.erros + resAtivos.erros;
 
-            if (!isModoIncremental && resAtivos.erros === 0) {
-              const codsPlanilhaSet = new Set(listaPlanilha.map(c => String(c.CD_USUARIO || '').trim()).filter(Boolean));
-              const codsParaRemover = activeCases
-                .map(c => String(c.CD_USUARIO || '').trim())
-                .filter(cod => cod && !codsPlanilhaSet.has(cod));
-              if (codsParaRemover.length > 0) {
-                const resDel = await deleteEmLotesNuvem('casos_ativos', codsParaRemover, 50);
+            if (resAtivos.erros === 0) {
+              const idsPlanilhaSet = new Set(listaPlanilha.map(c => obterIdUnicoCaso(c)).filter(Boolean));
+              let pksParaRemover = [];
+              if (!isModoIncremental) {
+                pksParaRemover = [...new Set(
+                  activeCases
+                    .map(c => obterChaveNuvemCaso(c))
+                    .filter(pk => pk && !idsPlanilhaSet.has(pk))
+                )];
+              } else {
+                // Em modo incremental, limpa apenas eventual chave legada (CD_USUARIO) migrada para CD_AUTORIZACAO_SENHA
+                pksParaRemover = [...new Set(
+                  activeCases
+                    .filter(c => idsPlanilhaSet.has(obterIdUnicoCaso(c)) && obterChaveNuvemCaso(c) !== obterIdUnicoCaso(c))
+                    .map(c => obterChaveNuvemCaso(c))
+                    .filter(Boolean)
+                )];
+              }
+              if (pksParaRemover.length > 0) {
+                const resDel = await deleteEmLotesNuvem('casos_ativos', pksParaRemover, 50);
                 totalErrosNuvem += resDel.erros;
               }
             }
@@ -4471,13 +4934,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           }
 
           if (isModoIncremental) {
-            // Modo Incremental (Casos Avulsos): MANTÉM todos os casos da esteira ativa e adiciona/atualiza os novos
+            // Modo Incremental (Casos Avulsos): MANTÉM todos os casos da esteira ativa e adiciona/atualiza os novos por senha
             const mapaFinal = new Map();
             activeCases.forEach(c => {
-              if (c && c.CD_USUARIO) mapaFinal.set(String(c.CD_USUARIO).trim(), c);
+              const idUnico = obterIdUnicoCaso(c);
+              if (idUnico) mapaFinal.set(idUnico, c);
             });
             listaPlanilha.forEach(c => {
-              if (c && c.CD_USUARIO) mapaFinal.set(String(c.CD_USUARIO).trim(), c);
+              const idUnico = obterIdUnicoCaso(c);
+              if (idUnico) mapaFinal.set(idUnico, c);
             });
             activeCases = Array.from(mapaFinal.values());
             saveState();
@@ -4532,11 +4997,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
         const linhasCasos = todosCodigos.map(cod => {
           const c = vaultCases[cod];
-          const logs = historyLog[cod] || [];
+          const logs = obterLogsDoCaso(c);
           const resumoHistorico = logs.map(l => `[${l.date} - ${l.author}]: ${l.text}`).join(' | ');
           return {
             'STATUS_COFRE': c.STATUS_COFRE || 'ATIVO',
             'CD_USUARIO': c.CD_USUARIO || cod,
+            'CD_AUTORIZACAO_SENHA': c.CD_AUTORIZACAO_SENHA || '',
             'NM_USUARIO': c.NM_USUARIO || '-',
             'BASE': c.BASE || 'NDI',
             'TIPO_PENDENCIA': c.TIPO_PENDENCIA || '-',
@@ -4634,18 +5100,19 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           if (wb.SheetNames.includes('Casos_Consolidados')) {
             const rows = XLSX.utils.sheet_to_json(wb.Sheets['Casos_Consolidados'], { defval: '' });
             rows.forEach(r => {
-              if (!r.CD_USUARIO) return;
-              const cod = String(r.CD_USUARIO).trim();
+              if (!r.CD_USUARIO && !r.CD_AUTORIZACAO_SENHA) return;
+              const idUnico = obterIdUnicoCaso(r) || String(r.CD_USUARIO || '').trim();
+              if (!idUnico) return;
               const dadosMesclados = {
-                ...(vaultCases[cod] || {}),
+                ...(vaultCases[idUnico] || {}),
                 ...r,
                 'VALOR PACOTE': r.VALOR_PACOTE || r['VALOR PACOTE'] || '',
                 'QUAL PACOTE?': r.QUAL_PACOTE || r['QUAL PACOTE?'] || ''
               };
-              registrarMovimentoCofre(cod, dadosMesclados);
+              registrarMovimentoCofre(idUnico, dadosMesclados);
               rowsCofre.push({
-                cd_usuario: cod,
-                dados: dadosMesclados,
+                cd_usuario: idUnico,
+                dados: limparMetadadosInternosCaso(dadosMesclados),
                 updated_at: agoraISO
               });
               casosImportados++;
@@ -4676,8 +5143,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           }
 
           activeCases = activeCases.map(c => {
-            const salvo = vaultCases[c.CD_USUARIO];
-            return salvo ? { ...c, ...salvo } : c;
+            const idUnico = obterIdUnicoCaso(c);
+            const salvo = (idUnico && vaultCases[idUnico]) || vaultCases[c.CD_USUARIO];
+            if (!salvo) return c;
+            const sAtv = obterSenhaAutorizacao(c);
+            const sSalvo = obterSenhaAutorizacao(salvo);
+            if (sAtv && sSalvo && sAtv !== sSalvo) return c;
+            return { ...c, ...salvo, _pkNuvem: c._pkNuvem || salvo._pkNuvem };
           });
 
           saveState();
@@ -4798,7 +5270,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (!c) return '';
       const direta = dataEventoISO(c.DATA_FINALIZACAO) || dataEventoISO(c.FINALIZADO_EM_TS);
       if (direta) return direta;
-      const logs = historyLog[cod || c.CD_USUARIO] || [];
+      const logs = obterLogsDoCaso(c || cod);
       for (const l of logs) {
         if (!l || !(l.desfecho || String(l.author || '').toLowerCase().includes('finaliza') ||
             String(l.text || '').includes('[DESFECHO:'))) continue;
@@ -4825,8 +5297,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     }
 
     function fichaNaFilaAtiva(c) {
-      const cod = String(c?.CD_USUARIO || '').trim();
-      return Boolean(cod && activeCases.some(a => String(a.CD_USUARIO || '').trim() === cod));
+      if (!c) return false;
+      return activeCases.some(a => mesmoCaso(a, c));
     }
 
     function isCasoComDesfechoOuFinalizado(c) {
@@ -4926,13 +5398,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function isCasoJuntaMedica(c) {
       if (!c) return false;
+      if (c.JUNTA_MEDICA_ORIGEM === true) return true;
       const campos = [
         c.DESFECHO,
         c.ULTIMO_DESFECHO,
         c.MACRO_DESFECHO,
         c.MICRO_DESFECHO,
         c.FINALIZACAO_SIGO,
-        (historyLog[c.CD_USUARIO] || []).map(l => l.text || '').join(' ')
+        obterLogsDoCaso(c).map(l => l.text || '').join(' ')
       ].filter(Boolean).join(' ');
 
       const textoNorm = String(campos)
@@ -4989,11 +5462,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         const d = parseInstanteFinalizacao(c.DATA_FINALIZACAO);
         if (d) return d;
       }
+      if (c.JUNTA_MEDICA_ENTRADA_TS !== undefined && c.JUNTA_MEDICA_ENTRADA_TS !== null && c.JUNTA_MEDICA_ENTRADA_TS !== '') {
+        const d = parseInstanteFinalizacao(c.JUNTA_MEDICA_ENTRADA_TS);
+        if (d) return d;
+      }
       if (c.updated_at) {
         const d = parseInstanteFinalizacao(c.updated_at);
         if (d) return d;
       }
-      const logs = historyLog[c.CD_USUARIO] || [];
+      const logs = obterLogsDoCaso(c);
       const logFin = logs.find(l => (l.author && l.author.toLowerCase().includes('finaliza')) || l.desfecho || (l.text && l.text.includes('[DESFECHO:')));
       const dateStr = logFin ? logFin.date : (c.ULTIMA_ATUALIZACAO || (logs[0] ? logs[0].date : null));
       if (dateStr) {
@@ -5004,20 +5481,23 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     }
 
     function getHorasDesdeFinalizacao(c) {
-      if (activeCases.some(a => String(a.CD_USUARIO) === String(c.CD_USUARIO))) return 0;
       const d = extrairDataFinalizacaoCaso(c);
-      if (!d) return 999999;
-      const diffMs = Date.now() - d.getTime();
-      return Math.max(0, diffMs / (1000 * 60 * 60));
+      if (d) {
+        const diffMs = Date.now() - d.getTime();
+        return Math.max(0, diffMs / (1000 * 60 * 60));
+      }
+      if (activeCases.some(a => mesmoCaso(a, c))) return 0;
+      return 999999;
     }
 
     function concluirJuntaMedica(codUsuario) {
       if (!codUsuario) return;
-      const cod = String(codUsuario).trim();
-      const c = vaultCases[cod] || activeCases.find(a => String(a.CD_USUARIO) === cod);
+      const id = String(codUsuario).trim();
+      const c = encontrarCasoPorId(id, true);
       if (!c) return;
+      const codVisivel = c.CD_USUARIO || id;
 
-      const confirmou = confirm(`⚖️ Conclusão de Junta Médica\n\nDeseja marcar a deliberação do caso ${cod} (${c.NM_USUARIO || ''}) como CONCLUÍDO?\nEsta ação registrará o parecer oficial de conclusão no histórico.`);
+      const confirmou = confirm(`⚖️ Conclusão de Junta Médica\n\nDeseja marcar a deliberação do caso ${codVisivel} (${c.NM_USUARIO || ''}) como CONCLUÍDO?\nEsta ação registrará o parecer oficial de conclusão no histórico.`);
       if (!confirmou) return;
 
       const now = new Date();
@@ -5025,29 +5505,34 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const autor = (operadorAtual || 'Gestão Médica') + ' (Junta Médica)';
       const msgLog = `⚖️ [JUNTA MÉDICA CONCLUÍDA] Deliberação técnica finalizada e concluída por ${operadorAtual || 'Gestão Médica'}.`;
 
-      addImmutableLog(cod, autor, dateStr, msgLog, { tipo: 'junta_concluida', status: 'CONCLUÍDO' });
+      addImmutableLog(c, autor, dateStr, msgLog, { tipo: 'junta_concluida', status: 'CONCLUÍDO' });
 
       c.STATUS_JUNTA = 'CONCLUÍDO';
       c.DATA_CONCLUSAO_JUNTA = now.toISOString();
       c.CONCLUIDO_POR_JUNTA = operadorAtual || 'Gestão Médica';
 
+      const idxAtivo = activeCases.findIndex(a => mesmoCaso(a, c));
+      if (idxAtivo >= 0) {
+        activeCases[idxAtivo] = { ...activeCases[idxAtivo], ...c };
+      }
       sincronizarCasoComNuvem(c);
       saveState();
       render();
-      alert(`✅ Sucesso! Caso ${cod} marcado como CONCLUÍDO na Junta Médica e arquivado.`);
+      alert(`✅ Sucesso! Caso ${codVisivel} marcado como CONCLUÍDO na Junta Médica e arquivado.`);
     }
 
     function concluirOncologia(codUsuario, event) {
       if (event) event.stopPropagation();
       if (!codUsuario) return;
-      const cod = String(codUsuario).trim();
-      const c = activeCases.find(a => String(a.CD_USUARIO) === cod) || vaultCases[cod];
+      const id = String(codUsuario).trim();
+      const c = encontrarCasoPorId(id, false);
       if (!c) {
         alert('Caso não localizado.');
         return;
       }
+      const codVisivel = c.CD_USUARIO || id;
 
-      const confirmou = confirm(`🎗️ Conclusão da Análise Oncológica\n\nDeseja marcar a validação do caso ${cod} (${c.NM_USUARIO || ''}) como CONCLUÍDO?\n\nEsta deliberação será registrada para a Gestão Médica mantendo o caso ativo na esteira operacional.`);
+      const confirmou = confirm(`🎗️ Conclusão da Análise Oncológica\n\nDeseja marcar a validação do caso ${codVisivel} (${c.NM_USUARIO || ''}) como CONCLUÍDO?\n\nEsta deliberação será registrada para a Gestão Médica mantendo o caso ativo na esteira operacional.`);
       if (!confirmou) return;
 
       const now = new Date();
@@ -5055,30 +5540,31 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const autor = (operadorAtual || 'Gestão Médica') + ' (Oncologia)';
       const msgLog = `🎗️ [ANÁLISE ONCOLÓGICA CONCLUÍDA] Validação técnica oncológica concluída por ${operadorAtual || 'Gestão Médica'}.`;
 
-      addImmutableLog(cod, autor, dateStr, msgLog, { tipo: 'onco_concluida', status: 'CONCLUÍDO' });
+      addImmutableLog(c, autor, dateStr, msgLog, { tipo: 'onco_concluida', status: 'CONCLUÍDO' });
 
       c.STATUS_ONCOLOGIA = 'CONCLUÍDO';
       c.DATA_CONCLUSAO_ONCO = now.toISOString();
       c.CONCLUIDO_POR_ONCO = operadorAtual || 'Gestão Médica';
 
-      const idxAtivo = activeCases.findIndex(a => String(a.CD_USUARIO) === cod);
+      const idxAtivo = activeCases.findIndex(a => mesmoCaso(a, c));
       if (idxAtivo >= 0) {
         activeCases[idxAtivo] = { ...activeCases[idxAtivo], ...c };
       }
       sincronizarCasoComNuvem(c);
       saveState();
       render();
-      alert(`✅ Sucesso! Caso ${cod} validado e marcado como CONCLUÍDO pela Gestão Médica.`);
+      alert(`✅ Sucesso! Caso ${codVisivel} validado e marcado como CONCLUÍDO pela Gestão Médica.`);
     }
 
     function reabrirOncologia(codUsuario, event) {
       if (event) event.stopPropagation();
       if (!codUsuario) return;
-      const cod = String(codUsuario).trim();
-      const c = activeCases.find(a => String(a.CD_USUARIO) === cod) || vaultCases[cod];
+      const id = String(codUsuario).trim();
+      const c = encontrarCasoPorId(id, false);
       if (!c) return;
+      const codVisivel = c.CD_USUARIO || id;
 
-      const confirmou = confirm(`🎗️ Reabrir Análise Oncológica\n\nDeseja reabrir a análise oncológica do caso ${cod} (${c.NM_USUARIO || ''}) para pendente?`);
+      const confirmou = confirm(`🎗️ Reabrir Análise Oncológica\n\nDeseja reabrir a análise oncológica do caso ${codVisivel} (${c.NM_USUARIO || ''}) para pendente?`);
       if (!confirmou) return;
 
       const now = new Date();
@@ -5086,13 +5572,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const autor = (operadorAtual || 'Gestão Médica') + ' (Oncologia)';
       const msgLog = `↩️ [ANÁLISE ONCOLÓGICA REABERTA] Validação oncológica reaberta por ${operadorAtual || 'Gestão Médica'}.`;
 
-      addImmutableLog(cod, autor, dateStr, msgLog, { tipo: 'onco_reaberta', status: 'PENDENTE' });
+      addImmutableLog(c, autor, dateStr, msgLog, { tipo: 'onco_reaberta', status: 'PENDENTE' });
 
       c.STATUS_ONCOLOGIA = 'PENDENTE';
       delete c.CONCLUIDO_POR_ONCO;
       delete c.DATA_CONCLUSAO_ONCO;
 
-      const idxAtivo = activeCases.findIndex(a => String(a.CD_USUARIO) === cod);
+      const idxAtivo = activeCases.findIndex(a => mesmoCaso(a, c));
       if (idxAtivo >= 0) {
         activeCases[idxAtivo] = { ...activeCases[idxAtivo], ...c };
       }
@@ -5104,11 +5590,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     function concluirConsenso(codUsuario, event) {
       if (event) event.stopPropagation();
       if (!codUsuario) return;
-      const cod = String(codUsuario).trim();
-      const c = vaultCases[cod] || activeCases.find(a => String(a.CD_USUARIO) === cod);
+      const id = String(codUsuario).trim();
+      const c = encontrarCasoPorId(id, true);
       if (!c) return;
+      const codVisivel = c.CD_USUARIO || id;
 
-      const confirmou = confirm(`⚖️ Conclusão de Ausência de Consenso\n\nDeseja marcar a deliberação do caso ${cod} (${c.NM_USUARIO || ''}) como CONCLUÍDO?\n\nEsta deliberação registrará o parecer oficial de conclusão no histórico.`);
+      const confirmou = confirm(`⚖️ Conclusão de Ausência de Consenso\n\nDeseja marcar a deliberação do caso ${codVisivel} (${c.NM_USUARIO || ''}) como CONCLUÍDO?\n\nEsta deliberação registrará o parecer oficial de conclusão no histórico.`);
       if (!confirmou) return;
 
       const now = new Date();
@@ -5116,16 +5603,20 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const autor = (operadorAtual || 'Gestão Médica') + ' (Ausência de Consenso)';
       const msgLog = `⚖️ [AUSÊNCIA DE CONSENSO CONCLUÍDA] Deliberação técnica finalizada e concluída por ${operadorAtual || 'Gestão Médica'}.`;
 
-      addImmutableLog(cod, autor, dateStr, msgLog, { tipo: 'consenso_concluido', status: 'CONCLUÍDO' });
+      addImmutableLog(c, autor, dateStr, msgLog, { tipo: 'consenso_concluido', status: 'CONCLUÍDO' });
 
       c.STATUS_CONSENSO = 'CONCLUÍDO';
       c.DATA_CONCLUSAO_CONSENSO = now.toISOString();
       c.CONCLUIDO_POR_CONSENSO = operadorAtual || 'Gestão Médica';
 
+      const idxAtivo = activeCases.findIndex(a => mesmoCaso(a, c));
+      if (idxAtivo >= 0) {
+        activeCases[idxAtivo] = { ...activeCases[idxAtivo], ...c };
+      }
       sincronizarCasoComNuvem(c);
       saveState();
       render();
-      alert(`✅ Sucesso! Caso ${cod} marcado como CONCLUÍDO na Ausência de Consenso.`);
+      alert(`✅ Sucesso! Caso ${codVisivel} marcado como CONCLUÍDO na Ausência de Consenso.`);
     }
 
     function gerenteCorrespondeFiltro(gerenteCaso, filtroSelecionado) {
@@ -5169,8 +5660,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const termo = String(q).trim().toLowerCase();
       if (!termo) return true;
 
-      // Coleta todas as observações/logs da linha do tempo deste caso
-      const logsTexto = (historyLog[c.CD_USUARIO] || []).map(l => `${l.author || ''} ${l.text || ''}`).join(' ');
+      // Coleta todas as observações/logs da linha do tempo deste caso (vinculados por CD_AUTORIZACAO_SENHA)
+      const logsTexto = obterLogsDoCaso(c).map(l => `${l.author || ''} ${l.text || ''}`).join(' ');
 
       // Contexto semântico para encontrar mesmo quando o usuário busca termos como "enfermeira", "adm", "demanda"
       let contextoSemantico = '';
@@ -5190,6 +5681,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const superTexto = [
         c.NM_USUARIO,
         c.CD_USUARIO,
+        c.CD_AUTORIZACAO_SENHA,
         c.PROCEDIMENTO_AGRUPADO,
         c.CD_PROCEDIMENTO,
         c.NM_PRESTADOR,
@@ -5476,15 +5968,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         event.stopPropagation();
         event.preventDefault();
       }
-      const cod = casoSelecionandoCor ? String(casoSelecionandoCor) : null;
+      const id = casoSelecionandoCor ? String(casoSelecionandoCor) : null;
       fecharMenuCorSinal();
-      if (!cod) return;
-      const c = activeCases.find(a => String(a.CD_USUARIO) === cod) || vaultCases[cod];
+      if (!id) return;
+      const c = encontrarCasoPorId(id, false);
       if (c) {
         c.COR_SINAL = cor || '';
-        const idx = activeCases.findIndex(a => String(a.CD_USUARIO) === cod);
+        const idx = activeCases.findIndex(a => mesmoCaso(a, c));
         if (idx >= 0) activeCases[idx] = { ...c };
-        if (currentCase && String(currentCase.CD_USUARIO) === cod) {
+        if (currentCase && mesmoCaso(currentCase, c)) {
           currentCase.COR_SINAL = cor || '';
         }
         syncToVault(c);
@@ -5546,7 +6038,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       // 1. Atualiza no objeto atual e na esteira ativa
       currentCase.GERENTE_MEDICO = formatadoNovo;
-      const idxAtivo = activeCases.findIndex(c => String(c.CD_USUARIO).trim() === String(currentCase.CD_USUARIO).trim());
+      const idxAtivo = activeCases.findIndex(c => mesmoCaso(c, currentCase));
       if (idxAtivo !== -1) {
         activeCases[idxAtivo] = { ...activeCases[idxAtivo], GERENTE_MEDICO: formatadoNovo };
       }
@@ -5564,18 +6056,18 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const now = new Date();
       const dateStr = now.toLocaleDateString('pt-BR') + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       const textoLog = `🔄 Troca de Gerente Médico: alterado de "${formatadoAnterior}" para "${formatadoNovo}".`;
-      addImmutableLog(currentCase.CD_USUARIO, `${operadorAtual || 'Operador'} (Troca de Gerente)`, dateStr, textoLog);
+      addImmutableLog(currentCase, `${operadorAtual || 'Operador'} (Troca de Gerente)`, dateStr, textoLog);
 
-      // 5. Salva no cofre e storage
-      syncToVault(currentCase);
+      // 5. Salva no cofre (incluindo registro dedicado por CD_AUTORIZACAO_SENHA) e storage
+      syncToVault(currentCase, true);
       saveState();
 
-      // 6. Sincroniza casos_ativos no Supabase se conectado
-      if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
+      // 6. Sincroniza casos_ativos no Supabase se conectado e ativo na esteira
+      if (isCloudConnected && supabaseClient && !isAmbienteLocal && idxAtivo !== -1) {
         try {
           await supabaseClient.from('casos_ativos').upsert({
-            cd_usuario: String(currentCase.CD_USUARIO).trim(),
-            dados: currentCase,
+            cd_usuario: obterChaveNuvemCaso(currentCase),
+            dados: limparMetadadosInternosCaso(currentCase),
             updated_at: new Date().toISOString()
           });
         } catch (err) {
@@ -5746,7 +6238,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         const labelNovo = tipoNovo || 'Nenhum (Fluxo Normal)';
         const textoLog = `🏷️ Canal / Tipo de Demanda alterado de "${labelAnt}" para "${labelNovo}".`;
 
-        addImmutableLog(currentCase.CD_USUARIO, `${quemAlterou} (Tipo de Demanda)`, dateStr, textoLog);
+        addImmutableLog(currentCase, `${quemAlterou} (Tipo de Demanda)`, dateStr, textoLog);
 
         renderSingleTimeline();
         atualizarLabelQuemAlterouDemanda();
@@ -5754,10 +6246,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         syncToVault(currentCase);
         saveState();
 
-        if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
+        if (isCloudConnected && supabaseClient && !isAmbienteLocal && activeCases.some(a => mesmoCaso(a, currentCase))) {
           supabaseClient.from('casos_ativos').upsert({
-            cd_usuario: String(currentCase.CD_USUARIO).trim(),
-            dados: currentCase,
+            cd_usuario: obterChaveNuvemCaso(currentCase),
+            dados: limparMetadadosInternosCaso(currentCase),
             updated_at: new Date().toISOString()
           }).then(({ error }) => { if (error) console.error('Erro save caso ativo:', error); });
         }
@@ -5785,7 +6277,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         const labelPrazoNovo = prazoNovo ? formatarDataBR(prazoNovo) : 'Sem prazo';
         const textoLog = `📅 Prazo da Demanda alterado de "${labelPrazoAnt}" para "${labelPrazoNovo}".`;
 
-        addImmutableLog(currentCase.CD_USUARIO, `${quemAlterou} (Prazo Demanda)`, dateStr, textoLog);
+        addImmutableLog(currentCase, `${quemAlterou} (Prazo Demanda)`, dateStr, textoLog);
 
         renderSingleTimeline();
         atualizarLabelQuemAlterouDemanda();
@@ -5793,10 +6285,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         syncToVault(currentCase);
         saveState();
 
-        if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
+        if (isCloudConnected && supabaseClient && !isAmbienteLocal && activeCases.some(a => mesmoCaso(a, currentCase))) {
           supabaseClient.from('casos_ativos').upsert({
-            cd_usuario: String(currentCase.CD_USUARIO).trim(),
-            dados: currentCase,
+            cd_usuario: obterChaveNuvemCaso(currentCase),
+            dados: limparMetadadosInternosCaso(currentCase),
             updated_at: new Date().toISOString()
           }).then(({ error }) => { if (error) console.error('Erro save caso ativo:', error); });
         }
@@ -5806,9 +6298,131 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       autoSalvarProfissionais();
     }
 
+    function obterAjusteAutonDias(caso) {
+      const n = Number(caso?.AJUSTE_AUTON_DIAS);
+      return (Number.isFinite(n) && n > 0) ? Math.floor(n) : 0;
+    }
+
+    function parseDataCivilUtcMs(val) {
+      if (val === null || val === undefined) return null;
+      if (val instanceof Date) {
+        if (isNaN(val.getTime())) return null;
+        return Date.UTC(val.getFullYear(), val.getMonth(), val.getDate());
+      }
+      if (typeof val === 'number' && val > 35000 && val < 65000) {
+        const d = new Date((val - 25569) * 86400 * 1000);
+        if (isNaN(d.getTime())) return null;
+        return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+      }
+      const str = String(val).trim();
+      if (!str || str === '-' || str === '--') return null;
+      const mIso = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (mIso) {
+        return Date.UTC(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
+      }
+      const mBr = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (mBr) {
+        let ano = parseInt(mBr[3], 10);
+        if (ano < 100) ano += 2000;
+        return Date.UTC(ano, parseInt(mBr[2], 10) - 1, parseInt(mBr[1], 10));
+      }
+      return null;
+    }
+
+    function normalizarDataPlanilhaISO(val) {
+      const ms = parseDataCivilUtcMs(val);
+      if (ms === null) return String(val || '').trim();
+      const d = new Date(ms);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatarDataCivilBR(val) {
+      const ms = parseDataCivilUtcMs(val);
+      if (ms === null) return '';
+      const d = new Date(ms);
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const y = d.getUTCFullYear();
+      return `${day}/${m}/${y}`;
+    }
+
+    const cacheFeriadosNacionaisBR = new Map();
+
+    function calcularPascoaUtcMs(ano) {
+      const a = ano % 19;
+      const b = Math.floor(ano / 100);
+      const c = ano % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const mes = Math.floor((h + l - 7 * m + 114) / 31);
+      const dia = ((h + l - 7 * m + 114) % 31) + 1;
+      return Date.UTC(ano, mes - 1, dia);
+    }
+
+    function obterFeriadosNacionaisBR(ano) {
+      if (cacheFeriadosNacionaisBR.has(ano)) return cacheFeriadosNacionaisBR.get(ano);
+      const feriados = new Set([
+        Date.UTC(ano, 0, 1),   // Confraternização Universal
+        Date.UTC(ano, 3, 21),  // Tiradentes
+        Date.UTC(ano, 4, 1),   // Dia do Trabalho
+        Date.UTC(ano, 8, 7),   // Independência do Brasil
+        Date.UTC(ano, 9, 12),  // Nossa Senhora Aparecida
+        Date.UTC(ano, 10, 2),  // Finados
+        Date.UTC(ano, 10, 15), // Proclamação da República
+        Date.UTC(ano, 10, 20), // Consciência Negra
+        Date.UTC(ano, 11, 25)  // Natal
+      ]);
+      const pascoa = calcularPascoaUtcMs(ano);
+      const DIA_MS = 86400000;
+      feriados.add(pascoa - 48 * DIA_MS); // Carnaval (segunda)
+      feriados.add(pascoa - 47 * DIA_MS); // Carnaval (terça)
+      feriados.add(pascoa - 2 * DIA_MS);  // Sexta-Feira Santa
+      feriados.add(pascoa + 60 * DIA_MS); // Corpus Christi
+      cacheFeriadosNacionaisBR.set(ano, feriados);
+      return feriados;
+    }
+
+    function ehDiaUtilNacionalBR(utcMs) {
+      const d = new Date(utcMs);
+      const dow = d.getUTCDay();
+      if (dow === 0 || dow === 6) return false; // Domingo ou Sábado
+      const feriados = obterFeriadosNacionaisBR(d.getUTCFullYear());
+      return !feriados.has(utcMs);
+    }
+
+    function calcularDiferencaDiasAuton(caso) {
+      if (!caso) return null;
+      const msAut = parseDataCivilUtcMs(caso.DT_AUTORIZACAO);
+      const msAuton = parseDataCivilUtcMs(caso.DT_AUTON);
+      if (msAut === null || msAuton === null) return null;
+      const inicio = Math.min(msAut, msAuton);
+      const fim = Math.max(msAut, msAuton);
+      if (inicio === fim) return 0;
+
+      const DIA_MS = 86400000;
+      const totalCorridos = Math.round((fim - inicio) / DIA_MS);
+      if (totalCorridos > 3660) return 0; // Proteção contra datas inválidas na planilha
+
+      let diasUteis = 0;
+      for (let t = inicio + DIA_MS; t <= fim; t += DIA_MS) {
+        if (ehDiaUtilNacionalBR(t)) diasUteis++;
+      }
+      return diasUteis;
+    }
+
     function obterBaseDiasAutorizacao(caso) {
       if (!caso) return 0;
-      const ajuste = [1, 2].includes(Number(caso.AJUSTE_AUTON_DIAS)) ? Number(caso.AJUSTE_AUTON_DIAS) : 0;
+      const ajuste = obterAjusteAutonDias(caso);
       if (caso.DIAS_AUTORIZACAO_BASE !== undefined && caso.DIAS_AUTORIZACAO_BASE !== null && caso.DIAS_AUTORIZACAO_BASE !== '') {
         return extrairNumeroDias(caso.DIAS_AUTORIZACAO_BASE);
       }
@@ -5817,9 +6431,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function atualizarUIAutonCaso() {
       if (!currentCase) return;
-      const ajuste = [1, 2].includes(Number(currentCase.AJUSTE_AUTON_DIAS)) ? Number(currentCase.AJUSTE_AUTON_DIAS) : 0;
+      const ajuste = obterAjusteAutonDias(currentCase);
       const base = obterBaseDiasAutorizacao(currentCase);
       const dias = base + ajuste;
+      const diffDatas = calcularDiferencaDiasAuton(currentCase);
+      const dtAutBR = formatarDataCivilBR(currentCase.DT_AUTORIZACAO);
+      const dtAutonBR = formatarDataCivilBR(currentCase.DT_AUTON);
 
       const slaBadge = document.getElementById('singleDetailSLA');
       if (slaBadge) {
@@ -5827,39 +6444,57 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         slaBadge.className = 'text-[9.5px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full ' +
           (dias > 10 ? 'bg-rose-100 text-rose-700' : (dias >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'));
         slaBadge.title = ajuste > 0
-          ? `Base planilha: ${base}d | Ajuste ativo: AUTON+${ajuste} → ${dias}d`
+          ? `Base planilha: ${base}d | Ajuste ativo: +${ajuste}d (Dt. Autorização ${dtAutBR || '-'} vs Dt. Auton ${dtAutonBR || '-'}) → ${dias}d`
           : `Dias de autorização: ${dias}d (Normal)`;
       }
 
-      const btn1 = document.getElementById('btnAutonMais1');
-      const btn2 = document.getElementById('btnAutonMais2');
-      const clsBase = 'text-[9px] sm:text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full transition cursor-pointer ';
-      const clsInativo = clsBase + 'bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-700';
-      const clsAtivo = clsBase + 'bg-indigo-600 text-white shadow-xs';
-      if (btn1) {
-        btn1.className = ajuste === 1 ? clsAtivo : clsInativo;
-        btn1.setAttribute('aria-pressed', ajuste === 1 ? 'true' : 'false');
-      }
-      if (btn2) {
-        btn2.className = ajuste === 2 ? clsAtivo : clsInativo;
-        btn2.setAttribute('aria-pressed', ajuste === 2 ? 'true' : 'false');
+      const btn = document.getElementById('btnAjusteDiferencaAuton');
+      if (!btn) return;
+      const clsBase = 'text-[9.5px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full border transition shadow-2xs ';
+      const deltaDisponivel = (diffDatas !== null && diffDatas > 0) ? diffDatas : (ajuste > 0 ? ajuste : 0);
+
+      if (deltaDisponivel > 0) {
+        const ativo = ajuste > 0;
+        btn.disabled = false;
+        btn.textContent = `AUTON +${ativo ? ajuste : deltaDisponivel}`;
+        btn.className = clsBase + (ativo
+          ? 'cursor-pointer bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700'
+          : 'cursor-pointer bg-white text-indigo-700 border-indigo-300 hover:bg-indigo-50');
+        btn.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+        btn.title = ativo
+          ? `Ajuste +${ajuste}d útil(eis) aplicado (${base}d → ${dias}d). Dt. Autorização: ${dtAutBR || '-'} | Dt. Auton: ${dtAutonBR || '-'} (sem fds/feriados nacionais). Clique para voltar ao normal.`
+          : `Diferença em dias úteis entre Dt. Autorização (${dtAutBR || '-'}) e Dt. Auton (${dtAutonBR || '-'}): +${deltaDisponivel} dia(s) (descontando fds e feriados nacionais). Clique para somar no prazo (${base}d → ${base + deltaDisponivel}d).`;
+      } else if (diffDatas === 0) {
+        btn.disabled = true;
+        btn.textContent = 'AUTON +0';
+        btn.className = clsBase + 'cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.title = `Sem dias úteis de diferença entre Dt. Autorização (${dtAutBR}) e Dt. Auton (${dtAutonBR}) (descontando fds e feriados nacionais).`;
+      } else {
+        btn.disabled = true;
+        btn.textContent = 'AUTON —';
+        btn.className = clsBase + 'cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.title = 'Sem Dt. Autorização e/ou Dt. Auton preenchida nesta guia.';
       }
     }
 
-    async function definirAjusteAutonCaso(delta) {
-      if (!currentCase || ![1, 2].includes(delta)) return;
+    async function alternarAjusteDiferencaAuton() {
+      if (!currentCase) return;
       const ficha = currentCase;
-      const ajusteAnterior = [1, 2].includes(Number(ficha.AJUSTE_AUTON_DIAS)) ? Number(ficha.AJUSTE_AUTON_DIAS) : 0;
+      const ajusteAnterior = obterAjusteAutonDias(ficha);
+      const diffDatas = calcularDiferencaDiasAuton(ficha);
       const base = obterBaseDiasAutorizacao(ficha);
-      const novoAjuste = (ajusteAnterior === delta) ? 0 : delta;
+
+      if (ajusteAnterior === 0 && (diffDatas === null || diffDatas <= 0)) return;
+      const novoAjuste = ajusteAnterior > 0 ? 0 : diffDatas;
 
       ficha.DIAS_AUTORIZACAO_BASE = base;
       ficha.AJUSTE_AUTON_DIAS = novoAjuste;
       ficha.DIAS_AUTORIZACAO = base + novoAjuste;
       ficha.DATA_ATUALIZACAO = new Date().toISOString();
 
-      const cod = String(ficha.CD_USUARIO).trim();
-      const idx = activeCases.findIndex(c => String(c.CD_USUARIO).trim() === cod);
+      const idx = activeCases.findIndex(c => mesmoCaso(c, ficha));
       if (idx !== -1) {
         activeCases[idx] = { ...ficha };
       }
@@ -5874,13 +6509,32 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         const ok = await sincronizarCasoComNuvem(ficha);
         if (status && currentCase === ficha) {
           status.textContent = ok
-            ? (novoAjuste > 0 ? `AUTON+${novoAjuste} aplicado (${ficha.DIAS_AUTORIZACAO}d)` : `Prazo restaurado (${ficha.DIAS_AUTORIZACAO}d)`)
+            ? (novoAjuste > 0 ? `AUTON +${novoAjuste} aplicado (${ficha.DIAS_AUTORIZACAO}d)` : `Prazo restaurado (${ficha.DIAS_AUTORIZACAO}d)`)
             : 'Salvamento não confirmado';
         }
       } catch (err) {
         if (status && currentCase === ficha) status.textContent = 'Salvamento não confirmado';
         console.warn('Erro ao sincronizar ajuste AUTON:', err);
       }
+    }
+
+    function renderBadgeAutonEsteira(c) {
+      if (!c) return '';
+      const ajuste = obterAjusteAutonDias(c);
+      if (ajuste > 0) {
+        const base = obterBaseDiasAutorizacao(c);
+        const dtAutBR = formatarDataCivilBR(c.DT_AUTORIZACAO);
+        const dtAutonBR = formatarDataCivilBR(c.DT_AUTON);
+        const detalhe = (dtAutBR && dtAutonBR) ? ` (${dtAutBR} → ${dtAutonBR})` : '';
+        return `<span class="text-[9.5px] font-black px-1.5 py-0.5 rounded-full bg-indigo-600 text-white border border-indigo-700 shadow-2xs whitespace-nowrap" title="AUTON +${ajuste} aplicado (Base ${base}d → ${c.DIAS_AUTORIZACAO || (base + ajuste)}d)${detalhe}">AUTON+${ajuste}</span>`;
+      }
+      const diff = calcularDiferencaDiasAuton(c);
+      if (diff !== null && diff > 0) {
+        const dtAutBR = formatarDataCivilBR(c.DT_AUTORIZACAO);
+        const dtAutonBR = formatarDataCivilBR(c.DT_AUTON);
+        return `<span class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-300 border-dashed whitespace-nowrap" title="Diferença útil disponível: +${diff} dia(s) entre Dt. Autorização (${dtAutBR}) e Dt. Auton (${dtAutonBR}) — abra a ficha para aplicar">AUTON+${diff}</span>`;
+      }
+      return '';
     }
 
     async function openCaseDetail(cod) {
@@ -5892,21 +6546,21 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         erroOperacaoNuvem('Não foi possível consultar o histórico desta ficha.', error);
       }
       if (versao !== aberturaFicha) return;
-      currentCase = activeCases.find(c => String(c.CD_USUARIO).trim() === codigo) || vaultCases[codigo];
+      currentCase = encontrarCasoPorId(codigo, false);
       if (!currentCase) return;
 
-      // 1. Busca histórico anterior sempre que Nome + Código Utente + Procedimento Cirúrgico forem iguais
+      // 1. Busca histórico anterior vinculado EXCLUSIVAMENTE pela mesma CD_AUTORIZACAO_SENHA
       //    e preenche campos vazios do lado esquerdo efetuados anteriormente por algum operador.
-      const enriqueceuHistorico = aplicarHistoricoMesmoProcedimentoNaFicha(currentCase);
-      // 2. Busca no banco de contatos do Médico Solicitante (independente de paciente/código/procedimento)
+      const enriqueceuHistorico = aplicarHistoricoMesmaSenhaNaFicha(currentCase);
+      // 2. Busca no banco de contatos do Médico Solicitante (independente de senha/paciente/procedimento)
       //    para preencher Tel. Pessoal e/ou Tel. Clínica se estiverem vazios.
       const enriqueceuSolicitante = await aplicarContatosSolicitanteNoCaso(currentCase, true);
       if (versao !== aberturaFicha) return;
 
       if (enriqueceuHistorico || enriqueceuSolicitante) {
-        salvarSnapshotProcedimentoNoCaso(currentCase);
+        salvarSnapshotPorSenhaNoCaso(currentCase);
         registrarContatoSolicitante(currentCase);
-        const idxAtvEnr = activeCases.findIndex(c => String(c.CD_USUARIO).trim() === codigo);
+        const idxAtvEnr = activeCases.findIndex(c => mesmoCaso(c, currentCase));
         if (idxAtvEnr !== -1) {
           activeCases[idxAtvEnr] = { ...currentCase };
           saveState();
@@ -5919,7 +6573,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         if (enriqueceuHistorico && enriqueceuSolicitante) {
           statusFicha.textContent = 'Histórico e contatos do solicitante preenchidos';
         } else if (enriqueceuHistorico) {
-          statusFicha.textContent = 'Dados preenchidos do histórico do procedimento';
+          statusFicha.textContent = 'Dados preenchidos do histórico da senha';
         } else if (enriqueceuSolicitante) {
           statusFicha.textContent = 'Contatos do solicitante preenchidos';
         } else {
@@ -5927,9 +6581,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }
       }
 
-      // Atualiza o hash da URL para permitir compartilhamento direto por link
+      // Atualiza o hash da URL para permitir compartilhamento direto por link (chave única por CD_AUTORIZACAO_SENHA)
       try {
-        history.replaceState(null, null, '#caso=' + encodeURIComponent(cod));
+        history.replaceState(null, null, '#caso=' + encodeURIComponent(obterIdUnicoCaso(currentCase) || codigo));
       } catch (_) {}
 
       document.getElementById('screen-main').classList.add('hidden');
@@ -6142,17 +6796,19 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (elObs) elObs.value = currentCase.OBSERVACAO || '';
 
       // Desfechos
+      const idUnicoAtual = obterIdUnicoCaso(currentCase);
+      const registroCofreAtual = (idUnicoAtual && vaultCases[idUnicoAtual]) || vaultCases[codigo] || null;
       const elDesfecho = document.getElementById('singleSelectDesfecho');
-      const ehCasoAtivoFila = (typeof activeCases !== 'undefined' && activeCases.some(a => String(a.CD_USUARIO) === String(cod))) ||
+      const ehCasoAtivoFila = (typeof activeCases !== 'undefined' && activeCases.some(a => mesmoCaso(a, currentCase))) ||
                               (currentCase.STATUS_COFRE && String(currentCase.STATUS_COFRE).toUpperCase().includes('ANDAMENTO'));
 
       if (elDesfecho) {
         let desfechoRestaurado = '';
         if (!ehCasoAtivoFila) {
-          desfechoRestaurado = currentCase.DESFECHO || currentCase.MICRO_DESFECHO || (vaultCases[String(cod)] && (vaultCases[String(cod)].DESFECHO || vaultCases[String(cod)].MICRO_DESFECHO)) || '';
+          desfechoRestaurado = currentCase.DESFECHO || currentCase.MICRO_DESFECHO || (registroCofreAtual && (registroCofreAtual.DESFECHO || registroCofreAtual.MICRO_DESFECHO)) || '';
           if (isTextoNaoFinalizado(desfechoRestaurado)) desfechoRestaurado = '';
           if (!desfechoRestaurado) {
-            const logs = historyLog[String(cod)] || [];
+            const logs = obterLogsDoCaso(currentCase);
             for (const l of logs) {
               if (l.desfecho && !isTextoNaoFinalizado(l.desfecho)) { desfechoRestaurado = l.desfecho; break; }
               if (l.text && String(l.text).startsWith('[DESFECHO:')) {
@@ -6181,11 +6837,11 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (elNota) {
         let notaRestaurada = '';
         if (!ehCasoAtivoFila) {
-          notaRestaurada = currentCase.FINALIZACAO_SIGO || (vaultCases[String(cod)] && vaultCases[String(cod)].FINALIZACAO_SIGO) || '';
+          notaRestaurada = currentCase.FINALIZACAO_SIGO || (registroCofreAtual && registroCofreAtual.FINALIZACAO_SIGO) || '';
           if (isTextoNaoFinalizado(notaRestaurada)) notaRestaurada = '';
 
           if (!notaRestaurada) {
-            const logs = historyLog[String(cod)] || [];
+            const logs = obterLogsDoCaso(currentCase);
             for (const l of logs) {
               if (l.sigo && !isTextoNaoFinalizado(l.sigo)) { 
                 notaRestaurada = l.sigo; 
@@ -6213,8 +6869,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         if (currentCase) {
           limparTextosNaoFinalizados(currentCase);
         }
-        if (vaultCases[String(cod)]) {
-          limparTextosNaoFinalizados(vaultCases[String(cod)]);
+        if (registroCofreAtual) {
+          limparTextosNaoFinalizados(registroCofreAtual);
         }
         elNota.value = isTextoNaoFinalizado(notaRestaurada) ? '' : notaRestaurada;
         if (isTextoNaoFinalizado(elNota.value)) {
@@ -6253,90 +6909,53 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function obterLogsCompletosBeneficiario(c) {
       if (!c) return [];
-      const codigosSet = new Set();
-
+      const chaveLog = obterChaveLogCaso(c);
       const codAtual = String(c.CD_USUARIO || '').trim();
-      const normCodAtual = normalizarChaveBusca(codAtual);
-      if (codAtual) codigosSet.add(codAtual);
-
-      const nmAtual = normalizarNomeBusca(c.NM_USUARIO);
-
-      // 1. Procura em todos os casos (activeCases e vaultCases) quem tem o mesmo nome ou mesmo código normalizado
-      const todosCasos = [...(activeCases || []), ...Object.values(vaultCases || {})];
-      const casosDoBeneficiario = [];
-      todosCasos.forEach(item => {
-        if (!item) return;
-        const codItem = String(item.CD_USUARIO || '').trim();
-        const normCodItem = normalizarChaveBusca(codItem);
-        const nmItem = normalizarNomeBusca(item.NM_USUARIO);
-
-        const mesmoNome = (nmAtual && nmAtual.length > 3 && nmItem === nmAtual);
-        const mesmoCodigo = (normCodAtual && normCodItem === normCodAtual);
-
-        if (mesmoNome || mesmoCodigo) {
-          if (codItem) codigosSet.add(codItem);
-          casosDoBeneficiario.push(item);
-        }
-      });
-
-      // 2. Procura também diretamente nas chaves do historyLog
-      Object.keys(historyLog || {}).forEach(k => {
-        const normK = normalizarChaveBusca(k);
-        if (normCodAtual && normK === normCodAtual) {
-          codigosSet.add(k);
-        }
-      });
-
-      // 3. Coleta e unifica todos os logs de todos os códigos encontrados
       const logsUnificados = [];
       const chavesVistas = new Set();
 
-      codigosSet.forEach(cod => {
-        const lista = historyLog[cod] || [];
-        lista.forEach(l => {
-          if (!l) return;
-          const dedupeKey = `${l.author || ''}|${l.date || ''}|${String(l.text || '').trim()}`;
-          if (!chavesVistas.has(dedupeKey)) {
-            chavesVistas.add(dedupeKey);
-            logsUnificados.push({ ...l, codOrigem: cod });
-          }
-        });
-      });
-
-      // 4. Também extrai notas do campo OBSERVACAO de TODAS as passagens históricas do beneficiário
-      casosDoBeneficiario.forEach(item => {
-        const obsItem = String(item.OBSERVACAO || '').trim();
-        const codItem = item.CD_USUARIO || codAtual;
-        if (obsItem) {
-          const blocos = obsItem.split(/\n{2,}/);
-          blocos.forEach(bloco => {
-            const bTrim = bloco.trim();
-            if (!bTrim) return;
-            const jaTem = logsUnificados.some(l => l.text && (l.text.includes(bTrim) || bTrim.includes(l.text)));
-            if (!jaTem) {
-              const matchData = bTrim.match(/\b(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/);
-              let dataExtraida = matchData ? matchData[1] : '';
-              if (!dataExtraida) {
-                if (item.DATA_FINALIZACAO) dataExtraida = formatarDataBR(item.DATA_FINALIZACAO);
-                else if (item.DATA_ATUALIZACAO) dataExtraida = formatarDataBR(item.DATA_ATUALIZACAO);
-                else dataExtraida = 'Observação Registrada';
-              }
-              const dedupeKey = `Histórico / Observação|${dataExtraida}|${bTrim}`;
-              if (!chavesVistas.has(dedupeKey)) {
-                chavesVistas.add(dedupeKey);
-                logsUnificados.push({
-                  author: 'Histórico / Observação',
-                  date: dataExtraida,
-                  text: bTrim,
-                  codOrigem: codItem
-                });
-              }
-            }
-          });
+      // 1. Coleta SOMENTE os logs vinculados a esta CD_AUTORIZACAO_SENHA (nunca outras senhas)
+      const lista = (chaveLog && historyLog[chaveLog]) ? historyLog[chaveLog] : [];
+      lista.forEach(l => {
+        if (!l) return;
+        const dedupeKey = `${l.author || ''}|${l.date || ''}|${String(l.text || '').trim()}`;
+        if (!chavesVistas.has(dedupeKey)) {
+          chavesVistas.add(dedupeKey);
+          logsUnificados.push({ ...l, codOrigem: codAtual });
         }
       });
 
-      // 5. Ordena os logs do mais recente para o mais antigo com base na data do registro (GERAL de todas as passagens)
+      // 2. Extrai notas apenas do campo OBSERVACAO desta própria guia/senha
+      const obsItem = String(c.OBSERVACAO || '').trim();
+      if (obsItem) {
+        const blocos = obsItem.split(/\n{2,}/);
+        blocos.forEach(bloco => {
+          const bTrim = bloco.trim();
+          if (!bTrim) return;
+          const jaTem = logsUnificados.some(l => l.text && (l.text.includes(bTrim) || bTrim.includes(l.text)));
+          if (!jaTem) {
+            const matchData = bTrim.match(/\b(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/);
+            let dataExtraida = matchData ? matchData[1] : '';
+            if (!dataExtraida) {
+              if (c.DATA_FINALIZACAO) dataExtraida = formatarDataBR(c.DATA_FINALIZACAO);
+              else if (c.DATA_ATUALIZACAO) dataExtraida = formatarDataBR(c.DATA_ATUALIZACAO);
+              else dataExtraida = 'Observação Registrada';
+            }
+            const dedupeKey = `Histórico / Observação|${dataExtraida}|${bTrim}`;
+            if (!chavesVistas.has(dedupeKey)) {
+              chavesVistas.add(dedupeKey);
+              logsUnificados.push({
+                author: 'Histórico / Observação',
+                date: dataExtraida,
+                text: bTrim,
+                codOrigem: codAtual
+              });
+            }
+          }
+        });
+      }
+
+      // 3. Ordena do mais recente para o mais antigo
       logsUnificados.sort((a, b) => parseDataStringMs(b.date) - parseDataStringMs(a.date));
 
       return logsUnificados;
@@ -6420,7 +7039,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       const now = new Date();
       const dateStr = now.toLocaleDateString('pt-BR') + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      addImmutableLog(currentCase.CD_USUARIO, `${operadorAtual} (Andamento)`, dateStr, texto);
+      addImmutableLog(currentCase, `${operadorAtual} (Andamento)`, dateStr, texto);
       syncToVault(currentCase);
       saveState();
       input.value = '';
@@ -6608,22 +7227,22 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const ficha = currentCase;
       lerCamposFormularioNaFicha(ficha);
 
-      const idx = activeCases.findIndex(c => String(c.CD_USUARIO) === String(ficha.CD_USUARIO));
+      const idx = activeCases.findIndex(c => mesmoCaso(c, ficha));
       if (idx !== -1) activeCases[idx] = { ...ficha };
 
       const status = document.getElementById('statusSalvamentoFicha');
       if (status) status.textContent = 'Salvando…';
       const precisaAtivo = idx !== -1 && !isCasoComDesfechoOuFinalizado(ficha);
       saveState();
-      const salvarCofre = syncToVault(ficha);
+      const salvarCofre = syncToVault(ficha, true);
       try {
         let resposta = null;
         if (!isAmbienteLocal) {
           if (!isCloudConnected || !supabaseClient) throw new Error('Sem conexão com o Supabase.');
           if (precisaAtivo) {
             resposta = await executarComRetryNuvem(() => supabaseClient.from('casos_ativos').upsert({
-              cd_usuario: String(ficha.CD_USUARIO).trim(),
-              dados: { ...ficha },
+              cd_usuario: obterChaveNuvemCaso(ficha),
+              dados: limparMetadadosInternosCaso(ficha),
               updated_at: new Date().toISOString()
             }));
           }
@@ -6750,7 +7369,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
 
       const ficha = currentCase;
-      const cod = String(ficha.CD_USUARIO).trim();
+      const idUnico = obterIdUnicoCaso(ficha);
+      const chaveAtivo = obterChaveNuvemCaso(ficha);
       const btnFin = document.getElementById('btnFinalizarGuia');
       const htmlOriginalBtn = btnFin ? btnFin.innerHTML : '';
       const status = document.getElementById('statusSalvamentoFicha');
@@ -6767,7 +7387,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         STATUS_COFRE: ficha.STATUS_COFRE,
         DATA_FINALIZACAO: ficha.DATA_FINALIZACAO,
         FINALIZADO_EM_TS: ficha.FINALIZADO_EM_TS,
-        ULTIMO_DESFECHO: ficha.ULTIMO_DESFECHO
+        ULTIMO_DESFECHO: ficha.ULTIMO_DESFECHO,
+        JUNTA_MEDICA_ORIGEM: ficha.JUNTA_MEDICA_ORIGEM,
+        JUNTA_MEDICA_ENTRADA_TS: ficha.JUNTA_MEDICA_ENTRADA_TS
       };
 
       const desfechoCompleto = desfecho;
@@ -6790,9 +7412,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         ficha.DATA_FINALIZACAO = now.toISOString();
         ficha.FINALIZADO_EM_TS = now.getTime();
         ficha.ULTIMO_DESFECHO = desfechoCompleto + ' (' + nota + ')';
+        if (isCasoJuntaMedica(ficha)) {
+          ficha.JUNTA_MEDICA_ORIGEM = true;
+          ficha.JUNTA_MEDICA_ENTRADA_TS = now.getTime();
+        }
 
         const logCriado = addImmutableLog(
-          cod,
+          ficha,
           operadorAtual + ' (Finalização)',
           dateStr,
           '[DESFECHO: ' + desfechoCompleto + '] - ' + nota,
@@ -6811,8 +7437,11 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           if (!cofreOk) {
             throw new Error('O Supabase não confirmou o arquivamento da guia no cofre.');
           }
+          const pksRemover = [...new Set([chaveAtivo, idUnico].filter(Boolean))];
           const { error: delErr } = await executarComRetryNuvem(() =>
-            supabaseClient.from('casos_ativos').delete().eq('cd_usuario', cod)
+            pksRemover.length > 1
+              ? supabaseClient.from('casos_ativos').delete().in('cd_usuario', pksRemover)
+              : supabaseClient.from('casos_ativos').delete().eq('cd_usuario', pksRemover[0])
           );
           if (delErr) {
             throw delErr;
@@ -6826,7 +7455,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }
 
         activeCases = activeCases.filter(function(c) {
-          return String(c.CD_USUARIO).trim() !== cod;
+          return !mesmoCaso(c, ficha);
         });
         saveState();
         if (status && currentCase === ficha) status.textContent = isAmbienteLocal ? 'Modo de teste local' : 'Finalizado no Supabase';
@@ -6838,7 +7467,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         if (snapshotAnterior.BAIXA_AUTOMATICA === undefined) delete ficha.BAIXA_AUTOMATICA;
         if (snapshotAnterior.DATA_FINALIZACAO === undefined) delete ficha.DATA_FINALIZACAO;
         if (snapshotAnterior.FINALIZADO_EM_TS === undefined) delete ficha.FINALIZADO_EM_TS;
-        registrarMovimentoCofre(cod, ficha);
+        if (snapshotAnterior.JUNTA_MEDICA_ORIGEM === undefined) delete ficha.JUNTA_MEDICA_ORIGEM;
+        if (snapshotAnterior.JUNTA_MEDICA_ENTRADA_TS === undefined) delete ficha.JUNTA_MEDICA_ENTRADA_TS;
+        registrarMovimentoCofre(idUnico, ficha);
         if (status && currentCase === ficha) status.textContent = 'Finalização não confirmada';
         erroOperacaoNuvem('Não foi possível confirmar a finalização no Supabase. A guia permanece aberta para tentar novamente.', err);
         alert('⚠️ Não foi possível confirmar a finalização no Supabase.\n\nA guia foi mantida aberta na esteira para evitar perda de dados. Verifique sua conexão e clique em Finalizar novamente.');
@@ -6862,12 +7493,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         return true;
       };
 
-      // Gerar link direto para este caso (se rodando localmente, gera o link de produção da Vercel)
+      // Gerar link direto para este caso (chave única por CD_AUTORIZACAO_SENHA)
+      const idLinkCaso = obterIdUnicoCaso(c) || c.CD_USUARIO || '';
       let linkDireto = '';
       if (window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1')) {
-        linkDireto = `${window.location.origin}${window.location.pathname}#caso=${encodeURIComponent(c.CD_USUARIO)}`;
+        linkDireto = `${window.location.origin}${window.location.pathname}#caso=${encodeURIComponent(idLinkCaso)}`;
       } else {
-        linkDireto = `https://fidelizacao-hapvida.vercel.app/#caso=${encodeURIComponent(c.CD_USUARIO)}`;
+        linkDireto = `https://fidelizacao-hapvida.vercel.app/#caso=${encodeURIComponent(idLinkCaso)}`;
       }
 
       const secoes = [];
@@ -6875,7 +7507,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       // 1. CABEÇALHO DA FICHA
       const cabecalho = ['FICHA DE CASO - FIDELIZAÇÃO HAPVIDA NDI'];
 
-      const ehCasoAberto = currentCase && String(currentCase.CD_USUARIO) === String(c.CD_USUARIO);
+      const ehCasoAberto = currentCase && mesmoCaso(currentCase, c);
       const tipoDemandaAtual = (ehCasoAberto ? document.getElementById('editCaseTipoDemanda')?.value : null) || c.TIPO_DEMANDA || '';
       const prazoDemandaAtual = (ehCasoAberto ? document.getElementById('editCasePrazoDemanda')?.value : null) || c.PRAZO_FINAL_DEMANDA || '';
       const partesDemanda = [];
@@ -7013,7 +7645,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
 
       // 6. ÚLTIMOS REGISTROS BLINDADOS (se houver)
-      const logs = historyLog[c.CD_USUARIO] || [];
+      const logs = obterLogsDoCaso(c);
       if (logs && logs.length > 0) {
         const ultimosLogs = logs.slice(0, 3).map(l => `* [${l.date}] ${l.author}: ${l.text}`).join('\n');
         secoes.push(`Últimos Registros Blindados:\n${ultimosLogs}`);
@@ -7042,6 +7674,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const q = ((document.getElementById('searchInputMobile')?.value || document.getElementById('searchInput')?.value) || '').toLowerCase();
 
       const listaOncoEsteira = activeCases.filter(c => {
+        if (isCasoComDesfechoOuFinalizado(c)) return false;
         if (!isCasoOncologia(c)) return false;
         if (medFiltro && !gerenteCorrespondeFiltro(c.GERENTE_MEDICO, medFiltro)) return false;
         return true;
@@ -7090,6 +7723,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const q = ((document.getElementById('searchInputMobile')?.value || document.getElementById('searchInput')?.value) || '').toLowerCase();
 
       return activeCases.filter(c => {
+        if (isCasoComDesfechoOuFinalizado(c)) return false;
         if (!isCasoImunobiologico(c)) return false;
         if (medFiltro && !gerenteCorrespondeFiltro(c.GERENTE_MEDICO, medFiltro)) return false;
         return casoCorrespondeBusca(c, q);
@@ -7126,10 +7760,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       const mapaJunta = {};
       Object.values(vaultCases).forEach(c => {
-        if (c && c.CD_USUARIO && isCasoJuntaMedica(c)) mapaJunta[c.CD_USUARIO] = { ...c, _origem: 'cofre' };
+        const idJ = obterIdUnicoCaso(c);
+        if (idJ && isCasoJuntaMedica(c)) mapaJunta[idJ] = { ...c, _origem: 'cofre' };
       });
       activeCases.forEach(c => {
-        if (c && c.CD_USUARIO && isCasoJuntaMedica(c)) mapaJunta[c.CD_USUARIO] = { ...(mapaJunta[c.CD_USUARIO] || {}), ...c, _origem: 'ativo' };
+        const idJ = obterIdUnicoCaso(c);
+        if (idJ && isCasoJuntaMedica(c)) mapaJunta[idJ] = { ...(mapaJunta[idJ] || {}), ...c, _origem: 'ativo' };
       });
 
       return Object.values(mapaJunta).filter(c => {
@@ -7152,7 +7788,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       // Garante que os logs da linha do tempo estejam carregados para todos os casos da Junta antes de copiar
       if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
         const codsSemLogs = lista
-          .map(c => String(c.CD_USUARIO || '').trim())
+          .map(c => obterChaveLogCaso(c))
           .filter(cod => cod && !historyLog[cod]);
         if (codsSemLogs.length > 0) {
           try {
@@ -7184,7 +7820,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const totalAntesFiltro = activeCases.length;
       activeCases = activeCases.filter(c => {
         // Se este é o caso que o operador está visualizando/editando na tela agora, NUNCA remove!
-        if (currentCase && String(currentCase.CD_USUARIO) === String(c.CD_USUARIO)) {
+        if (currentCase && mesmoCaso(currentCase, c)) {
           return true;
         }
 
@@ -7192,9 +7828,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
         // Garante sincronização no cofre
         syncToVault(c);
-        // Remove do Supabase casos_ativos
-        if (isCloudConnected && supabaseClient && c.CD_USUARIO) {
-          supabaseClient.from('casos_ativos').delete().eq('cd_usuario', String(c.CD_USUARIO).trim()).then(() => {});
+        // Remove do Supabase casos_ativos pela chave exata da linha
+        const chaveDel = obterChaveNuvemCaso(c);
+        if (isCloudConnected && supabaseClient && chaveDel) {
+          supabaseClient.from('casos_ativos').delete().eq('cd_usuario', chaveDel).then(() => {});
         }
         return false;
       });
@@ -7278,15 +7915,17 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
 
       const buildCard = (c) => {
-        const qtdLogs = (historyLog[c.CD_USUARIO] || []).length;
+        const qtdLogs = obterLogsDoCaso(c).length;
         const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
+        const idAttr = obterIdAttrCaso(c);
         return `
-        <div onclick="openCaseDetail('${c.CD_USUARIO}')" class="bg-white p-4 rounded-xl border border-slate-200 hover:border-indigo-500 hover:shadow-md transition cursor-pointer space-y-2.5 group">
+        <div onclick="openCaseDetail('${idAttr}')" class="bg-white p-4 rounded-xl border border-slate-200 hover:border-indigo-500 hover:shadow-md transition cursor-pointer space-y-2.5 group">
           <div class="flex items-center justify-between">
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono">${c.CD_USUARIO}</span>
             <div class="flex items-center gap-1 flex-wrap justify-end">
               ${qtdLogs > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200" title="Registros no Cofre"><i class="fa-solid fa-clock-rotate-left"></i> ${qtdLogs}</span>` : ''}
               <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+              ${renderBadgeAutonEsteira(c)}
               ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
             </div>
           </div>
@@ -7354,8 +7993,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         if (elLista) {
           elLista.innerHTML = cases.length ? cases.map(c => {
             const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
+            const idAttr = obterIdAttrCaso(c);
             return `
-            <tr onclick="openCaseDetail('${c.CD_USUARIO}')" class="hover:bg-indigo-50/50 cursor-pointer transition">
+            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-indigo-50/50 cursor-pointer transition">
               <td class="py-3 px-4 font-mono font-bold text-indigo-700 text-xs">${c.CD_USUARIO}</td>
               <td class="py-3 px-4 font-bold text-slate-900">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -7367,9 +8007,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                   ` : ''}
                 </div>
               </td>
+              <td class="py-3 px-4 text-slate-700 font-medium truncate max-w-xs" title="${c.PROCEDIMENTO_AGRUPADO || ''}">${c.PROCEDIMENTO_AGRUPADO || '-'}</td>
               <td class="py-3 px-4 text-xs whitespace-nowrap">
                 <div class="inline-flex items-center gap-1.5">
-                  <button type="button" onclick="abrirMenuCorSinal('${c.CD_USUARIO}', event)" class="p-0.5 rounded-full hover:scale-125 active:scale-95 transition cursor-pointer" title="Clique para escolher a cor do sinal (Primárias e Secundárias)">
+                  <button type="button" onclick="abrirMenuCorSinal('${idAttr}', event)" class="p-0.5 rounded-full hover:scale-125 active:scale-95 transition cursor-pointer" title="Clique para escolher a cor do sinal (Primárias e Secundárias)">
                     ${c.COR_SINAL && MAPA_CORES_SINAL[c.COR_SINAL] ? `
                       <span class="w-3.5 h-3.5 rounded-full inline-block ${MAPA_CORES_SINAL[c.COR_SINAL].bg} ring-2 ${MAPA_CORES_SINAL[c.COR_SINAL].ring} shadow-xs"></span>
                     ` : `
@@ -7378,29 +8019,20 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                       </span>
                     `}
                   </button>
-                  ${c.GERENTE_MEDICO ? `
-                    <span class="inline-flex items-center gap-1 text-indigo-900 bg-indigo-50 border border-indigo-200/70 px-2 py-0.5 rounded-md font-bold text-[10.5px]">
-                      <i class="fa-solid fa-user-doctor text-indigo-600 text-[9px]"></i> ${resolverNomeGerente(c.GERENTE_MEDICO)}
-                    </span>
-                  ` : '<span class="text-slate-400 italic">-</span>'}
+                  ${c.ASSUMIU_POR ? `<span class="inline-flex items-center gap-1 font-bold text-amber-900 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-md text-[10.5px] max-w-[170px] truncate" title="Equipe Técnica: ${c.ASSUMIU_POR}"><i class="fa-solid fa-user-gear text-amber-600 text-[9px] shrink-0"></i> <span class="truncate">${c.ASSUMIU_POR}</span></span>` : '<span class="text-slate-400 italic">-</span>'}
                 </div>
-              </td>
-              <td class="py-3 px-4 text-xs whitespace-nowrap">
-                ${c.ASSUMIU_POR ? `<span class="inline-flex items-center gap-1 font-bold text-amber-900 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-md text-[10.5px] max-w-[170px] truncate" title="Equipe Técnica: ${c.ASSUMIU_POR}"><i class="fa-solid fa-user-gear text-amber-600 text-[9px] shrink-0"></i> <span class="truncate">${c.ASSUMIU_POR}</span></span>` : '<span class="text-slate-400 italic">-</span>'}
-              </td>
-              <td class="py-3 px-4 text-xs whitespace-nowrap">
-                ${c.ADMINISTRATIVO ? `<span class="inline-flex items-center gap-1 font-bold text-sky-900 bg-sky-50 border border-sky-200/80 px-2 py-0.5 rounded-md text-[10.5px] max-w-[170px] truncate" title="Administrativo: ${c.ADMINISTRATIVO}"><i class="fa-solid fa-user-tie text-sky-600 text-[9px] shrink-0"></i> <span class="truncate">${c.ADMINISTRATIVO}</span></span>` : '<span class="text-slate-400 italic">-</span>'}
               </td>
               <td class="py-3 px-4 text-slate-500 truncate max-w-xs">${c.NM_PRESTADOR}</td>
               <td class="py-3 px-4 text-center">
-                <div class="inline-flex items-center gap-1 justify-center">
+                <div class="inline-flex items-center gap-1 justify-center flex-wrap">
                   <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
                 </div>
               </td>
               <td class="py-3 px-4 text-right font-bold text-indigo-600">Abrir ➔</td>
             </tr>
-          `}).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-400 italic">Suba a planilha do dia no botão verde acima.</td></tr>`;
+          `}).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400 italic">Suba a planilha do dia no botão verde acima.</td></tr>`;
         }
       } else if (currentView === 'fichas') {
         const elFichas = document.getElementById('view-fichas');
@@ -7441,13 +8073,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
         const paginaFin = paginaHistorico(listaFinalizados);
         tbodyFin.innerHTML = paginaFin.length ? paginaFin.map(c => {
-          const logs = historyLog[c.CD_USUARIO] || [];
+          const logs = obterLogsDoCaso(c);
           const ultimoLog = logs[0] ? `${logs[0].text} (${logs[0].date})` : (c.ULTIMO_DESFECHO || 'Sem parecer final');
-          const dtFinStr = extrairDataFinBR(c, c.CD_USUARIO);
+          const dtFinStr = extrairDataFinBR(c, obterChaveLogCaso(c));
           const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
           const gmNorm = c.GERENTE_MEDICO ? resolverNomeGerente(c.GERENTE_MEDICO) : '';
+          const idAttr = obterIdAttrCaso(c);
           return `
-            <tr onclick="openCaseDetail('${c.CD_USUARIO}')" class="hover:bg-emerald-50/50 cursor-pointer transition">
+            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-emerald-50/50 cursor-pointer transition">
               <td class="py-3 px-4 font-mono font-bold text-slate-800">${c.CD_USUARIO}</td>
               <td class="py-3 px-4 font-bold text-slate-900">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -7519,13 +8152,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         const listaCofreExibida = supabaseClient ? paginaHistorico(listaCofre) : ((!temFiltroAtivo && listaCofre.length > 250) ? listaCofre.slice(0, 250) : listaCofre);
 
         tbodyHist.innerHTML = listaCofreExibida.length ? listaCofreExibida.map(c => {
-          const logs = historyLog[c.CD_USUARIO] || [];
+          const logs = obterLogsDoCaso(c);
           const ultimoLog = logs[0] ? `${logs[0].text} (${logs[0].date})` : (c.ULTIMO_DESFECHO || 'Sem parecer final');
-          const dtFinStr = extrairDataFinBR(c, c.CD_USUARIO);
+          const dtFinStr = extrairDataFinBR(c, obterChaveLogCaso(c));
           const isBaixaAuto = isBaixaAutomatica(c);
           const isConcluido = !isBaixaAuto && (c.STATUS_COFRE && c.STATUS_COFRE.includes('CONCLU'));
+          const idAttr = obterIdAttrCaso(c);
           return `
-            <tr onclick="openCaseDetail('${c.CD_USUARIO}')" class="hover:bg-emerald-50/50 cursor-pointer transition">
+            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-emerald-50/50 cursor-pointer transition">
               <td class="py-3 px-4">
                 <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${isBaixaAuto ? 'bg-amber-100 text-amber-800 border border-amber-300' : (isConcluido ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-indigo-100 text-indigo-800 border border-indigo-200')}">
                   ${isBaixaAuto ? '📋 BAIXA AUTO' : (isConcluido ? '✔ CONCLUÍDO' : '⏳ EM HISTÓRICO')}
@@ -7557,8 +8191,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }).join('') + (!supabaseClient && !temFiltroAtivo && listaCofre.length > 250 ? `<tr><td colspan="7" class="py-3 text-center text-xs font-bold text-slate-500 bg-slate-50">Exibindo os 250 casos mais recentes de ${listaCofre.length}. Use os filtros acima ou a busca para refinar.</td></tr>` : '') : `<tr><td colspan="7" class="py-8 text-center text-slate-400 italic">Nenhum registro encontrado nos últimos 7 dias com os filtros aplicados.</td></tr>`;
       }
 
-      // 3. Renderizar Esteira Médica: Imunobiológico (Ativos na Fila)
+      // 3. Renderizar Esteira Médica: Imunobiológico (SOMENTE CASOS ATIVOS NA ESTEIRA)
       const listaRubensConsensoBase = activeCases.filter(c => {
+        if (isCasoComDesfechoOuFinalizado(c)) return false;
         if (!isCasoImunobiologico(c)) return false;
         if (medFiltro && !gerenteCorrespondeFiltro(c.GERENTE_MEDICO, medFiltro)) return false;
         return true;
@@ -7576,13 +8211,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         const listaRubensConsenso = listaRubensConsensoBase.filter(c => casoCorrespondeBusca(c, q));
 
         tbodyConsenso.innerHTML = listaRubensConsenso.length ? listaRubensConsenso.map(c => {
-          const logs = historyLog[c.CD_USUARIO] || [];
+          const logs = obterLogsDoCaso(c);
           const ultimoLog = logs[0] ? `${logs[0].text}` : (c.ULTIMO_DESFECHO || '-');
           const prestador = c.NM_PRESTADOR || c.PRESTADOR || '-';
           const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
+          const idAttr = obterIdAttrCaso(c);
 
           return `
-            <tr onclick="openCaseDetail('${c.CD_USUARIO}')" class="hover:bg-amber-50/60 cursor-pointer transition">
+            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-amber-50/60 cursor-pointer transition">
               <td class="py-3 px-4 font-mono font-bold text-slate-800">${c.CD_USUARIO}</td>
               <td class="py-3 px-4 font-bold text-slate-900">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -7597,8 +8233,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               <td class="py-3 px-4 text-slate-700 truncate max-w-xs font-medium">${c.PROCEDIMENTO_AGRUPADO || '-'}</td>
               <td class="py-3 px-4 text-slate-600 truncate max-w-xs">${prestador}</td>
               <td class="py-3 px-4 text-center">
-                <div class="inline-flex items-center gap-1 justify-center">
+                <div class="inline-flex items-center gap-1 justify-center flex-wrap">
                   <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
                 </div>
               </td>
@@ -7613,7 +8250,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 </div>
               </td>
               <td class="py-3 px-4 text-right">
-                <button onclick="openCaseDetail('${c.CD_USUARIO}')" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg transition text-[11px] shadow-xs cursor-pointer">
+                <button onclick="openCaseDetail('${idAttr}')" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg transition text-[11px] shadow-xs cursor-pointer">
                   Ver Ficha ➔
                 </button>
               </td>
@@ -7623,8 +8260,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
 
       // 4. Renderizar Esteira Médica: Tratamentos Oncológicos Específicos
-      // SOMENTE CASOS QUE ESTÃO NA ESTEIRA (activeCases)
+      // SOMENTE CASOS QUE ESTÃO NA ESTEIRA ATIVA (activeCases)
       const listaOncoEsteira = activeCases.filter(c => {
+        if (isCasoComDesfechoOuFinalizado(c)) return false;
         if (!isCasoOncologia(c)) return false;
         if (medFiltro && !gerenteCorrespondeFiltro(c.GERENTE_MEDICO, medFiltro)) return false;
         return true;
@@ -7669,7 +8307,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (tbodyOnco && currentView === 'rubens_onco') {
         const listaRubensOnco = listaOncoEsteira.filter(c => {
           const isConcluido = c.STATUS_ONCOLOGIA === 'CONCLUÍDO';
-          if (filtroAbaOnco === 'concluidos') return isConcluido;
+          if (filtroAbaOnco === 'concluidos') return isConcluido && casoCorrespondeBusca(c, q);
           return !isConcluido && casoCorrespondeBusca(c, q);
         });
 
@@ -7677,8 +8315,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           const isConcluidoOnco = c.STATUS_ONCOLOGIA === 'CONCLUÍDO';
           const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
           const ultimoDesfecho = c.ULTIMO_DESFECHO || 'Em análise na esteira';
+          const idAttr = obterIdAttrCaso(c);
           return `
-            <tr onclick="openCaseDetail('${c.CD_USUARIO}')" class="hover:bg-rose-50/50 cursor-pointer transition">
+            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-rose-50/50 cursor-pointer transition">
               <td class="py-3 px-4">
                 <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${isConcluidoOnco ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}">
                   ${isConcluidoOnco ? '✔ CONCLUÍDO MÉDICO' : '⚡ PENDENTE ANÁLISE'}
@@ -7704,8 +8343,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 ${c.CIDADE ? `<div class="text-[10px] text-slate-400">${c.CIDADE} - ${c.UF || ''}</div>` : ''}
               </td>
               <td class="py-3 px-4 text-center">
-                <div class="inline-flex items-center gap-1 justify-center">
+                <div class="inline-flex items-center gap-1 justify-center flex-wrap">
                   <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
                 </div>
               </td>
@@ -7714,15 +8354,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               </td>
               <td class="py-3 px-4 text-right" onclick="event.stopPropagation()">
                 <div class="inline-flex items-center gap-1.5 justify-end">
-                  <button onclick="openCaseDetail('${c.CD_USUARIO}')" class="px-2.5 py-1 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 text-[11px] font-bold rounded-lg transition flex items-center gap-1 shadow-2xs cursor-pointer" title="Verificar prontuário completo">
+                  <button onclick="openCaseDetail('${idAttr}')" class="px-2.5 py-1 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 text-[11px] font-bold rounded-lg transition flex items-center gap-1 shadow-2xs cursor-pointer" title="Verificar prontuário completo">
                     <i class="fa-solid fa-folder-open text-[10px]"></i> Verificar
                   </button>
                   ${!isConcluidoOnco ? `
-                    <button onclick="concluirOncologia('${c.CD_USUARIO}', event)" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition flex items-center gap-1 shadow-xs cursor-pointer" title="Marcar como Concluído pela Gestão Médica">
+                    <button onclick="concluirOncologia('${idAttr}', event)" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition flex items-center gap-1 shadow-xs cursor-pointer" title="Marcar como Concluído pela Gestão Médica">
                       <i class="fa-solid fa-circle-check text-[10px]"></i> Concluir
                     </button>
                   ` : `
-                    <button onclick="reabrirOncologia('${c.CD_USUARIO}', event)" class="px-2 py-1 bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-rose-700 border border-slate-200 text-[10.5px] font-medium rounded-lg transition flex items-center gap-1 cursor-pointer" title="Reabrir validação oncológica">
+                    <button onclick="reabrirOncologia('${idAttr}', event)" class="px-2 py-1 bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-rose-700 border border-slate-200 text-[10.5px] font-medium rounded-lg transition flex items-center gap-1 cursor-pointer" title="Reabrir validação oncológica">
                       <i class="fa-solid fa-rotate-left text-[9px]"></i> Reabrir
                     </button>
                   `}
@@ -7754,13 +8394,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
         tbodyCriticos.innerHTML = listaRubensCriticos.length ? listaRubensCriticos.map(c => {
           const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
+          const idAttr = obterIdAttrCaso(c);
           return `
-            <tr onclick="openCaseDetail('${c.CD_USUARIO}')" class="hover:bg-red-50/60 cursor-pointer transition">
+            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-red-50/60 cursor-pointer transition">
               <td class="py-3 px-4 text-center">
-                <div class="inline-flex items-center gap-1 justify-center">
+                <div class="inline-flex items-center gap-1 justify-center flex-wrap">
                   <span class="text-[10.5px] font-black px-2.5 py-1 rounded-full bg-rose-600 text-white shadow-xs animate-pulse flex items-center gap-1">
                     <i class="fa-solid fa-triangle-exclamation text-[9px]"></i> ${c.DIAS_AUTORIZACAO || 0} dias
                   </span>
+                  ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Setor: ${c.DIAS_SETOR}d</span>` : ''}
                 </div>
               </td>
@@ -7797,12 +8439,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
 
       // 6. Renderizar Esteira Médica: Junta Médica (Dr. Rubens & Dr. Vinicius)
+      // Regra: nunca remove da Junta Médica, somente pelo timer de 48h (ou conclusão manual para a aba Concluídos)
       const mapaJunta = {};
       Object.values(vaultCases).forEach(c => {
-        if (c.CD_USUARIO && isCasoJuntaMedica(c)) mapaJunta[c.CD_USUARIO] = { ...c, _origem: 'cofre' };
+        const idJ = obterIdUnicoCaso(c);
+        if (idJ && isCasoJuntaMedica(c)) mapaJunta[idJ] = { ...c, _origem: 'cofre' };
       });
       activeCases.forEach(c => {
-        if (c.CD_USUARIO && isCasoJuntaMedica(c)) mapaJunta[c.CD_USUARIO] = { ...(mapaJunta[c.CD_USUARIO] || {}), ...c, _origem: 'ativo' };
+        const idJ = obterIdUnicoCaso(c);
+        if (idJ && isCasoJuntaMedica(c)) mapaJunta[idJ] = { ...(mapaJunta[idJ] || {}), ...c, _origem: 'ativo' };
       });
 
       // Lista completa com busca e filtro de médico aplicados
@@ -7864,13 +8509,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         });
 
         tbodyJunta.innerHTML = listaExibidaJunta.length ? listaExibidaJunta.map(c => {
-          const isAtivo = c._origem === 'ativo' && activeCases.some(a => String(a.CD_USUARIO) === String(c.CD_USUARIO));
+          const isAtivo = c._origem === 'ativo' && activeCases.some(a => mesmoCaso(a, c));
           const isConcluido = c.STATUS_JUNTA === 'CONCLUÍDO';
           const horas = getHorasDesdeFinalizacao(c);
-          const logs = historyLog[c.CD_USUARIO] || [];
+          const logs = obterLogsDoCaso(c);
           const ultimoLog = logs[0] ? `${logs[0].text}` : (c.ULTIMO_DESFECHO || '-');
           const desfechoExibido = c.ULTIMO_DESFECHO || (c.MACRO_DESFECHO ? `${c.MACRO_DESFECHO} ➔ ${c.MICRO_DESFECHO || ''}` : ultimoLog);
           const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
+          const idAttr = obterIdAttrCaso(c);
 
           let badgeStatusPrazo = '';
           if (isConcluido) {
@@ -7884,7 +8530,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           }
 
           return `
-            <tr onclick="openCaseDetail('${c.CD_USUARIO}')" class="hover:bg-purple-50/60 cursor-pointer transition">
+            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-purple-50/60 cursor-pointer transition">
               <td class="py-3 px-4 text-center whitespace-nowrap">
                 ${badgeStatusPrazo}
               </td>
@@ -7908,8 +8554,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 ${c.CIDADE ? `<div class="text-[10px] text-slate-400">${c.CIDADE} - ${c.UF || ''}</div>` : ''}
               </td>
               <td class="py-3 px-4 text-center whitespace-nowrap">
-                <div class="inline-flex items-center gap-1 justify-center">
+                <div class="inline-flex items-center gap-1 justify-center flex-wrap">
                   <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
                 </div>
               </td>
@@ -7925,7 +8572,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               </td>
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1.5 justify-end">
-                  <button onclick="event.stopPropagation(); openCaseDetail('${c.CD_USUARIO}')" 
+                  <button onclick="event.stopPropagation(); openCaseDetail('${idAttr}')" 
                     class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[10.5px] border border-indigo-200 transition shadow-2xs flex items-center gap-1 cursor-pointer" title="Verificar caso">
                     <i class="fa-solid fa-eye text-indigo-600 text-[9px]"></i> Verificar
                   </button>
@@ -7934,7 +8581,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                       <i class="fa-solid fa-circle-check text-emerald-600 text-[9px]"></i> Concluído
                     </span>
                   ` : `
-                    <button onclick="event.stopPropagation(); concluirJuntaMedica('${c.CD_USUARIO}')" 
+                    <button onclick="event.stopPropagation(); concluirJuntaMedica('${idAttr}')" 
                       class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10.5px] shadow-xs transition active:scale-95 flex items-center gap-1 cursor-pointer" title="Marcar caso como Concluído na Junta Médica">
                       <i class="fa-solid fa-check text-[9px]"></i> Concluir
                     </button>
@@ -7951,10 +8598,163 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     function verificarCasoNaURL() {
       const params = new URLSearchParams(window.location.hash.slice(1));
       const codigo = params.get('caso');
-      if (codigo && String(currentCase?.CD_USUARIO) !== codigo) openCaseDetail(codigo);
+      if (codigo && (!currentCase || !casoCorrespondeId(currentCase, codigo))) openCaseDetail(codigo);
     }
 
     window.addEventListener('hashchange', verificarCasoNaURL);
+
+    // ==========================================
+    // ATUALIZAÇÃO INTELIGENTE (SINCRONIZAÇÃO LEVE + DETECÇÃO AUTOMÁTICA DE NOVA VERSÃO)
+    // ==========================================
+    let versaoPaginaInicial = null;
+    let atualizandoSistema = false;
+    let ultimaAtualizacaoSistemaMs = Date.now();
+    const INTERVALO_LEMBRETE_ATUALIZAR_MS = 60 * 60 * 1000; // 60 minutos
+
+    async function consultarAssinaturaVersaoPagina() {
+      if (!window.location.protocol.startsWith('http') || isAmbienteLocal) return null;
+      try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 2500) : null;
+        const url = window.location.pathname + window.location.search;
+        const resp = await fetch(url, {
+          method: 'HEAD',
+          cache: 'no-store',
+          signal: controller ? controller.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (!resp || !resp.ok) return null;
+        const etag = resp.headers.get('etag') || '';
+        const lastMod = resp.headers.get('last-modified') || '';
+        const contentLen = resp.headers.get('content-length') || '';
+        const assinatura = [etag, lastMod, contentLen].filter(Boolean).join('|');
+        return assinatura || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function atualizarIndicadorLembreteAtualizar() {
+      const dot = document.getElementById('dotLembreteAtualizar');
+      const btn = document.getElementById('btnAtualizarSistema');
+      const icon = document.getElementById('iconAtualizarSistema');
+      if (!btn) return;
+      const passouTempo = (Date.now() - ultimaAtualizacaoSistemaMs) >= INTERVALO_LEMBRETE_ATUALIZAR_MS;
+      if (passouTempo && !atualizandoSistema) {
+        if (dot) dot.classList.remove('hidden');
+        btn.className = 'relative text-[10.5px] sm:text-[11px] bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-extrabold px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-400 ring-2 ring-rose-400/50 flex items-center gap-1.5 transition shadow-md shrink-0 cursor-pointer';
+        if (icon) {
+          icon.classList.remove('text-emerald-300');
+          icon.classList.add('text-white');
+        }
+        btn.title = 'Faz mais de 60 minutos desde a última atualização — clique para atualizar a página/dados!';
+      } else {
+        if (dot) dot.classList.add('hidden');
+        btn.className = 'relative text-[10.5px] sm:text-[11px] bg-indigo-800/90 hover:bg-indigo-700 active:scale-95 text-indigo-100 hover:text-white font-bold px-2.5 sm:px-3 py-1.5 rounded-lg border border-indigo-500/60 flex items-center gap-1.5 transition shadow-xs shrink-0 cursor-pointer';
+        if (icon) {
+          icon.classList.remove('text-white');
+          icon.classList.add('text-emerald-300');
+        }
+      }
+    }
+
+    async function atualizarSistemaInteligente() {
+      if (atualizandoSistema) return;
+      atualizandoSistema = true;
+
+      const btn = document.getElementById('btnAtualizarSistema');
+      const icon = document.getElementById('iconAtualizarSistema');
+      const lbl = document.getElementById('lblAtualizarSistema');
+
+      atualizarIndicadorLembreteAtualizar();
+      if (btn) btn.disabled = true;
+      if (icon) icon.classList.add('fa-spin');
+      if (lbl) lbl.textContent = 'Atualizando…';
+
+      try {
+        // 1. Garante que qualquer edição recém-digitada na ficha seja salva antes de atualizar
+        if (timerAutoSalvarProfissionais && currentCase) {
+          clearTimeout(timerAutoSalvarProfissionais);
+          timerAutoSalvarProfissionais = null;
+          await executarSalvarProfissionaisAgora();
+        }
+
+        // 2. Verifica de forma levíssima (HEAD sem baixar HTML) se há nova versão publicada no servidor
+        const assinaturaAtual = await consultarAssinaturaVersaoPagina();
+        if (versaoPaginaInicial && assinaturaAtual && assinaturaAtual !== versaoPaginaInicial) {
+          if (lbl) lbl.textContent = 'Nova versão…';
+          window.location.reload();
+          return;
+        }
+        if (!versaoPaginaInicial && assinaturaAtual) {
+          versaoPaginaInicial = assinaturaAtual;
+        }
+
+        // 3. Mesma versão do site: faz sincronização leve dos dados no Supabase sem piscar a tela nem perder filtros
+        if (isAmbienteLocal || !supabaseClient) {
+          render();
+        } else {
+          await carregarDadosIniciaisNuvem();
+          if (isCloudConnected) {
+            iniciarOuvintesTempoReal();
+            if (currentView === 'rubens_junta') {
+              await garantirIndiceCofre(true).catch(() => {});
+              render();
+            } else if (currentView === 'finalizados' || currentView === 'historico') {
+              await carregarCofreRecente().catch(() => {});
+              render();
+            }
+          }
+          // Se o operador estiver com uma ficha aberta, atualiza os dados dela sem interromper se estiver digitando
+          if (currentCase) {
+            const idAberto = obterIdUnicoCaso(currentCase);
+            if (idAberto) {
+              await consultarHistoricoFicha(idAberto).catch(() => {});
+              const atualizado = encontrarCasoPorId(idAberto, false);
+              const activeEl = document.activeElement;
+              const estaEditando = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+              if (atualizado && !estaEditando) {
+                currentCase = atualizado;
+                atualizarUIAutonCaso();
+              }
+              renderSingleTimeline();
+            }
+          }
+        }
+
+        ultimaAtualizacaoSistemaMs = Date.now();
+        const horaStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        if (btn) {
+          btn.title = `Atualizado às ${horaStr} — clique para sincronizar novamente (se houver nova versão do sistema, recarrega automaticamente)`;
+        }
+        if (lbl) lbl.textContent = 'Atualizado ✓';
+        setTimeout(() => {
+          const lblAtual = document.getElementById('lblAtualizarSistema');
+          if (lblAtual && !atualizandoSistema) lblAtual.textContent = 'Atualizar';
+        }, 2000);
+      } catch (err) {
+        console.warn('Aviso ao atualizar sistema:', err);
+        if (lbl) lbl.textContent = 'Tentar de novo';
+        setTimeout(() => {
+          const lblAtual = document.getElementById('lblAtualizarSistema');
+          if (lblAtual && !atualizandoSistema) lblAtual.textContent = 'Atualizar';
+        }, 2500);
+      } finally {
+        atualizandoSistema = false;
+        if (btn) btn.disabled = false;
+        if (icon) icon.classList.remove('fa-spin');
+        atualizarIndicadorLembreteAtualizar();
+      }
+    }
+
+    // Registra a versão inicial da página e destaca o botão em vermelho após 60 min sem atualizar
+    consultarAssinaturaVersaoPagina().then(v => { if (v) versaoPaginaInicial = v; });
+    setInterval(atualizarIndicadorLembreteAtualizar, 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        atualizarIndicadorLembreteAtualizar();
+      }
+    });
 
     // Inicialização da Aplicação e Conexão Supabase
     initSupabase().then(verificarCasoNaURL);
