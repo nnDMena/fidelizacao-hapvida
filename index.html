@@ -87,8 +87,8 @@
       </div>
     </div>
 
-    <!-- ABAS DE GESTÃO MÉDICA (DRA. TALITA, DR. RUBENS & DR. VINICIUS) -->
-    <div id="containerAbasDrRubens" class="hidden items-center flex-wrap gap-1.5 sm:gap-2">
+    <!-- ABAS DE GESTÃO (DR. RUBENS, DRA. TALITA, DR. VINICIUS + DESENVOLVEDORES) -->
+    <div id="containerAbasDrRubens" style="display: none;" class="hidden items-center flex-wrap gap-1.5 sm:gap-2">
       <!-- Aba 1: Imunobiológico -->
       <button onclick="alternarEsteiraRubens('rubens_consenso')" id="btn-view-rubens_consenso" 
         class="h-9 w-[170px] sm:w-[185px] text-[11px] font-bold px-3 py-1.5 rounded-lg border border-amber-400/50 bg-amber-500/20 hover:bg-amber-500 hover:text-slate-950 text-amber-200 flex items-center justify-between gap-1.5 transition active:scale-[0.98] shadow-xs cursor-pointer" 
@@ -136,8 +136,8 @@
 
     <!-- Actions & User Profile & Planilha Upload -->
     <div class="flex items-center space-x-1.5 sm:space-x-2 ml-auto sm:ml-0">
-      <!-- BOTÕES DE GESTÃO E ADMINISTRAÇÃO (EXCLUSIVO FERNANDO MENA E VITOR HUGO) -->
-      <div id="containerBotoesAdmin" class="hidden items-center flex-wrap gap-1 sm:space-x-2">
+      <!-- BOTÕES DE DESENVOLVEDOR (EXCLUSIVO FERNANDO MENA E VITOR HUGO) -->
+      <div id="containerBotoesAdmin" style="display: none;" class="hidden items-center flex-wrap gap-1 sm:space-x-2">
         <!-- Botão Subir Planilha do Dia (Conciliação Geral) -->
         <button onclick="solicitarSubirPlanilha()" class="text-[10px] sm:text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-emerald-500 shadow-sm flex items-center gap-1 transition active:scale-[0.98]" title="Carregar planilha geral do dia com conciliação completa">
           <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
@@ -193,7 +193,7 @@
         <p id="lblOperadorNome" class="text-[11px] sm:text-xs font-extrabold text-white leading-tight flex items-center justify-end gap-1">
           Selecionar Operador <i class="fa-solid fa-pen text-[8px] sm:text-[9px] text-indigo-300"></i>
         </p>
-        <p class="text-[9px] sm:text-[10px] text-emerald-400 font-bold flex items-center justify-end gap-1">
+        <p id="lblOperadorPerfil" class="text-[9px] sm:text-[10px] text-emerald-400 font-bold flex items-center justify-end gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Operador Ativo
         </p>
       </div>
@@ -1385,18 +1385,39 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       "Willian Lima Fogaça"
     ];
 
-    // Operadores com permissão administrativa (Gestão/Upload de Planilhas)
-    const OPERADORES_ADMINISTRADORES = [
+    // Perfil Desenvolvedor (acesso total: botões de gestão de base + filas de gestão + esteira)
+    const OPERADORES_DESENVOLVEDOR = [
       "Fernando Henrique Pires Mena",
       "Vitor Hugo de Almeida"
     ];
+    const OPERADORES_ADMINISTRADORES = OPERADORES_DESENVOLVEDOR;
 
-    // Lista unificada para login e autenticação (inclui administradores e operadores em ordem alfabética)
+    // Perfil Gestão (acesso às filas de gestão: Imunobiológico, Oncológicos, Críticos e Junta Médica)
+    const OPERADORES_GESTAO = [
+      "Rubens Augusto Zapponi Nathan",
+      "Talita Costa Freire de Oliveira",
+      "Vinicius Nunes Azevedo"
+    ];
+
+    // Lista unificada para login e autenticação (inclui desenvolvedores, gestão e equipe fidelização em ordem alfabética)
     const LISTA_OPERADORES_UNICA = [
-      ...OPERADORES_ADMINISTRADORES,
+      ...OPERADORES_DESENVOLVEDOR,
+      ...OPERADORES_GESTAO,
       ...LISTA_EQUIPE_TECNICA,
       ...LISTA_ADMINISTRATIVO
     ].filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+    function normalizarNomePerfil(nome) {
+      return String(nome || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    const SET_DESENVOLVEDORES_NORM = new Set(OPERADORES_DESENVOLVEDOR.map(normalizarNomePerfil));
+    const SET_GESTAO_NORM = new Set(OPERADORES_GESTAO.map(normalizarNomePerfil));
 
     let operadorAtual = lerLocal('hapvida_operador_ativo', '');
     if (operadorAtual && !LISTA_OPERADORES_UNICA.includes(operadorAtual)) {
@@ -1497,103 +1518,120 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function isOperadorAdmin() {
       if (!operadorAtual) return false;
-      const op = operadorAtual.trim().toLowerCase();
-      // O Dr. Luiz Fernando NÃO é administrador (acesso restrito exclusivamente a Fernando Mena e Vitor Hugo)
-      if (op.includes('luiz') || op.includes('pavan') || op.includes('schwarz')) {
-        return false;
-      }
-      return OPERADORES_ADMINISTRADORES.some(admin => {
-        const adm = admin.toLowerCase();
-        if (op === adm) return true;
-        if (adm.includes('fernando') && (op.includes('mena') || op.includes('pires') || op.startsWith('fernando '))) {
-          return true;
-        }
-        if (adm.includes('vitor') && (op.includes('hugo') || op.includes('almeida') || op.startsWith('vitor '))) {
-          return true;
-        }
-        return false;
-      });
+      const op = normalizarNomePerfil(operadorAtual);
+      // Acesso Desenvolvedor restrito EXATAMENTE a Fernando Henrique Pires Mena e Vitor Hugo de Almeida
+      return SET_DESENVOLVEDORES_NORM.has(op);
+    }
+
+    function isPerfilDesenvolvedor() {
+      return isOperadorAdmin();
     }
 
     function isDrRubens() {
       if (!operadorAtual) return false;
-      const op = operadorAtual.trim().toLowerCase();
-      return op.includes('rubens') || op.includes('zapponi') || isOperadorAdmin();
+      const op = normalizarNomePerfil(operadorAtual);
+      return op === normalizarNomePerfil('Rubens Augusto Zapponi Nathan') || isOperadorAdmin();
     }
 
     function isDrVinicius() {
       if (!operadorAtual) return false;
-      const op = operadorAtual.trim().toLowerCase();
-      return op.includes('vinicius') || op.includes('azevedo') || isOperadorAdmin();
+      const op = normalizarNomePerfil(operadorAtual);
+      return op === normalizarNomePerfil('Vinicius Nunes Azevedo') || isOperadorAdmin();
     }
 
     function isDraTalita() {
       if (!operadorAtual) return false;
-      const op = operadorAtual.trim().toLowerCase();
-      return op.includes('talita') || op.includes('freire') || isOperadorAdmin();
+      const op = normalizarNomePerfil(operadorAtual);
+      return op === normalizarNomePerfil('Talita Costa Freire de Oliveira') || isOperadorAdmin();
+    }
+
+    function isPerfilGestao() {
+      if (!operadorAtual) return false;
+      return SET_GESTAO_NORM.has(normalizarNomePerfil(operadorAtual));
     }
 
     function isPainelGestaoMedica() {
-      return isDrRubens() || isDrVinicius() || isDraTalita() || isOperadorAdmin();
+      return isPerfilGestao() || isPerfilDesenvolvedor();
+    }
+
+    function obterPerfilOperador() {
+      if (isPerfilDesenvolvedor()) return 'desenvolvedor';
+      if (isPerfilGestao()) return 'gestao';
+      return 'equipe_fidelizacao';
     }
 
     function atualizarPermissoesOperador() {
       const containerAdmin = document.getElementById('containerBotoesAdmin');
       const btnExportarCofre = document.getElementById('btnExportarCofre');
       const btnExportarFinalizados = document.getElementById('btnExportarFinalizados');
-      const ehAdmin = isOperadorAdmin();
+      const ehDev = isPerfilDesenvolvedor();
+      const ehGestao = isPainelGestaoMedica();
 
       if (containerAdmin) {
-        if (ehAdmin) {
+        if (ehDev) {
           containerAdmin.classList.remove('hidden');
           containerAdmin.classList.add('flex');
+          containerAdmin.style.display = 'flex';
         } else {
           containerAdmin.classList.add('hidden');
           containerAdmin.classList.remove('flex');
+          containerAdmin.style.display = 'none';
         }
       }
 
-      // Os botões de exportação de base são visíveis exclusivamente para Fernando e Vitor
+      // Os botões de exportação de base são visíveis exclusivamente para Desenvolvedor (Fernando e Vitor)
       if (btnExportarCofre) {
-        if (ehAdmin) {
+        if (ehDev) {
           btnExportarCofre.classList.remove('hidden');
           btnExportarCofre.classList.add('flex');
+          btnExportarCofre.style.display = 'flex';
         } else {
           btnExportarCofre.classList.add('hidden');
           btnExportarCofre.classList.remove('flex');
+          btnExportarCofre.style.display = 'none';
         }
       }
 
       if (btnExportarFinalizados) {
-        if (ehAdmin) {
+        if (ehDev) {
           btnExportarFinalizados.classList.remove('hidden');
           btnExportarFinalizados.classList.add('flex');
+          btnExportarFinalizados.style.display = 'flex';
         } else {
           btnExportarFinalizados.classList.add('hidden');
           btnExportarFinalizados.classList.remove('flex');
+          btnExportarFinalizados.style.display = 'none';
         }
       }
 
-      // O número total geral de finalizados é visível apenas para Fernando e Vitor
+      // O número total geral de finalizados é visível apenas para Desenvolvedor (Fernando e Vitor)
       const badgeTabFin = document.getElementById('tab-count-finalizados');
       if (badgeTabFin) {
-        if (ehAdmin) {
+        if (ehDev) {
           badgeTabFin.classList.remove('hidden');
         } else {
           badgeTabFin.classList.add('hidden');
         }
       }
 
+      // Fila Gestão (Imunobiológico, Oncológicos, Casos Críticos, Junta Médica): apenas Gestão + Desenvolvedor
       const containerRubens = document.getElementById('containerAbasDrRubens');
-      const ehGestor = isPainelGestaoMedica();
       if (containerRubens) {
-        if (ehGestor) {
+        if (ehGestao) {
           containerRubens.classList.remove('hidden');
           containerRubens.classList.add('flex');
+          containerRubens.style.display = 'flex';
         } else {
           containerRubens.classList.add('hidden');
           containerRubens.classList.remove('flex');
+          containerRubens.style.display = 'none';
         }
+      }
+
+      // Se um operador sem acesso de gestão estiver em alguma vista restrita, volta automaticamente para a esteira padrão
+      const vistasGestao = ['rubens_consenso', 'rubens_onco', 'rubens_criticos', 'rubens_junta'];
+      if (!ehGestao && typeof currentView !== 'undefined' && vistasGestao.includes(currentView)) {
+        setView('kanban');
       }
     }
 
@@ -5165,6 +5203,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     }
 
     function alternarEsteiraRubens(viewTarget) {
+      if (!isPainelGestaoMedica()) {
+        setView('kanban');
+        return;
+      }
       if (currentView === viewTarget) {
         setView('kanban');
       } else {
@@ -5173,6 +5215,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     }
 
     function setView(view) {
+      const vistasGestao = ['rubens_consenso', 'rubens_onco', 'rubens_criticos', 'rubens_junta'];
+      if (vistasGestao.includes(view) && !isPainelGestaoMedica()) {
+        view = 'kanban';
+      }
       currentView = view;
       paginaCofre = 0;
       const versao = ++consultaVista;
