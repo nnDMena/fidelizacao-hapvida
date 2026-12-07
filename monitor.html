@@ -518,6 +518,7 @@
         .channel('canal_presenca_operadores')
         .on('presence', { event: 'sync' }, () => {
           processarEstadoPresenca(chPresenca.presenceState());
+          antigaBancoCache = detectarOperadoresAntigaBanco(eventosCache);
           renderOnline();
           renderProdutividade();
           atualizarKPIs();
@@ -660,7 +661,9 @@
           const ehFin = Boolean(item.desfecho || /finaliza/i.test(autorBruto) || String(item.text || '').includes('[DESFECHO:'));
           const ehBaixaAuto = /baixa autom/i.test(String(item.text || '')) || /concilia/i.test(autorBruto);
           const ehNomeAntigo = /ranchandani/i.test(autorBruto);
-          const ehVersaoAntiga = (!ehChaveNova && !ehBaixaAuto && !/sistema/i.test(autorBruto)) || ehNomeAntigo;
+          const temSenhaNoCaso = Boolean(dadosRef && String(dadosRef.CD_AUTORIZACAO_SENHA || '').trim());
+          // Só marca como versão antiga se o caso tinha senha preenchida e mesmo assim gravou sem SENHA_, ou usou nome antigo
+          const ehVersaoAntiga = (!ehChaveNova && temSenhaNoCaso && !ehBaixaAuto && !/sistema/i.test(autorBruto)) || ehNomeAntigo;
 
           eventos.push({
             ts: dt.ts,
@@ -741,15 +744,34 @@
     }
 
     function detectarOperadoresAntigaBanco(eventosHoje) {
-      const mapa = new Map();
+      const ultimaAntiga = new Map();
+      const ultimaNova = new Map();
       eventosHoje.forEach(ev => {
-        if (!ev.versaoAntiga) return;
-        const cur = mapa.get(ev.operador);
-        if (!cur || ev.ts > cur.ts) {
-          mapa.set(ev.operador, { operador: ev.operador, hora: ev.hora, ts: ev.ts, pkLog: ev.pkLog });
+        const chave = normNome(ev.operador);
+        if (!chave || chave === 'sistema') return;
+        if (ev.versaoAntiga) {
+          const cur = ultimaAntiga.get(chave);
+          if (!cur || ev.ts > cur.ts) {
+            ultimaAntiga.set(chave, { operador: ev.operador, hora: ev.hora, ts: ev.ts, pkLog: ev.pkLog });
+          }
+        } else if (ev.pkLog && ev.pkLog.startsWith('SENHA_')) {
+          const curN = ultimaNova.get(chave) || 0;
+          if (ev.ts > curN) ultimaNova.set(chave, ev.ts);
         }
       });
-      return [...mapa.values()].sort((a, b) => b.ts - a.ts);
+
+      const onlineAtualNorm = new Set(
+        [...presencaMapa.values()].filter(o => !o.desatualizada).map(o => normNome(o.operador))
+      );
+
+      const pendentes = [];
+      ultimaAntiga.forEach((info, chave) => {
+        // Se já apareceu online na versão atual (Presence) ou já gravou na versão nova depois, limpa o alerta
+        if (onlineAtualNorm.has(chave)) return;
+        if ((ultimaNova.get(chave) || 0) > info.ts) return;
+        pendentes.push(info);
+      });
+      return pendentes.sort((a, b) => b.ts - a.ts);
     }
 
     // =========================================================
@@ -914,11 +936,12 @@
         return mapa.get(limpo);
       };
 
+      const antigaPendenteNorm = new Set(antigaBancoCache.map(a => normNome(a.operador)));
       eventosCache.forEach(ev => {
         const reg = getOp(ev.operador);
         if (!reg) return;
         if (ev.tipo === 'finalizacao') reg.finalizados++;
-        if (ev.versaoAntiga) reg.antigaBanco = true;
+        if (antigaPendenteNorm.has(normNome(ev.operador))) reg.antigaBanco = true;
         if (ev.ts > reg.ultimoTs) {
           reg.ultimoTs = ev.ts;
           reg.ultimaHora = ev.hora;
