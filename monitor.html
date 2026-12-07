@@ -17,7 +17,7 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen">
 
   <!-- ========================================================= -->
-  <!-- TELA DE BLOQUEIO (EXCLUSIVO FERNANDO MENA E VITOR HUGO)   -->
+  <!-- TELA DE BLOQUEIO (FERNANDO MENA, VITOR HUGO E DR. RUBENS) -->
   <!-- ========================================================= -->
   <div id="gate-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950">
     <div class="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8">
@@ -38,6 +38,7 @@
             class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white outline-none transition">
             <option value="">-- Selecione --</option>
             <option value="Fernando Henrique Pires Mena">Fernando Henrique Pires Mena</option>
+            <option value="Rubens Augusto Zapponi Nathan">Rubens Augusto Zapponi Nathan</option>
             <option value="Vitor Hugo de Almeida">Vitor Hugo de Almeida</option>
           </select>
         </div>
@@ -196,6 +197,77 @@
         </div>
       </section>
 
+      <!-- ROW 1.5: RETRATO DAS FILAS + REPORT DE 1 EM 1 HORA (100% LOCAL, 0 KB NO SUPABASE) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-chart-simple text-indigo-400"></i> Report das Filas (A cada 1h)
+            </h2>
+            <span id="lbl-proximo-snapshot" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              100% local • 0 KB no Supabase
+            </span>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="registrarSnapshotHora(true)"
+              class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 transition cursor-pointer"
+              title="Registrar uma foto manual das filas neste instante">
+              <i class="fa-solid fa-camera text-[10px] text-sky-400"></i> Foto Agora
+            </button>
+            <button id="btn-copiar-report" onclick="copiarReportTexto()"
+              class="text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+              title="Copiar resumo formatado pronto para WhatsApp ou Teams">
+              <i class="fa-regular fa-copy text-[11px]"></i> Copiar Report
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 space-y-4">
+          <!-- Retrato Ao Vivo -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Esteira Ativa • Prazo &amp; Equipe</p>
+              <div id="box-report-prazos" class="space-y-1.5"></div>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Filas Especiais (Ativos)</p>
+              <div id="box-report-especiais" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Por Gerente Médico (Ativos)</p>
+              <div id="box-report-gerentes" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Tabela Hora a Hora -->
+          <div class="border border-slate-800/80 rounded-xl overflow-hidden">
+            <div class="px-3 py-2 bg-slate-950/70 border-b border-slate-800/80 flex items-center justify-between text-[11px]">
+              <span class="font-bold text-slate-300"><i class="fa-regular fa-clock mr-1 text-indigo-400"></i> Evolução de 1 em 1 Hora (Hoje)</span>
+              <button onclick="limparSnapshotsHoje()" class="text-[10px] text-slate-500 hover:text-rose-400 font-semibold cursor-pointer">Limpar histórico local</button>
+            </div>
+            <div class="overflow-x-auto scroll-thin max-h-[240px]">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-950/50 text-slate-400 uppercase text-[10px] sticky top-0">
+                  <tr>
+                    <th class="py-2 px-3">Hora</th>
+                    <th class="py-2 px-3 text-center">Ativos</th>
+                    <th class="py-2 px-3 text-center">Crítico &gt;10d</th>
+                    <th class="py-2 px-3 text-center">Atenção 7-10d</th>
+                    <th class="py-2 px-3 text-center">Sem Resp.</th>
+                    <th class="py-2 px-3 text-center">Imuno / Onco / Crít.</th>
+                    <th class="py-2 px-3 text-center">Finalizados Hoje</th>
+                    <th class="py-2 px-3 text-right">Δ 1h</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-report-horario" class="divide-y divide-slate-800/70">
+                  <tr><td colspan="8" class="py-5 text-center text-slate-500">Aguardando primeira leitura...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ROW 2: PRODUTIVIDADE HOJE POR OPERADOR -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
@@ -279,6 +351,7 @@
     const AUTH_SESSION_KEY = 'hapvida_monitor_auth_v1';
     const OPERADORES_AUTORIZADOS = [
       'Fernando Henrique Pires Mena',
+      'Rubens Augusto Zapponi Nathan',
       'Vitor Hugo de Almeida'
     ];
     const SUPABASE_CONFIG = {
@@ -306,7 +379,23 @@
     let linhasCofreHoje = [];     // [{ cd_usuario, updated_at, dados }]
     let linhasLogsHoje = [];      // [{ cd_usuario, updated_at, itens }]
     let timerRender = null;
+    let timerRelogioReport = null;
     let carregando = false;
+    const SNAPSHOT_KEY_PREFIX = 'hapvida_monitor_report_1h_';
+    const HORAS_REPORT_FIXAS = [9, 10, 11, 13, 14, 15, 16, 17, 18];
+    const SLOTS_REPORT_FIXOS = HORAS_REPORT_FIXAS.map(h => String(h).padStart(2, '0') + ':00');
+    const TERMOS_IMUNO = [
+      'terapia imunobiologica subcutanea', 'terapia imunobiologica intravenosa',
+      'imunobiologica subcutanea', 'imunobiologica intravenosa',
+      'imunobiologico', 'imunobiologica', 'terapia imunobiologica'
+    ];
+    const TERMOS_ONCO = [
+      'quimioterapia sistemica', 'quimioterapia por cateter intra-arterial',
+      'quimioterapia por cateter', 'quimioterapia', 'terapia oncologica',
+      'terapia antineoplasica', 'radioterapia conformada tridimensional',
+      'radioterapia conformada', 'rct-3d', 'cancer da tireoide',
+      'cancer de tireoide', 'tratamento de cancer da tireoide'
+    ];
 
     function normNome(txt) {
       return String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -423,6 +512,10 @@
         canais.forEach(ch => { try { sb.removeChannel(ch); } catch (_) {} });
         canais = [];
       }
+      if (timerRelogioReport) {
+        clearInterval(timerRelogioReport);
+        timerRelogioReport = null;
+      }
       sb = null;
       document.getElementById('monitor-app').classList.add('hidden');
       document.getElementById('gate-screen').classList.remove('hidden');
@@ -464,6 +557,7 @@
       setStatusConexao('wait', 'Carregando hoje...');
       await carregarDadosHoje(false);
       iniciarRealtime();
+      iniciarRelogioReport1h();
     }
 
     async function carregarDadosHoje(mostrarSpin = false) {
@@ -775,11 +869,331 @@
     }
 
     // =========================================================
+    // REPORT DAS FILAS & SNAPSHOTS AUTOMÁTICOS A CADA 1 HORA
+    // (100% em memória + localStorage do dia • 0 KB no Supabase)
+    // =========================================================
+    function calcularResumoFilasAgora() {
+      const mapaAtv = new Map();
+      linhasAtivos.forEach(r => {
+        const pk = String(r.cd_usuario || '').trim();
+        const d = r.dados;
+        if (!d) return;
+        const id = String(d.CD_AUTORIZACAO_SENHA || pk).trim();
+        if (!id) return;
+        if (!mapaAtv.has(id) || pk === id) mapaAtv.set(id, d);
+      });
+
+      const ativos = [...mapaAtv.values()];
+      let critico = 0, atencao = 0, regular = 0, semResp = 0;
+      let imuno = 0, onco = 0, demCritica = 0;
+      const porGM = new Map();
+
+      ativos.forEach(c => {
+        const mDias = String(c.DIAS_AUTORIZACAO ?? '').match(/\d+/);
+        const dias = mDias ? parseInt(mDias[0], 10) : 0;
+        if (dias > 10) critico++;
+        else if (dias >= 7) atencao++;
+        else regular++;
+
+        if (!String(c.ASSUMIU_POR || '').trim()) semResp++;
+        const gm = String(c.GERENTE_MEDICO || '').trim() || '(Sem Gerente)';
+        porGM.set(gm, (porGM.get(gm) || 0) + 1);
+
+        const txt = normNome([
+          c.PROCEDIMENTO_AGRUPADO, c.DS_PROCEDIMENTO, c.CD_PROCEDIMENTO,
+          c.ESPECIALIDADE, c.NM_ESPECIALIDADE, c.TRATAMENTO,
+          c.CID, c.DS_CID, c.OBSERVACAO, c.ULTIMO_DESFECHO
+        ].filter(Boolean).join(' '));
+        if (TERMOS_IMUNO.some(t => txt.includes(t))) imuno++;
+        if (TERMOS_ONCO.some(t => txt.includes(t))) onco++;
+        if (String(c.TIPO_DEMANDA || '').trim() || String(c.PRAZO_FINAL_DEMANDA || '').trim()) demCritica++;
+      });
+
+      // Junta Médica detectada nos casos ativos + cofre de hoje
+      const vistosJunta = new Set();
+      let juntaPendentes = 0;
+      [...linhasAtivos, ...linhasCofreHoje].forEach(r => {
+        const pk = String(r.cd_usuario || '').trim();
+        if (pk.startsWith('SENHA_')) return;
+        const d = r.dados;
+        if (!d) return;
+        const id = String(d.CD_AUTORIZACAO_SENHA || pk).trim();
+        if (!id || vistosJunta.has(id)) return;
+        const txtJ = normNome([d.DESFECHO, d.ULTIMO_DESFECHO, d.MACRO_DESFECHO, d.MICRO_DESFECHO, d.FINALIZACAO_SIGO].filter(Boolean).join(' '));
+        if (d.JUNTA_MEDICA_ORIGEM === true || txtJ.includes('junta medica')) {
+          vistosJunta.add(id);
+          if (String(d.STATUS_JUNTA || '').toUpperCase() !== 'CONCLUIDO') juntaPendentes++;
+        }
+      });
+
+      const gerentesOrdenados = [...porGM.entries()].sort((a, b) => b[1] - a[1]);
+      return {
+        totalAtivos: ativos.length,
+        critico,
+        atencao,
+        regular,
+        comResp: ativos.length - semResp,
+        semResp,
+        imuno,
+        onco,
+        demCritica,
+        juntaPendentes,
+        gerentesOrdenados,
+        finalizadosHoje: saudeCache ? saudeCache.concluidosHojeCount : 0
+      };
+    }
+
+    function chaveSnapshotsHoje() {
+      return SNAPSHOT_KEY_PREFIX + hojeBrasiliaISO();
+    }
+
+    function limparSnapshotsDiasAnteriores() {
+      try {
+        const chaveHoje = chaveSnapshotsHoje();
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(SNAPSHOT_KEY_PREFIX) && k !== chaveHoje) {
+            localStorage.removeItem(k);
+          }
+        }
+      } catch (_) {}
+    }
+
+    function lerSnapshotsHoje() {
+      try {
+        const raw = localStorage.getItem(chaveSnapshotsHoje());
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function salvarSnapshotsHoje(lista) {
+      try {
+        localStorage.setItem(chaveSnapshotsHoje(), JSON.stringify(lista.slice(-48)));
+      } catch (_) {}
+    }
+
+    function obterHoraMinutoBrasiliaAgora() {
+      const hStr = formatarHoraBR(Date.now()); // "HH:MM"
+      const [hh, mm] = hStr.split(':').map(Number);
+      return { hh: Number.isFinite(hh) ? hh : 0, mm: Number.isFinite(mm) ? mm : 0, texto: hStr };
+    }
+
+    function obterProximoSlotReport() {
+      const { hh, mm } = obterHoraMinutoBrasiliaAgora();
+      for (const h of HORAS_REPORT_FIXAS) {
+        if (h > hh || (h === hh && mm === 0)) {
+          return String(h).padStart(2, '0') + ':00';
+        }
+      }
+      return 'amanhã às 09:00';
+    }
+
+    function registrarSnapshotHora(manual = false) {
+      if (!saudeCache) return;
+      limparSnapshotsDiasAnteriores();
+      const resumo = resumoFilasCache || calcularResumoFilasAgora();
+      const agoraMs = Date.now();
+      const { hh, texto: horaExata } = obterHoraMinutoBrasiliaAgora();
+      const slot = String(hh).padStart(2, '0') + ':00';
+      const lista = lerSnapshotsHoje();
+
+      if (!manual) {
+        // Só registra automaticamente nos horários fixos: 09h, 10h, 11h, 13h, 14h, 15h, 16h, 17h e 18h
+        if (!HORAS_REPORT_FIXAS.includes(hh)) {
+          renderTabelaSnapshots();
+          return;
+        }
+        if (lista.some(item => !item.manual && item.slot === slot)) {
+          renderTabelaSnapshots();
+          return;
+        }
+      }
+
+      const registro = {
+        ts: agoraMs,
+        slot: manual ? horaExata : slot,
+        hora: manual ? horaExata : slot,
+        capturadoEm: horaExata,
+        manual: Boolean(manual),
+        ativos: resumo.totalAtivos,
+        critico: resumo.critico,
+        atencao: resumo.atencao,
+        regular: resumo.regular,
+        semResp: resumo.semResp,
+        imuno: resumo.imuno,
+        onco: resumo.onco,
+        demCritica: resumo.demCritica,
+        finalizados: resumo.finalizadosHoje
+      };
+
+      const idxExist = lista.findIndex(item => item.slot === registro.slot && item.manual === registro.manual);
+      if (idxExist !== -1) lista[idxExist] = registro;
+      else lista.push(registro);
+
+      lista.sort((a, b) => a.ts - b.ts);
+      salvarSnapshotsHoje(lista);
+      renderTabelaSnapshots();
+    }
+
+    function limparSnapshotsHoje() {
+      try { localStorage.removeItem(chaveSnapshotsHoje()); } catch (_) {}
+      renderTabelaSnapshots();
+    }
+
+    function iniciarRelogioReport1h() {
+      if (timerRelogioReport) clearInterval(timerRelogioReport);
+      registrarSnapshotHora(false);
+      // Verifica a cada 60s (100% local, sem chamar o Supabase) se mudou a hora cheia
+      timerRelogioReport = setInterval(() => {
+        if (!sb) return;
+        registrarSnapshotHora(false);
+      }, 60000);
+    }
+
+    function renderReportFilas() {
+      resumoFilasCache = calcularResumoFilasAgora();
+      const r = resumoFilasCache;
+
+      const boxPrazos = document.getElementById('box-report-prazos');
+      if (boxPrazos) {
+        boxPrazos.innerHTML = `
+          <div class="flex items-center justify-between"><span class="text-slate-300">🔴 Crítico (&gt;10d)</span><span class="font-black text-rose-400">${r.critico}</span></div>
+          <div class="flex items-center justify-between"><span class="text-slate-300">🟡 Atenção (7–10d)</span><span class="font-black text-amber-300">${r.atencao}</span></div>
+          <div class="flex items-center justify-between"><span class="text-slate-300">🟢 Regular (≤6d)</span><span class="font-black text-emerald-400">${r.regular}</span></div>
+          <div class="pt-1.5 mt-1.5 border-t border-slate-800 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">Assumidos: <strong class="text-sky-300">${r.comResp}</strong></span>
+            <span class="text-slate-400">Sem resp.: <strong class="text-amber-300">${r.semResp}</strong></span>
+          </div>
+        `;
+      }
+
+      const boxEsp = document.getElementById('box-report-especiais');
+      if (boxEsp) {
+        boxEsp.innerHTML = `
+          <div class="bg-slate-900 border border-amber-800/40 rounded-lg px-2.5 py-2 flex items-center justify-between">
+            <span class="text-amber-200 font-semibold">Imuno</span><span class="font-black text-amber-300">${r.imuno}</span>
+          </div>
+          <div class="bg-slate-900 border border-rose-800/40 rounded-lg px-2.5 py-2 flex items-center justify-between">
+            <span class="text-rose-200 font-semibold">Onco</span><span class="font-black text-rose-300">${r.onco}</span>
+          </div>
+          <div class="bg-slate-900 border border-red-800/40 rounded-lg px-2.5 py-2 flex items-center justify-between">
+            <span class="text-red-200 font-semibold">Críticos</span><span class="font-black text-red-300">${r.demCritica}</span>
+          </div>
+          <div class="bg-slate-900 border border-purple-800/40 rounded-lg px-2.5 py-2 flex items-center justify-between" title="Junta Médica detectada nos ativos e registros de hoje">
+            <span class="text-purple-200 font-semibold">Junta (hoje)</span><span class="font-black text-purple-300">${r.juntaPendentes}</span>
+          </div>
+        `;
+      }
+
+      const boxGm = document.getElementById('box-report-gerentes');
+      if (boxGm) {
+        boxGm.innerHTML = r.gerentesOrdenados.length
+          ? r.gerentesOrdenados.map(([gm, qtd]) =>
+              `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 font-semibold">
+                <span>${esc(gm)}</span>
+                <span class="font-black text-sky-300">${qtd}</span>
+              </span>`
+            ).join('')
+          : `<span class="text-slate-500">Sem casos ativos.</span>`;
+      }
+
+      renderTabelaSnapshots();
+    }
+
+    function renderTabelaSnapshots() {
+      const tbody = document.getElementById('tbody-report-horario');
+      if (!tbody) return;
+      const lista = lerSnapshotsHoje();
+      const lblProx = document.getElementById('lbl-proximo-snapshot');
+      if (lblProx) {
+        const proxSlot = obterProximoSlotReport();
+        lblProx.textContent = `Próximo automático: ${proxSlot} • Fixos: 09h–11h e 13h–18h (0 KB no Supabase)`;
+      }
+
+      if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-5 text-center text-slate-500">Nenhuma foto registrada ainda hoje.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = lista.map((item, idx) => {
+        const ant = idx > 0 ? lista[idx - 1] : null;
+        let deltaHtml = '<span class="text-slate-500">—</span>';
+        if (ant) {
+          const dFin = item.finalizados - ant.finalizados;
+          const dAtv = item.ativos - ant.ativos;
+          const sinalFin = dFin >= 0 ? `+${dFin}` : `${dFin}`;
+          const sinalAtv = dAtv > 0 ? `+${dAtv}` : `${dAtv}`;
+          deltaHtml = `<span class="text-emerald-400 font-bold">${sinalFin} fin</span> <span class="text-slate-500">/</span> <span class="${dAtv <= 0 ? 'text-sky-300' : 'text-amber-300'} font-bold">${sinalAtv} atv</span>`;
+        }
+        const tagMan = item.manual ? ' <span class="text-[9px] text-sky-400 font-normal">(manual)</span>' : '';
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 px-3 font-mono font-bold text-white">${esc(item.hora)}${tagMan}</td>
+            <td class="py-2 px-3 text-center font-black text-sky-300">${item.ativos}</td>
+            <td class="py-2 px-3 text-center font-bold ${item.critico > 0 ? 'text-rose-400' : 'text-slate-500'}">${item.critico}</td>
+            <td class="py-2 px-3 text-center font-bold text-amber-300">${item.atencao}</td>
+            <td class="py-2 px-3 text-center font-bold text-slate-300">${item.semResp}</td>
+            <td class="py-2 px-3 text-center font-mono text-slate-300">${item.imuno} / ${item.onco} / ${item.demCritica}</td>
+            <td class="py-2 px-3 text-center font-black text-emerald-400">${item.finalizados}</td>
+            <td class="py-2 px-3 text-right text-[11px] whitespace-nowrap">${deltaHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function copiarReportTexto() {
+      const r = resumoFilasCache || calcularResumoFilasAgora();
+      const hora = formatarHoraBR(Date.now());
+      const dataBR = hojeBrasiliaBR();
+      const snaps = lerSnapshotsHoje();
+
+      const linhas = [
+        `📊 *REPORT FIDELIZAÇÃO — ${dataBR} às ${hora}*`,
+        '',
+        `*1. Esteira Ativa:* ${r.totalAtivos} casos`,
+        `• 🔴 Crítico (>10d): ${r.critico} | 🟡 Atenção (7–10d): ${r.atencao} | 🟢 Regular (≤6d): ${r.regular}`,
+        `• Assumidos: ${r.comResp} | Sem responsável: ${r.semResp}`,
+        '',
+        `*2. Por Gerente Médico (ativos):*`,
+        ...r.gerentesOrdenados.map(([gm, qtd]) => `• ${gm}: ${qtd}`),
+        '',
+        `*3. Filas Especiais (ativos):*`,
+        `• Imunobiológicos: ${r.imuno} | Oncológicos: ${r.onco} | Críticos: ${r.demCritica} | Junta (hoje): ${r.juntaPendentes}`,
+        '',
+        `*4. Finalizados Hoje (${dataBR}):* ${r.finalizadosHoje} casos`
+      ];
+
+      if (snaps.length > 1) {
+        linhas.push('', '*5. Evolução Hora a Hora:*');
+        snaps.forEach(s => {
+          linhas.push(`• ${s.hora}: ${s.ativos} ativos | ${s.finalizados} finalizados`);
+        });
+      }
+
+      const texto = linhas.join('\n');
+      try {
+        await navigator.clipboard.writeText(texto);
+        const btn = document.getElementById('btn-copiar-report');
+        if (btn) {
+          const orig = btn.innerHTML;
+          btn.innerHTML = '<i class="fa-solid fa-check text-[11px]"></i> Copiado!';
+          setTimeout(() => { btn.innerHTML = orig; }, 1800);
+        }
+      } catch (_) {
+        window.prompt('Copie o report abaixo:', texto);
+      }
+    }
+
+    // =========================================================
     // RENDERIZAÇÃO
     // =========================================================
     let eventosCache = [];
     let saudeCache = null;
     let antigaBancoCache = [];
+    let resumoFilasCache = null;
 
     function renderTudo() {
       eventosCache = extrairEventosHoje();
@@ -789,6 +1203,7 @@
       atualizarKPIs();
       renderOnline();
       renderSaudeBanco();
+      renderReportFilas();
       renderProdutividade();
       atualizarSelectOperadores();
       renderTimeline();

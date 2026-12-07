@@ -177,13 +177,14 @@
           class="text-[10px] sm:text-[11px] bg-rose-700 hover:bg-rose-800 text-white font-extrabold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-rose-500 flex items-center gap-1 transition shadow-sm">
           <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> <span class="hidden xl:inline">Zerar</span>
         </button>
-
-        <!-- Painel de Monitoramento (exclusivo Fernando Mena e Vitor Hugo) -->
-        <a href="monitor.html" target="_blank" rel="noopener noreferrer" title="Abrir Painel de Monitoramento em tempo real (acesso restrito)"
-          class="text-[10px] sm:text-[11px] bg-slate-900 hover:bg-slate-800 text-emerald-300 font-extrabold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-emerald-500/60 flex items-center gap-1 transition shadow-sm">
-          <i class="fa-solid fa-satellite-dish text-[10px]"></i> <span class="hidden xl:inline">Monitor</span>
-        </a>
       </div>
+
+      <!-- Painel de Monitoramento (exclusivo Fernando Mena, Vitor Hugo e Dr. Rubens) -->
+      <a id="btnMonitorSistema" href="monitor.html" target="_blank" rel="noopener noreferrer" style="display: none;"
+        title="Abrir Painel de Monitoramento em tempo real (acesso restrito)"
+        class="hidden text-[10px] sm:text-[11px] bg-slate-900 hover:bg-slate-800 text-emerald-300 font-extrabold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-emerald-500/60 items-center gap-1 transition shadow-sm shrink-0">
+        <i class="fa-solid fa-satellite-dish text-[10px]"></i> <span class="hidden xl:inline">Monitor</span>
+      </a>
 
       <!-- Botão Atualizar Inteligente (ao lado do operador, visível para toda a equipe) -->
       <button id="btnAtualizarSistema" type="button" onclick="atualizarSistemaInteligente()"
@@ -1571,12 +1572,20 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       return 'equipe_fidelizacao';
     }
 
+    function podeAcessarMonitor() {
+      if (!operadorAtual) return false;
+      const op = normalizarNomePerfil(operadorAtual);
+      return isPerfilDesenvolvedor() || op === normalizarNomePerfil('Rubens Augusto Zapponi Nathan');
+    }
+
     function atualizarPermissoesOperador() {
       const containerAdmin = document.getElementById('containerBotoesAdmin');
+      const btnMonitor = document.getElementById('btnMonitorSistema');
       const btnExportarCofre = document.getElementById('btnExportarCofre');
       const btnExportarFinalizados = document.getElementById('btnExportarFinalizados');
       const ehDev = isPerfilDesenvolvedor();
       const ehGestao = isPainelGestaoMedica();
+      const podeMonitor = podeAcessarMonitor();
 
       if (containerAdmin) {
         if (ehDev) {
@@ -1587,6 +1596,18 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           containerAdmin.classList.add('hidden');
           containerAdmin.classList.remove('flex');
           containerAdmin.style.display = 'none';
+        }
+      }
+
+      if (btnMonitor) {
+        if (podeMonitor) {
+          btnMonitor.classList.remove('hidden');
+          btnMonitor.classList.add('flex');
+          btnMonitor.style.display = 'flex';
+        } else {
+          btnMonitor.classList.add('hidden');
+          btnMonitor.classList.remove('flex');
+          btnMonitor.style.display = 'none';
         }
       }
 
