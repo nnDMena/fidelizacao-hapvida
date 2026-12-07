@@ -2111,6 +2111,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         return;
       }
       anexarPkNuvemCaso(dados, codTrim);
+      delete dados.IS_HISTORICO_SENHA;
       const chaveCofre = obterIdUnicoCaso(dados) || codTrim;
       if (!chaveCofre) return;
       codigosEmAtualizacaoDoCofre?.add(chaveCofre);
@@ -2796,6 +2797,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const copia = { ...caso };
       delete copia._pkNuvem;
       delete copia._origem;
+      delete copia.IS_HISTORICO_SENHA;
       return copia;
     }
     function mesmoCaso(a, b) {
@@ -2868,8 +2870,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function ehRegistroSnapshotSenha(codigo, dados) {
       if (codigo && String(codigo).trim().startsWith('SENHA_')) return true;
-      if (dados && dados.IS_HISTORICO_SENHA === true) return true;
-      if (dados && String(dados.STATUS_COFRE || '').toUpperCase() === 'HISTORICO_SENHA') return true;
+      const st = dados ? String(dados.STATUS_COFRE || '').toUpperCase() : '';
+      if (st === 'HISTORICO_SENHA') return true;
+      if (dados && dados.IS_HISTORICO_SENHA === true && !st && !dados.DESFECHO && !dados.DATA_FINALIZACAO) return true;
       return false;
     }
 
@@ -4630,6 +4633,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               const basePrincipal = encontrouMesmaSenha ? listaHistSenha[0].item : casoPorCodigo;
               const casoExistente = { ...basePrincipal };
               delete casoExistente.TS_ATUALIZACAO;
+              delete casoExistente.IS_HISTORICO_SENHA;
               casoExistente.CD_USUARIO = codUsuario || casoExistente.CD_USUARIO;
               casoExistente.NM_USUARIO = casoExistente.NM_USUARIO || nmUsuario;
               if (normSenha) casoExistente.CD_AUTORIZACAO_SENHA = senhaPlan;
