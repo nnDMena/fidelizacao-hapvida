@@ -4877,15 +4877,22 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           // para respeitar a trava do Supabase (P0001) sem derrubar lotes inteiros na importação.
           function isCasoJaConcluidoNoCofre(c) {
             if (!c) return false;
+            const sCaso = obterSenhaAutorizacao(c);
             const idUnico = obterIdUnicoCaso(c);
             const codNorm = normalizarChaveBusca(c.CD_USUARIO);
             const candidatos = [];
-            if (idUnico && vaultCases[idUnico]) candidatos.push(vaultCases[idUnico]);
-            if (codNorm && vaultCases[codNorm] && !candidatos.includes(vaultCases[codNorm])) {
-              const regCod = vaultCases[codNorm];
-              const sCaso = obterSenhaAutorizacao(c);
-              const sReg = obterSenhaAutorizacao(regCod);
-              if (!sCaso || !sReg || sCaso === sReg) candidatos.push(regCod);
+            if (sCaso) {
+              // Quando a guia possui CD_AUTORIZACAO_SENHA, verifica EXCLUSIVAMENTE pela mesma senha
+              // (nunca bloqueia guia nova por causa de histórico antigo sem senha na carteirinha)
+              if (vaultCases[sCaso]) candidatos.push(vaultCases[sCaso]);
+              if (codNorm && vaultCases[codNorm] && !candidatos.includes(vaultCases[codNorm])) {
+                const regCod = vaultCases[codNorm];
+                const sReg = obterSenhaAutorizacao(regCod);
+                if (sReg && sReg === sCaso) candidatos.push(regCod);
+              }
+            } else if (idUnico && vaultCases[idUnico]) {
+              const regSemSenha = vaultCases[idUnico];
+              if (!obterSenhaAutorizacao(regSemSenha)) candidatos.push(regSemSenha);
             }
             return candidatos.some(reg => {
               if (!reg || isBaixaAutomatica(reg)) return false;
