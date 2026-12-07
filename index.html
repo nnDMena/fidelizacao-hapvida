@@ -400,7 +400,7 @@
                   <option value="Rodrigo Rodrigues">Rodrigo Rodrigues</option>
                   <option value="Rubens Augusto Zapponi Nathan">Rubens Augusto Zapponi Nathan</option>
                   <option value="Talita Costa Freire de Oliveira">Talita Costa Freire de Oliveira</option>
-                  <option value="Tania Ranchandani">Tania Ranchandani</option>
+                  <option value="Tania Ramchandani">Tania Ramchandani</option>
                   <option value="Vinicius Nunes Azevedo">Vinicius Nunes Azevedo</option>
                 </optgroup>
                 <optgroup label="📋 Administrativo">
@@ -506,7 +506,7 @@
                   <option value="Rodrigo Rodrigues">Rodrigo Rodrigues</option>
                   <option value="Rubens Augusto Zapponi Nathan">Rubens Augusto Zapponi Nathan</option>
                   <option value="Talita Costa Freire de Oliveira">Talita Costa Freire de Oliveira</option>
-                  <option value="Tania Ranchandani">Tania Ranchandani</option>
+                  <option value="Tania Ramchandani">Tania Ramchandani</option>
                   <option value="Vinicius Nunes Azevedo">Vinicius Nunes Azevedo</option>
                 </optgroup>
                 <optgroup label="📋 Administrativo">
@@ -1369,7 +1369,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       "Rodrigo Rodrigues",
       "Rubens Augusto Zapponi Nathan",
       "Talita Costa Freire de Oliveira",
-      "Tania Ranchandani",
+      "Tania Ramchandani",
       "Vinicius Nunes Azevedo"
     ];
 
@@ -1420,6 +1420,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     const SET_GESTAO_NORM = new Set(OPERADORES_GESTAO.map(normalizarNomePerfil));
 
     let operadorAtual = lerLocal('hapvida_operador_ativo', '');
+    if (operadorAtual === 'Tania Ranchandani') {
+      operadorAtual = 'Tania Ramchandani';
+      gravarLocal('hapvida_operador_ativo', operadorAtual);
+    }
     if (operadorAtual && !LISTA_OPERADORES_UNICA.includes(operadorAtual)) {
       operadorAtual = '';
       removerLocal('hapvida_operador_ativo');
@@ -1902,10 +1906,17 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
       if (status >= 400 && status < 500) return false;
       const code = String(erro.code || '');
-      if (code === '42501' || code === '22P02' || code === '23503' || code === '23514' || code.startsWith('PGRST')) {
+      if (code === '42501' || code === '22P02' || code === '23503' || code === '23514' || code === 'P0001' || code.startsWith('PGRST')) {
         return false;
       }
       return true;
+    }
+
+    function ehErroBloqueioFinalizadoNuvem(erro) {
+      if (!erro) return false;
+      const code = String(erro.code || '').toUpperCase();
+      const msg = String(erro.message || erro.details || erro || '').toLowerCase();
+      return code === 'P0001' || msg.includes('já foi finalizada') || msg.includes('ja foi finalizada');
     }
 
     function limparErroOperacaoNuvem() {
@@ -1943,20 +1954,46 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       return { error: ultimoErro };
     }
 
-    async function upsertEmLotesNuvem(tabela, rows, tamanhoLote = 50) {
-      if (!isCloudConnected || !supabaseClient || isAmbienteLocal || !rows.length) return { erros: 0, ultimoErro: null };
+    async function upsertEmLotesNuvem(tabela, rows, tamanhoLote = 25) {
+      if (!isCloudConnected || !supabaseClient || isAmbienteLocal || !rows.length) {
+        return { erros: 0, ultimoErro: null, bloqueados: [], falhas: [] };
+      }
       let erros = 0;
       let ultimoErro = null;
-      for (let i = 0; i < rows.length; i += tamanhoLote) {
-        const chunk = rows.slice(i, i + tamanhoLote);
+      const bloqueados = [];
+      const falhas = [];
+
+      async function enviarBlocoResiliente(chunk) {
+        if (!chunk || !chunk.length) return;
         const { error } = await executarComRetryNuvem(() => supabaseClient.from(tabela).upsert(chunk));
-        if (error) {
-          console.error(`Erro ao enviar lote (${tabela}):`, error);
-          erros++;
-          ultimoErro = error;
+        if (!error) return;
+
+        // Se o lote falhou (ex.: 1 guia já finalizada travada por P0001 ou linha pontual),
+        // divide ao meio recursivamente para salvar todas as guias válidas sem derrubar o lote inteiro.
+        if (chunk.length > 1) {
+          const meio = Math.ceil(chunk.length / 2);
+          await enviarBlocoResiliente(chunk.slice(0, meio));
+          await enviarBlocoResiliente(chunk.slice(meio));
+          return;
         }
+
+        const chaveLinha = String(chunk[0]?.cd_usuario || '').trim();
+        if (ehErroBloqueioFinalizadoNuvem(error)) {
+          if (chaveLinha) bloqueados.push(chaveLinha);
+          console.info(`Guia já finalizada ignorada na sincronização (${tabela} / ${chaveLinha}):`, error.message || error);
+          return;
+        }
+
+        console.error(`Erro ao enviar registro (${tabela} / ${chaveLinha}):`, error);
+        erros++;
+        ultimoErro = error;
+        if (chaveLinha) falhas.push(chaveLinha);
       }
-      return { erros, ultimoErro };
+
+      for (let i = 0; i < rows.length; i += tamanhoLote) {
+        await enviarBlocoResiliente(rows.slice(i, i + tamanhoLote));
+      }
+      return { erros, ultimoErro, bloqueados, falhas };
     }
 
     async function deleteEmLotesNuvem(tabela, codigos, tamanhoLote = 50) {
@@ -4836,6 +4873,27 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             return;
           }
 
+          // Helper: identifica guias já concluídas definitivamente no cofre (não inclui baixa automática)
+          // para respeitar a trava do Supabase (P0001) sem derrubar lotes inteiros na importação.
+          function isCasoJaConcluidoNoCofre(c) {
+            if (!c) return false;
+            const idUnico = obterIdUnicoCaso(c);
+            const codNorm = normalizarChaveBusca(c.CD_USUARIO);
+            const candidatos = [];
+            if (idUnico && vaultCases[idUnico]) candidatos.push(vaultCases[idUnico]);
+            if (codNorm && vaultCases[codNorm] && !candidatos.includes(vaultCases[codNorm])) {
+              const regCod = vaultCases[codNorm];
+              const sCaso = obterSenhaAutorizacao(c);
+              const sReg = obterSenhaAutorizacao(regCod);
+              if (!sCaso || !sReg || sCaso === sReg) candidatos.push(regCod);
+            }
+            return candidatos.some(reg => {
+              if (!reg || isBaixaAutomatica(reg)) return false;
+              const st = String(reg.STATUS_COFRE || '').toUpperCase();
+              return st.includes('CONCLU');
+            });
+          }
+
           // -------------------------------------------------------------
           // GRUPO 3: CASOS QUE ESTAVAM NA FILA E NÃO VIERAM NA PLANILHA NOVA
           // (Apenas no Modo Geral. No Modo Incremental/Avulso, a esteira é 100% preservada!)
@@ -4843,6 +4901,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           let casosQueSumiram = [];
           if (!isModoIncremental) {
             casosQueSumiram = activeCases.filter(c => {
+              // Se já foi concluído definitivamente no cofre, não sobrescreve com Baixa Automática
+              // (a linha remanescente em casos_ativos será removida normalmente em pksParaRemover)
+              if (isCasoJaConcluidoNoCofre(c)) return false;
               const sAtv = obterSenhaAutorizacao(c);
               if (sAtv) {
                 return !senhasAtualizadasSet.has(sAtv);
@@ -4890,9 +4951,30 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               mapaUnicos.set(idUnico, c);
             }
           });
-          const listaPlanilha = Array.from(mapaUnicos.values());
+          const todosPlanilha = Array.from(mapaUnicos.values());
 
-          // Atualiza o cofre em memória: baixas automáticas primeiro, depois casos da planilha
+          // Separa previamente guias já concluídas no cofre para não disparar P0001 nem poluir o cofre local
+          const listaPlanilha = [];
+          const mapaIgnoradosConcluidos = new Map();
+          todosPlanilha.forEach(c => {
+            const idUnico = obterIdUnicoCaso(c);
+            if (isCasoJaConcluidoNoCofre(c)) {
+              if (idUnico) mapaIgnoradosConcluidos.set(idUnico, c);
+            } else {
+              listaPlanilha.push(c);
+            }
+          });
+
+          // Guarda snapshot anterior do cofre local para reverter caso alguma guia seja bloqueada por P0001 em tempo real
+          const snapshotsCofreAntes = new Map();
+          listaPlanilha.forEach(c => {
+            const idUnico = obterIdUnicoCaso(c);
+            if (idUnico && vaultCases[idUnico]) {
+              snapshotsCofreAntes.set(idUnico, { ...vaultCases[idUnico] });
+            }
+          });
+
+          // Atualiza o cofre em memória: baixas automáticas primeiro, depois casos ativáveis da planilha
           // (cada senha ocupa sua própria chave, nunca sobrescrevendo outra senha do mesmo beneficiário)
           const carimboLocal = new Date().toLocaleString('pt-BR');
           const carimboISO = new Date().toISOString();
@@ -4921,9 +5003,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             }
           });
 
-          // Se estiver conectado na Nuvem, sincroniza EM LOTES (evita tempestade de requisições HTTP 429
-          // e NUNCA apaga a esteira antes de garantir que os novos casos foram gravados com sucesso!)
+          // Se estiver conectado na Nuvem, sincroniza EM LOTES resilientes (divide automaticamente se 1 guia
+          // bater na trava P0001 do Supabase, sem derrubar o lote inteiro nem apagar a esteira em caso de falha real)
           let totalErrosNuvem = 0;
+          let listaPlanilhaEfetiva = listaPlanilha;
           if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
             const rowsCofre = Array.from(mapaCofreLote.values());
             const rowsAtivos = listaPlanilha.map(c => ({
@@ -4932,12 +5015,41 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               updated_at: carimboISO
             }));
 
-            const resCofre = await upsertEmLotesNuvem('cofre_casos', rowsCofre, 50);
-            const resAtivos = await upsertEmLotesNuvem('casos_ativos', rowsAtivos, 50);
+            const resCofre = await upsertEmLotesNuvem('cofre_casos', rowsCofre, 25);
+            const bloqueadosCofreSet = new Set(
+              (resCofre.bloqueados || [])
+                .map(k => String(k || '').replace(/^SENHA_/i, '').trim())
+                .filter(Boolean)
+            );
+            const rowsAtivosFiltrados = bloqueadosCofreSet.size > 0
+              ? rowsAtivos.filter(r => !bloqueadosCofreSet.has(String(r.cd_usuario || '').trim()))
+              : rowsAtivos;
+            const resAtivos = await upsertEmLotesNuvem('casos_ativos', rowsAtivosFiltrados, 25);
             totalErrosNuvem += resCofre.erros + resAtivos.erros;
 
+            // Qualquer guia bloqueada por P0001 durante o envio é ignorada sem afetar as demais
+            const idsBloqueadosNuvem = new Set([
+              ...bloqueadosCofreSet,
+              ...(resAtivos.bloqueados || []).map(k => String(k || '').replace(/^SENHA_/i, '').trim()).filter(Boolean)
+            ]);
+            if (idsBloqueadosNuvem.size > 0) {
+              listaPlanilhaEfetiva = listaPlanilha.filter(c => {
+                const idUnico = obterIdUnicoCaso(c);
+                if (idUnico && idsBloqueadosNuvem.has(idUnico)) {
+                  mapaIgnoradosConcluidos.set(idUnico, c);
+                  if (snapshotsCofreAntes.has(idUnico)) {
+                    registrarMovimentoCofre(idUnico, snapshotsCofreAntes.get(idUnico));
+                  } else {
+                    registrarMovimentoCofre(idUnico, null);
+                  }
+                  return false;
+                }
+                return true;
+              });
+            }
+
             if (resAtivos.erros === 0) {
-              const idsPlanilhaSet = new Set(listaPlanilha.map(c => obterIdUnicoCaso(c)).filter(Boolean));
+              const idsPlanilhaSet = new Set(listaPlanilhaEfetiva.map(c => obterIdUnicoCaso(c)).filter(Boolean));
               let pksParaRemover = [];
               if (!isModoIncremental) {
                 pksParaRemover = [...new Set(
@@ -4971,27 +5083,38 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             }
           }
 
+          const ignoradosConcluidos = Array.from(mapaIgnoradosConcluidos.values());
+          if (ignoradosConcluidos.length > 0) {
+            console.info(
+              `Importação: ${ignoradosConcluidos.length} guia(s) já concluída(s) no cofre foram mantidas fora da esteira:`,
+              ignoradosConcluidos.map(c => `${c.CD_USUARIO || ''} (Senha ${obterSenhaAutorizacao(c) || '-'}) - ${c.NM_USUARIO || ''}`)
+            );
+          }
+          const resumoIgnorados = ignoradosConcluidos.length > 0
+            ? `\n• ⏭️ Já finalizados (mantidos no histórico): ${ignoradosConcluidos.length} caso(s)`
+            : '';
+
           if (isModoIncremental) {
             // Modo Incremental (Casos Avulsos): MANTÉM todos os casos da esteira ativa e adiciona/atualiza os novos por senha
             const mapaFinal = new Map();
             activeCases.forEach(c => {
               const idUnico = obterIdUnicoCaso(c);
-              if (idUnico) mapaFinal.set(idUnico, c);
+              if (idUnico && !mapaIgnoradosConcluidos.has(idUnico)) mapaFinal.set(idUnico, c);
             });
-            listaPlanilha.forEach(c => {
+            listaPlanilhaEfetiva.forEach(c => {
               const idUnico = obterIdUnicoCaso(c);
               if (idUnico) mapaFinal.set(idUnico, c);
             });
             activeCases = Array.from(mapaFinal.values());
             saveState();
             render();
-            alert(`✅ Casos Adicionados com Sucesso!\n\n• Casos avulsos processados: ${listaPlanilha.length}\n• Total atual na Esteira Ativa: ${activeCases.length}\n• 🛡️ Nenhum caso anterior da esteira foi excluído!\n${isCloudConnected ? (totalErrosNuvem === 0 ? '☁️ Sincronizados na Nuvem em lote para todos!' : '⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.') : '⚠️ Salvos localmente.'}`);
+            alert(`✅ Casos Adicionados com Sucesso!\n\n• Casos avulsos processados: ${listaPlanilhaEfetiva.length}${resumoIgnorados}\n• Total atual na Esteira Ativa: ${activeCases.length}\n• 🛡️ Nenhum caso anterior da esteira foi excluído!\n${isCloudConnected ? (totalErrosNuvem === 0 ? '☁️ Sincronizados na Nuvem em lote para todos!' : '⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.') : '⚠️ Salvos localmente.'}`);
           } else {
             // Modo Geral (Conciliação diária completa)
-            activeCases = listaPlanilha;
+            activeCases = listaPlanilhaEfetiva;
             saveState();
             render();
-            alert("✅ Conciliação Concluída!\n\n• Casos na Esteira Ativa: " + activeCases.length + " (Novos + Repetidos Atualizados)\n• Baixados para o Histórico (Grupo 3): " + casosQueSumiram.length + " casos arquivados (não constam na nova planilha)\n" + (isCloudConnected ? (totalErrosNuvem === 0 ? "☁️ Sincronizados na Nuvem em lote!" : "⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.") : "⚠️ Salvos localmente."));
+            alert("✅ Conciliação Concluída!\n\n• Casos na Esteira Ativa: " + activeCases.length + " (Novos + Repetidos Atualizados)" + resumoIgnorados + "\n• Baixados para o Histórico (Grupo 3): " + casosQueSumiram.length + " casos arquivados (não constam na nova planilha)\n" + (isCloudConnected ? (totalErrosNuvem === 0 ? "☁️ Sincronizados na Nuvem em lote!" : "⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.") : "⚠️ Salvos localmente."));
           }
         } catch (err) {
           console.error(err);
