@@ -177,6 +177,12 @@
           class="text-[10px] sm:text-[11px] bg-rose-700 hover:bg-rose-800 text-white font-extrabold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-rose-500 flex items-center gap-1 transition shadow-sm">
           <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> <span class="hidden xl:inline">Zerar</span>
         </button>
+
+        <!-- Painel de Monitoramento (exclusivo Fernando Mena e Vitor Hugo) -->
+        <a href="monitor.html" target="_blank" rel="noopener noreferrer" title="Abrir Painel de Monitoramento em tempo real (acesso restrito)"
+          class="text-[10px] sm:text-[11px] bg-slate-900 hover:bg-slate-800 text-emerald-300 font-extrabold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-emerald-500/60 flex items-center gap-1 transition shadow-sm">
+          <i class="fa-solid fa-satellite-dish text-[10px]"></i> <span class="hidden xl:inline">Monitor</span>
+        </a>
       </div>
 
       <!-- Botão Atualizar Inteligente (ao lado do operador, visível para toda a equipe) -->
@@ -1514,6 +1520,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       try { sessionStorage.setItem('hapvida_sessao_autenticada', 'true'); } catch (_) {}
       atualizarLabelOperador();
       fecharModalOperador();
+      agendarAtualizarPresencaOperador(50);
     }
 
     function trocarOperadorAtivo() {
@@ -2599,6 +2606,31 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     let timerRealtimeRender = null;
     let timerRealtimeStorage = null;
     let canaisRealtimeAtivos = [];
+    const VERSAO_SISTEMA_MONITOR = '2026.12.07-1';
+    const PRESENCA_SESSION_ID = 'op_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+    const PRESENCA_ENTROU_EM = new Date().toISOString();
+    let canalPresencaOperadores = null;
+    let timerPresencaOperador = null;
+
+    function agendarAtualizarPresencaOperador(ms = 300) {
+      if (!canalPresencaOperadores || isAmbienteLocal) return;
+      if (timerPresencaOperador) clearTimeout(timerPresencaOperador);
+      timerPresencaOperador = setTimeout(() => {
+        timerPresencaOperador = null;
+        if (!canalPresencaOperadores) return;
+        try {
+          canalPresencaOperadores.track({
+            operador: operadorAtual || 'Sem login',
+            versao: VERSAO_SISTEMA_MONITOR,
+            aba: currentView || 'kanban',
+            caso: currentCase ? String(currentCase.CD_USUARIO || '') : '',
+            senha: currentCase ? obterSenhaAutorizacao(currentCase) : '',
+            entrouEm: PRESENCA_ENTROU_EM,
+            atualizadoEm: new Date().toISOString()
+          });
+        } catch (_) {}
+      }, ms);
+    }
 
     function agendarRealtimeRender(ms = 80) {
       if (timerRealtimeRender) clearTimeout(timerRealtimeRender);
@@ -2621,6 +2653,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (canaisRealtimeAtivos.length && typeof supabaseClient.removeChannel === 'function') {
         canaisRealtimeAtivos.forEach(ch => { try { supabaseClient.removeChannel(ch); } catch (_) {} });
         canaisRealtimeAtivos = [];
+        canalPresencaOperadores = null;
       }
 
       // 1. Escutar Casos Ativos em Tempo Real
@@ -2701,7 +2734,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         })
         .subscribe();
 
-      canaisRealtimeAtivos.push(canalAtivos, canalCofre, canalLogs);
+      // 4. Presença leve em memória (Realtime Presence — zero gravações no Postgres)
+      canalPresencaOperadores = supabaseClient
+        .channel('canal_presenca_operadores', { config: { presence: { key: PRESENCA_SESSION_ID } } })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') agendarAtualizarPresencaOperador(100);
+        });
+
+      canaisRealtimeAtivos.push(canalAtivos, canalCofre, canalLogs, canalPresencaOperadores);
     }
     // ==========================================
     // OPERAÇÕES DE DADOS (NUVEM OU LOCAL)
@@ -5362,6 +5402,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
       currentView = view;
       paginaCofre = 0;
+      agendarAtualizarPresencaOperador(300);
       const versao = ++consultaVista;
       statusCofre = '';
       if (supabaseClient) {
@@ -6735,6 +6776,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (versao !== aberturaFicha) return;
       currentCase = encontrarCasoPorId(codigo, false);
       if (!currentCase) return;
+      agendarAtualizarPresencaOperador(300);
 
       // 1. Busca histórico anterior vinculado EXCLUSIVAMENTE pela mesma CD_AUTORIZACAO_SENHA
       //    e preenche campos vazios do lado esquerdo efetuados anteriormente por algum operador.
@@ -7083,6 +7125,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       document.getElementById('screen-case-detail').classList.add('hidden');
       document.getElementById('screen-main').classList.remove('hidden');
       currentCase = null;
+      agendarAtualizarPresencaOperador(300);
       render();
     }
 

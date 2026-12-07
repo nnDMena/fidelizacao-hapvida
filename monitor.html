@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitor do Sistema • Fidelização Hapvida</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .scroll-thin::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <!-- ========================================================= -->
+  <!-- TELA DE BLOQUEIO (EXCLUSIVO FERNANDO MENA E VITOR HUGO)   -->
+  <!-- ========================================================= -->
+  <div id="gate-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950">
+    <div class="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+          <i class="fa-solid fa-satellite-dish text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold text-white leading-tight">Monitor do Sistema</h1>
+          <p class="text-xs text-slate-400">Acesso restrito • Fidelização Hapvida</p>
+        </div>
+      </div>
+
+      <form id="gate-form" class="space-y-4">
+        <div>
+          <label for="gate-user" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Operador Autorizado</label>
+          <select id="gate-user" required
+            class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white outline-none transition">
+            <option value="">-- Selecione --</option>
+            <option value="Fernando Henrique Pires Mena">Fernando Henrique Pires Mena</option>
+            <option value="Vitor Hugo de Almeida">Vitor Hugo de Almeida</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="gate-pass" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Senha</label>
+          <input id="gate-pass" type="password" required autocomplete="current-password" placeholder="Digite a senha de acesso"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white outline-none transition">
+        </div>
+
+        <p id="gate-error" class="hidden text-xs font-bold text-rose-400 bg-rose-950/60 border border-rose-800/70 rounded-lg px-3 py-2">
+          <i class="fa-solid fa-circle-exclamation mr-1"></i> Acesso negado. Verifique o operador e a senha.
+        </p>
+
+        <button type="submit"
+          class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-sm py-2.5 rounded-xl shadow-lg shadow-emerald-900/40 transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-lock-open text-xs"></i> Entrar no Monitor
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
+        <span>Modo ultraleve • Sem escrita no banco</span>
+        <a href="index.html" class="text-indigo-400 hover:text-indigo-300 font-semibold">← Esteira</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- PAINEL PRINCIPAL DE MONITORAMENTO                         -->
+  <!-- ========================================================= -->
+  <div id="monitor-app" class="hidden min-h-screen flex flex-col">
+    <!-- TOP BAR -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+          <i class="fa-solid fa-satellite-dish"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-extrabold text-white">Monitor do Sistema</h1>
+            <span id="badge-conexao" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              Conectando...
+            </span>
+            <span id="badge-versao" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              v2026.12.07-1
+            </span>
+          </div>
+          <p id="lbl-ultima-sync" class="text-[11px] text-slate-400">Aguardando primeira leitura...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="lbl-usuario-logado" class="text-xs font-bold text-slate-300 bg-slate-800/80 border border-slate-700 px-2.5 py-1.5 rounded-lg"></span>
+        <button id="btn-refresh" onclick="carregarDadosHoje(true)"
+          class="text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
+          <i id="ico-refresh" class="fa-solid fa-arrows-rotate text-[11px]"></i> Atualizar
+        </button>
+        <a href="index.html" target="_blank" rel="noopener noreferrer"
+          class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Esteira
+        </a>
+        <button onclick="bloquearMonitor()"
+          class="text-xs font-bold bg-rose-950/80 hover:bg-rose-900 text-rose-200 px-3 py-1.5 rounded-lg border border-rose-800/80 flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-lock text-[10px]"></i> Sair
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-6 space-y-5">
+      <!-- KPI STRIP -->
+      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Online Agora</p>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="kpi-online" class="text-2xl font-black text-emerald-400">0</span>
+            <span id="kpi-abas" class="text-xs text-slate-400 font-semibold">0 abas</span>
+          </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Casos Ativos</p>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="kpi-ativos" class="text-2xl font-black text-sky-400">—</span>
+            <span id="kpi-ativos-bruto" class="text-xs text-slate-400 font-semibold"></span>
+          </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Finalizados Hoje</p>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="kpi-finalizados" class="text-2xl font-black text-emerald-300">—</span>
+            <span id="kpi-data-hoje" class="text-xs text-slate-400 font-semibold"></span>
+          </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Versão Antiga</p>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="kpi-antiga" class="text-2xl font-black text-amber-400">0</span>
+            <span class="text-xs text-slate-400 font-semibold">alerta(s)</span>
+          </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 col-span-2 sm:col-span-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Saúde do Banco</p>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="kpi-saude" class="text-2xl font-black text-emerald-400">OK</span>
+            <span id="kpi-saude-sub" class="text-xs text-slate-400 font-semibold">0 alertas</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROW 1: ONLINE AGORA + RADAR DO BANCO -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- ONLINE AGORA -->
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <h2 class="text-sm font-extrabold text-white">Quem está logado agora (Tempo Real)</h2>
+            </div>
+            <span class="text-[11px] text-slate-400">Via Presence • 0 escritas no banco</span>
+          </div>
+          <div class="overflow-x-auto scroll-thin max-h-[340px]">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] sticky top-0">
+                <tr>
+                  <th class="py-2.5 px-4">Operador</th>
+                  <th class="py-2.5 px-3">Versão</th>
+                  <th class="py-2.5 px-3">Tela / Caso Aberto</th>
+                  <th class="py-2.5 px-3 text-center">Abas</th>
+                  <th class="py-2.5 px-4 text-right">Online desde</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-online" class="divide-y divide-slate-800/80">
+                <tr><td colspan="5" class="py-8 text-center text-slate-500">Aguardando presença da equipe...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <!-- DETECTOR VERSAO ANTIGA VIA BANCO -->
+          <div id="box-antiga-banco" class="hidden border-t border-amber-800/60 bg-amber-950/30 px-4 py-3 text-xs">
+            <p class="font-extrabold text-amber-300 mb-1">
+              <i class="fa-solid fa-triangle-exclamation mr-1"></i> Detectados na versão antiga hoje (via gravação no banco sem prefixo SENHA_):
+            </p>
+            <div id="lista-antiga-banco" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- RADAR DE SAÚDE DO BANCO -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-shield-heart text-sky-400"></i> Radar do Banco
+            </h2>
+            <code class="text-[11px] text-slate-400">casos_ativos</code>
+          </div>
+          <div id="box-saude-banco" class="p-4 space-y-2.5 text-xs overflow-y-auto scroll-thin max-h-[380px]">
+            <p class="text-slate-500">Analisando integridade...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROW 2: PRODUTIVIDADE HOJE POR OPERADOR -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-ranking-star text-amber-400"></i> Resumo por Operador (Hoje)
+          </h2>
+          <span class="text-[11px] text-slate-400">Ordenado por finalizações de hoje</span>
+        </div>
+        <div class="overflow-x-auto scroll-thin max-h-[320px]">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] sticky top-0">
+              <tr>
+                <th class="py-2.5 px-4">Operador</th>
+                <th class="py-2.5 px-3 text-center">Status Agora</th>
+                <th class="py-2.5 px-3 text-center">Finalizados Hoje</th>
+                <th class="py-2.5 px-3 text-center">Assumidos na Esteira</th>
+                <th class="py-2.5 px-4 text-right">Última Ação Hoje</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-produtividade" class="divide-y divide-slate-800/80">
+              <tr><td colspan="5" class="py-6 text-center text-slate-500">Carregando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ROW 3: LINHA DO TEMPO AO VIVO (HOJE) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-emerald-400"></i> Linha do Tempo ao Vivo (Hoje)
+            </h2>
+            <span id="badge-total-eventos" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0 eventos</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="filtro-busca" type="text" placeholder="Buscar carteira, senha, paciente, operador..."
+              oninput="renderTimeline()"
+              class="bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-1.5 text-xs text-white outline-none w-60 sm:w-72">
+            <select id="filtro-tipo" onchange="renderTimeline()"
+              class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none">
+              <option value="todos">Todos os eventos</option>
+              <option value="finalizacao">Somente Finalizações</option>
+              <option value="outras">Outras Ações</option>
+            </select>
+            <select id="filtro-operador" onchange="renderTimeline()"
+              class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none max-w-[200px]">
+              <option value="">Todos operadores</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto scroll-thin max-h-[520px]">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] sticky top-0">
+              <tr>
+                <th class="py-2.5 px-4 w-20">Hora</th>
+                <th class="py-2.5 px-3">Operador</th>
+                <th class="py-2.5 px-3">Tipo</th>
+                <th class="py-2.5 px-3">Carteira / Senha</th>
+                <th class="py-2.5 px-3">Beneficiário</th>
+                <th class="py-2.5 px-4">Detalhe / Desfecho</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-timeline" class="divide-y divide-slate-800/80">
+              <tr><td colspan="6" class="py-8 text-center text-slate-500">Carregando eventos de hoje...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================
+    // CONFIGURAÇÃO & CONTROLE DE ACESSO RESTRITO
+    // =========================================================
+    const VERSAO_ATUAL_ESPERADA = '2026.12.07-1';
+    const SENHA_MONITOR = 'admin';
+    const AUTH_SESSION_KEY = 'hapvida_monitor_auth_v1';
+    const OPERADORES_AUTORIZADOS = [
+      'Fernando Henrique Pires Mena',
+      'Vitor Hugo de Almeida'
+    ];
+    const SUPABASE_CONFIG = {
+      url: 'https://fqetzdaansqgbgvavrrg.supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZxZXR6ZGFhbnNxZ2JndmF2cnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4MDM1ODksImV4cCI6MjEwOTM3OTU4OX0.m6Qvh3RNxdpuoUA79FVJaCAHWwnPem3PpBBwAaIpUyI'
+    };
+
+    const LABELS_ABAS = {
+      kanban: 'Kanban',
+      lista: 'Lista',
+      fichas: 'Fichas',
+      finalizados: 'Finalizados',
+      historico: 'Histórico',
+      rubens_consenso: 'Imunobiológico',
+      rubens_onco: 'Oncológicos',
+      rubens_criticos: 'Casos Críticos',
+      rubens_junta: 'Junta Médica'
+    };
+
+    let sb = null;
+    let canais = [];
+    let usuarioLogado = '';
+    let presencaMapa = new Map(); // operador -> { operador, versao, abas, caso, senha, aba, entrouEm, atualizadoEm, desatualizada }
+    let linhasAtivos = [];        // [{ cd_usuario, updated_at, dados }]
+    let linhasCofreHoje = [];     // [{ cd_usuario, updated_at, dados }]
+    let linhasLogsHoje = [];      // [{ cd_usuario, updated_at, itens }]
+    let timerRender = null;
+    let carregando = false;
+
+    function normNome(txt) {
+      return String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function ehAutorizado(nome) {
+      const n = normNome(nome);
+      return OPERADORES_AUTORIZADOS.some(op => normNome(op) === n);
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function hojeBrasiliaISO() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find(p => p.type === 'year')?.value;
+      const m = parts.find(p => p.type === 'month')?.value;
+      const d = parts.find(p => p.type === 'day')?.value;
+      return `${y}-${m}-${d}`;
+    }
+
+    function hojeBrasiliaBR() {
+      const [y, m, d] = hojeBrasiliaISO().split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function inicioHojeUTCISO() {
+      // 00:00:00 no fuso de Brasília (-03:00) convertido para UTC ISO
+      return new Date(hojeBrasiliaISO() + 'T00:00:00-03:00').toISOString();
+    }
+
+    function formatarHoraBR(isoOuMs) {
+      if (!isoOuMs) return '--:--';
+      const d = new Date(isoOuMs);
+      if (isNaN(d.getTime())) return '--:--';
+      return new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit'
+      }).format(d);
+    }
+
+    function dataBrasiliaISO(isoOuMs) {
+      if (!isoOuMs) return '';
+      const d = new Date(isoOuMs);
+      if (isNaN(d.getTime())) return '';
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(d);
+      const y = parts.find(p => p.type === 'year')?.value;
+      const m = parts.find(p => p.type === 'month')?.value;
+      const day = parts.find(p => p.type === 'day')?.value;
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseDataLogBR(textoData) {
+      // Ex.: "07/12/2026 às 09:06"
+      const m = String(textoData || '').match(/(\d{2})\/(\d{2})\/(\d{4})(?:.*?(\d{2}):(\d{2}))?/);
+      if (!m) return null;
+      const isoDate = `${m[3]}-${m[2]}-${m[1]}`;
+      const hh = m[4] || '00';
+      const mm = m[5] || '00';
+      const ts = Date.parse(`${isoDate}T${hh}:${mm}:00-03:00`);
+      return { isoDate, hora: `${hh}:${mm}`, ts: Number.isFinite(ts) ? ts : 0 };
+    }
+
+    function limparAutor(autor) {
+      return String(autor || '').replace(/\s*\([^)]*\)\s*$/g, '').trim() || 'Sistema';
+    }
+
+    // =========================================================
+    // AUTENTICAÇÃO DA TELA
+    // =========================================================
+    function inicializarGate() {
+      const sel = document.getElementById('gate-user');
+      try {
+        const salvoOp = localStorage.getItem('hapvida_operador_ativo') || '';
+        if (ehAutorizado(salvoOp) && sel) {
+          const match = OPERADORES_AUTORIZADOS.find(o => normNome(o) === normNome(salvoOp));
+          if (match) sel.value = match;
+        }
+        const sess = sessionStorage.getItem(AUTH_SESSION_KEY);
+        if (sess && ehAutorizado(sess)) {
+          liberarPainel(sess);
+          return;
+        }
+      } catch (_) {}
+
+      document.getElementById('gate-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const op = (document.getElementById('gate-user').value || '').trim();
+        const pass = (document.getElementById('gate-pass').value || '').trim();
+        const err = document.getElementById('gate-error');
+        if (!ehAutorizado(op) || pass !== SENHA_MONITOR) {
+          err.classList.remove('hidden');
+          document.getElementById('gate-pass').value = '';
+          document.getElementById('gate-pass').focus();
+          return;
+        }
+        err.classList.add('hidden');
+        try { sessionStorage.setItem(AUTH_SESSION_KEY, op); } catch (_) {}
+        liberarPainel(op);
+      });
+    }
+
+    function bloquearMonitor() {
+      try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
+      if (sb && canais.length) {
+        canais.forEach(ch => { try { sb.removeChannel(ch); } catch (_) {} });
+        canais = [];
+      }
+      sb = null;
+      document.getElementById('monitor-app').classList.add('hidden');
+      document.getElementById('gate-screen').classList.remove('hidden');
+      document.getElementById('gate-pass').value = '';
+    }
+
+    function liberarPainel(operador) {
+      usuarioLogado = operador;
+      document.getElementById('gate-screen').classList.add('hidden');
+      document.getElementById('monitor-app').classList.remove('hidden');
+      document.getElementById('lbl-usuario-logado').textContent = operador.split(' ').slice(0, 2).join(' ');
+      document.getElementById('badge-versao').textContent = 'v' + VERSAO_ATUAL_ESPERADA;
+      document.getElementById('kpi-data-hoje').textContent = hojeBrasiliaBR();
+      conectarSupabase();
+    }
+
+    // =========================================================
+    // CONEXÃO SUPABASE (ULTRALEVE: 3 CONSULTAS + REALTIME)
+    // =========================================================
+    function setStatusConexao(estado, texto) {
+      const el = document.getElementById('badge-conexao');
+      if (!el) return;
+      el.textContent = texto;
+      if (estado === 'ok') {
+        el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else if (estado === 'err') {
+        el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      } else {
+        el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      }
+    }
+
+    async function conectarSupabase() {
+      if (!window.supabase) {
+        setStatusConexao('err', 'SDK indisponível');
+        return;
+      }
+      sb = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+      setStatusConexao('wait', 'Carregando hoje...');
+      await carregarDadosHoje(false);
+      iniciarRealtime();
+    }
+
+    async function carregarDadosHoje(mostrarSpin = false) {
+      if (!sb || carregando) return;
+      carregando = true;
+      const ico = document.getElementById('ico-refresh');
+      if (mostrarSpin && ico) ico.classList.add('fa-spin');
+      try {
+        const corteISO = inicioHojeUTCISO();
+        const [resAtv, resCofre, resLogs] = await Promise.all([
+          sb.from('casos_ativos').select('cd_usuario, updated_at, dados').limit(1500),
+          sb.from('cofre_casos').select('cd_usuario, updated_at, dados').gte('updated_at', corteISO).limit(1500),
+          sb.from('cofre_logs').select('cd_usuario, updated_at, itens').gte('updated_at', corteISO).limit(1000)
+        ]);
+        if (resAtv.error) throw resAtv.error;
+        if (resCofre.error) throw resCofre.error;
+        if (resLogs.error) throw resLogs.error;
+
+        linhasAtivos = resAtv.data || [];
+        linhasCofreHoje = resCofre.data || [];
+        linhasLogsHoje = resLogs.data || [];
+
+        setStatusConexao('ok', 'Conectado • Tempo Real');
+        document.getElementById('lbl-ultima-sync').textContent =
+          `Última sincronização: ${hojeBrasiliaBR()} às ${formatarHoraBR(Date.now())}`;
+        renderTudo();
+      } catch (err) {
+        console.error('Erro ao carregar monitor:', err);
+        setStatusConexao('err', 'Erro de conexão');
+        document.getElementById('lbl-ultima-sync').textContent = 'Falha ao consultar Supabase: ' + (err.message || err);
+      } finally {
+        carregando = false;
+        if (ico) ico.classList.remove('fa-spin');
+      }
+    }
+
+    function agendarRender() {
+      if (timerRender) clearTimeout(timerRender);
+      timerRender = setTimeout(() => {
+        timerRender = null;
+        renderTudo();
+      }, 250);
+    }
+
+    function iniciarRealtime() {
+      if (!sb) return;
+      canais.forEach(ch => { try { sb.removeChannel(ch); } catch (_) {} });
+      canais = [];
+
+      // 1. Presence em memória (somente leitura — o monitor NÃO entra como operador da esteira)
+      const chPresenca = sb
+        .channel('canal_presenca_operadores')
+        .on('presence', { event: 'sync' }, () => {
+          processarEstadoPresenca(chPresenca.presenceState());
+          renderOnline();
+          renderProdutividade();
+          atualizarKPIs();
+        })
+        .subscribe();
+
+      // 2. Mudanças em casos_ativos
+      const chAtivos = sb
+        .channel('monitor_casos_ativos')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'casos_ativos' }, (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const pk = String(payload.old?.cd_usuario || '').trim();
+            if (pk) linhasAtivos = linhasAtivos.filter(r => String(r.cd_usuario) !== pk);
+          } else if (payload.new) {
+            const pk = String(payload.new.cd_usuario || '').trim();
+            const idx = linhasAtivos.findIndex(r => String(r.cd_usuario) === pk);
+            const row = { cd_usuario: pk, updated_at: payload.new.updated_at, dados: payload.new.dados };
+            if (idx !== -1) linhasAtivos[idx] = row;
+            else linhasAtivos.push(row);
+          }
+          agendarRender();
+        })
+        .subscribe();
+
+      // 3. Mudanças em cofre_casos
+      const chCofre = sb
+        .channel('monitor_cofre_casos')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'cofre_casos' }, (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const pk = String(payload.old?.cd_usuario || '').trim();
+            if (pk) linhasCofreHoje = linhasCofreHoje.filter(r => String(r.cd_usuario) !== pk);
+          } else if (payload.new) {
+            const pk = String(payload.new.cd_usuario || '').trim();
+            const idx = linhasCofreHoje.findIndex(r => String(r.cd_usuario) === pk);
+            const row = { cd_usuario: pk, updated_at: payload.new.updated_at, dados: payload.new.dados };
+            if (idx !== -1) linhasCofreHoje[idx] = row;
+            else linhasCofreHoje.push(row);
+          }
+          agendarRender();
+        })
+        .subscribe();
+
+      // 4. Mudanças em cofre_logs
+      const chLogs = sb
+        .channel('monitor_cofre_logs')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'cofre_logs' }, (payload) => {
+          if (payload.new) {
+            const pk = String(payload.new.cd_usuario || '').trim();
+            const idx = linhasLogsHoje.findIndex(r => String(r.cd_usuario) === pk);
+            const row = { cd_usuario: pk, updated_at: payload.new.updated_at, itens: payload.new.itens };
+            if (idx !== -1) linhasLogsHoje[idx] = row;
+            else linhasLogsHoje.push(row);
+            agendarRender();
+          }
+        })
+        .subscribe();
+
+      canais.push(chPresenca, chAtivos, chCofre, chLogs);
+    }
+
+    function processarEstadoPresenca(state) {
+      const mapa = new Map();
+      Object.values(state || {}).forEach(sessoes => {
+        (sessoes || []).forEach(s => {
+          if (!s || !s.operador) return;
+          const nome = String(s.operador).trim();
+          const versao = String(s.versao || 'desconhecida').trim();
+          const desatualizada = versao !== VERSAO_ATUAL_ESPERADA;
+          const atual = mapa.get(nome);
+          if (!atual) {
+            mapa.set(nome, {
+              operador: nome,
+              versao,
+              desatualizada,
+              abas: 1,
+              aba: s.aba || 'kanban',
+              caso: s.caso || '',
+              senha: s.senha || '',
+              entrouEm: s.entrouEm || s.atualizadoEm || '',
+              atualizadoEm: s.atualizadoEm || ''
+            });
+          } else {
+            atual.abas++;
+            if (desatualizada) {
+              atual.desatualizada = true;
+              atual.versao = versao;
+            }
+            if ((s.atualizadoEm || '') > (atual.atualizadoEm || '')) {
+              atual.aba = s.aba || atual.aba;
+              atual.caso = s.caso || atual.caso;
+              atual.senha = s.senha || atual.senha;
+              atual.atualizadoEm = s.atualizadoEm || atual.atualizadoEm;
+            }
+            if (s.entrouEm && (!atual.entrouEm || s.entrouEm < atual.entrouEm)) {
+              atual.entrouEm = s.entrouEm;
+            }
+          }
+        });
+      });
+      presencaMapa = mapa;
+    }
+
+    // =========================================================
+    // CONSOLIDAÇÃO DE DADOS & ANÁLISE DE INTEGRIDADE
+    // =========================================================
+    function construirIndiceCasos() {
+      const porSenha = new Map();
+      const porUser = new Map();
+      const registrar = (r) => {
+        const d = r?.dados;
+        if (!d) return;
+        const s = String(d.CD_AUTORIZACAO_SENHA || '').trim();
+        const u = String(d.CD_USUARIO || '').trim();
+        if (s && !porSenha.has(s)) porSenha.set(s, d);
+        if (u && !porUser.has(u)) porUser.set(u, d);
+      };
+      linhasAtivos.forEach(registrar);
+      linhasCofreHoje.forEach(registrar);
+      return { porSenha, porUser };
+    }
+
+    function extrairEventosHoje() {
+      const hojeISO = hojeBrasiliaISO();
+      const { porSenha, porUser } = construirIndiceCasos();
+      const eventos = [];
+
+      linhasLogsHoje.forEach(row => {
+        const pk = String(row.cd_usuario || '').trim();
+        const ehChaveNova = pk.startsWith('SENHA_');
+        const senhaPk = ehChaveNova ? pk.slice(6) : '';
+        const dadosRef = (senhaPk && porSenha.get(senhaPk)) || porUser.get(pk) || null;
+        const itens = Array.isArray(row.itens) ? row.itens : [];
+
+        itens.forEach(item => {
+          if (!item) return;
+          const dt = parseDataLogBR(item.date);
+          if (!dt || dt.isoDate !== hojeISO) return;
+          const autorBruto = String(item.author || '');
+          const operador = limparAutor(autorBruto);
+          const ehFin = Boolean(item.desfecho || /finaliza/i.test(autorBruto) || String(item.text || '').includes('[DESFECHO:'));
+          const ehBaixaAuto = /baixa autom/i.test(String(item.text || '')) || /concilia/i.test(autorBruto);
+          const ehNomeAntigo = /ranchandani/i.test(autorBruto);
+          const ehVersaoAntiga = (!ehChaveNova && !ehBaixaAuto && !/sistema/i.test(autorBruto)) || ehNomeAntigo;
+
+          eventos.push({
+            ts: dt.ts,
+            hora: dt.hora,
+            operador,
+            autorBruto,
+            tipo: ehBaixaAuto ? 'baixa' : (ehFin ? 'finalizacao' : 'acao'),
+            cdUsuario: dadosRef?.CD_USUARIO || (ehChaveNova ? '-' : pk),
+            senha: dadosRef?.CD_AUTORIZACAO_SENHA || senhaPk || '-',
+            beneficiario: dadosRef?.NM_USUARIO || '-',
+            desfecho: item.desfecho || '',
+            texto: String(item.text || '').trim(),
+            versaoAntiga: ehVersaoAntiga,
+            pkLog: pk
+          });
+        });
+      });
+
+      eventos.sort((a, b) => b.ts - a.ts);
+      return eventos;
+    }
+
+    function analisarSaudeBanco() {
+      const hojeISO = hojeBrasiliaISO();
+      const chavesAntigas = [];
+      const porSenhaAtv = new Map();
+      const porUserAtv = new Map();
+      const concluidosHojeSenhas = new Map();
+
+      linhasCofreHoje.forEach(r => {
+        const pk = String(r.cd_usuario || '').trim();
+        if (pk.startsWith('SENHA_')) return;
+        const d = r.dados;
+        if (!d) return;
+        const st = String(d.STATUS_COFRE || '').toUpperCase();
+        if (!st.includes('CONCLU') || d.BAIXA_AUTOMATICA === true) return;
+        const dtIso = dataBrasiliaISO(d.DATA_FINALIZACAO || d.FINALIZADO_EM_TS || r.updated_at);
+        if (dtIso === hojeISO) {
+          const s = String(d.CD_AUTORIZACAO_SENHA || pk).trim();
+          if (s) concluidosHojeSenhas.set(s, d);
+        }
+      });
+
+      const fantasmas = [];
+      linhasAtivos.forEach(r => {
+        const pk = String(r.cd_usuario || '').trim();
+        const d = r.dados || {};
+        const s = String(d.CD_AUTORIZACAO_SENHA || '').trim();
+        const u = String(d.CD_USUARIO || '').trim();
+        if (!/^\d+$/.test(pk)) {
+          chavesAntigas.push({ pk, user: u, senha: s, assumiu: d.ASSUMIU_POR || '' });
+        }
+        if (s) {
+          if (!porSenhaAtv.has(s)) porSenhaAtv.set(s, []);
+          porSenhaAtv.get(s).push(pk);
+          if (concluidosHojeSenhas.has(s)) {
+            fantasmas.push({ pk, user: u, senha: s, nome: d.NM_USUARIO || '' });
+          }
+        }
+        if (u) {
+          if (!porUserAtv.has(u)) porUserAtv.set(u, []);
+          porUserAtv.get(u).push({ pk, senha: s });
+        }
+      });
+
+      const dupSenhas = [...porSenhaAtv.entries()].filter(([, pks]) => pks.length > 1);
+      const unicosAtivos = new Set(linhasAtivos.map(r => String(r.dados?.CD_AUTORIZACAO_SENHA || r.cd_usuario || '').trim()).filter(Boolean)).size;
+
+      return {
+        chavesAntigas,
+        dupSenhas,
+        fantasmas,
+        unicosAtivos,
+        totalBruto: linhasAtivos.length,
+        concluidosHojeCount: concluidosHojeSenhas.size,
+        totalAlertas: chavesAntigas.length + dupSenhas.length + fantasmas.length
+      };
+    }
+
+    function detectarOperadoresAntigaBanco(eventosHoje) {
+      const mapa = new Map();
+      eventosHoje.forEach(ev => {
+        if (!ev.versaoAntiga) return;
+        const cur = mapa.get(ev.operador);
+        if (!cur || ev.ts > cur.ts) {
+          mapa.set(ev.operador, { operador: ev.operador, hora: ev.hora, ts: ev.ts, pkLog: ev.pkLog });
+        }
+      });
+      return [...mapa.values()].sort((a, b) => b.ts - a.ts);
+    }
+
+    // =========================================================
+    // RENDERIZAÇÃO
+    // =========================================================
+    let eventosCache = [];
+    let saudeCache = null;
+    let antigaBancoCache = [];
+
+    function renderTudo() {
+      eventosCache = extrairEventosHoje();
+      saudeCache = analisarSaudeBanco();
+      antigaBancoCache = detectarOperadoresAntigaBanco(eventosCache);
+
+      atualizarKPIs();
+      renderOnline();
+      renderSaudeBanco();
+      renderProdutividade();
+      atualizarSelectOperadores();
+      renderTimeline();
+    }
+
+    function atualizarKPIs() {
+      const totalOps = presencaMapa.size;
+      const totalAbas = [...presencaMapa.values()].reduce((acc, o) => acc + o.abas, 0);
+      document.getElementById('kpi-online').textContent = totalOps;
+      document.getElementById('kpi-abas').textContent = `${totalAbas} ${totalAbas === 1 ? 'aba' : 'abas'}`;
+
+      if (saudeCache) {
+        document.getElementById('kpi-ativos').textContent = saudeCache.unicosAtivos;
+        document.getElementById('kpi-ativos-bruto').textContent =
+          saudeCache.totalBruto !== saudeCache.unicosAtivos ? `(${saudeCache.totalBruto} linhas)` : 'únicos';
+        document.getElementById('kpi-finalizados').textContent = saudeCache.concluidosHojeCount;
+
+        const elSaude = document.getElementById('kpi-saude');
+        const elSub = document.getElementById('kpi-saude-sub');
+        if (saudeCache.totalAlertas === 0) {
+          elSaude.textContent = 'OK';
+          elSaude.className = 'text-2xl font-black text-emerald-400';
+          elSub.textContent = '0 alertas';
+        } else {
+          elSaude.textContent = saudeCache.totalAlertas;
+          elSaude.className = 'text-2xl font-black text-rose-400';
+          elSub.textContent = saudeCache.totalAlertas === 1 ? 'inconsistência' : 'inconsistências';
+        }
+      }
+
+      const totalAntiga = new Set([
+        ...[...presencaMapa.values()].filter(o => o.desatualizada).map(o => o.operador),
+        ...antigaBancoCache.map(o => o.operador)
+      ]).size;
+      const elAnt = document.getElementById('kpi-antiga');
+      elAnt.textContent = totalAntiga;
+      elAnt.className = totalAntiga > 0 ? 'text-2xl font-black text-amber-400' : 'text-2xl font-black text-emerald-400';
+    }
+
+    function renderOnline() {
+      const tbody = document.getElementById('tbody-online');
+      const lista = [...presencaMapa.values()].sort((a, b) => {
+        if (a.desatualizada !== b.desatualizada) return a.desatualizada ? -1 : 1;
+        return a.operador.localeCompare(b.operador, 'pt-BR');
+      });
+
+      if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">Nenhuma aba da versão atual conectada no momento (ou aguardando a equipe clicar em Atualizar).</td></tr>`;
+      } else {
+        tbody.innerHTML = lista.map(o => {
+          const badgeVer = o.desatualizada
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40"><i class="fa-solid fa-triangle-exclamation text-[9px]"></i> ${esc(o.versao)}</span>`
+            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35"><i class="fa-solid fa-check text-[9px]"></i> ${esc(o.versao)}</span>`;
+          const abaLabel = LABELS_ABAS[o.aba] || o.aba || 'Kanban';
+          const casoTxt = o.caso
+            ? `<span class="ml-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Ficha ${esc(o.caso)}</span>`
+            : '';
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-2.5 px-4 font-bold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${o.desatualizada ? 'bg-amber-400' : 'bg-emerald-400'}"></span>
+                ${esc(o.operador)}
+              </td>
+              <td class="py-2.5 px-3">${badgeVer}</td>
+              <td class="py-2.5 px-3 text-slate-300">${esc(abaLabel)}${casoTxt}</td>
+              <td class="py-2.5 px-3 text-center font-mono text-slate-300">${o.abas}</td>
+              <td class="py-2.5 px-4 text-right font-mono text-slate-400">${formatarHoraBR(o.entrouEm)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const boxAnt = document.getElementById('box-antiga-banco');
+      const lstAnt = document.getElementById('lista-antiga-banco');
+      if (antigaBancoCache.length > 0) {
+        boxAnt.classList.remove('hidden');
+        lstAnt.innerHTML = antigaBancoCache.map(a =>
+          `<span class="px-2 py-0.5 rounded-md bg-amber-900/50 border border-amber-700/70 text-amber-200 font-semibold">${esc(a.operador)} (${esc(a.hora)})</span>`
+        ).join('');
+      } else {
+        boxAnt.classList.add('hidden');
+      }
+    }
+
+    function renderSaudeBanco() {
+      const box = document.getElementById('box-saude-banco');
+      if (!saudeCache) return;
+      const itens = [];
+
+      if (saudeCache.fantasmas.length > 0) {
+        itens.push(`
+          <div class="p-3 rounded-xl bg-rose-950/50 border border-rose-800/70">
+            <p class="font-extrabold text-rose-300 mb-1"><i class="fa-solid fa-ghost mr-1"></i> ${saudeCache.fantasmas.length} caso(s) concluído(s) hoje ainda em casos_ativos</p>
+            <div class="space-y-1 text-[11px] text-rose-200/90 font-mono">
+              ${saudeCache.fantasmas.slice(0, 8).map(f => `<div>PK ${esc(f.pk)} • ${esc(f.user)}</div>`).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      if (saudeCache.dupSenhas.length > 0) {
+        itens.push(`
+          <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-800/70">
+            <p class="font-extrabold text-amber-300 mb-1"><i class="fa-solid fa-clone mr-1"></i> ${saudeCache.dupSenhas.length} senha(s) duplicada(s) em casos_ativos</p>
+            <div class="space-y-1 text-[11px] text-amber-200/90 font-mono">
+              ${saudeCache.dupSenhas.slice(0, 8).map(([s, pks]) => `<div>Senha ${esc(s)} ➔ ${esc(pks.join(' + '))}</div>`).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      if (saudeCache.chavesAntigas.length > 0) {
+        itens.push(`
+          <div class="p-3 rounded-xl bg-amber-950/30 border border-amber-800/50">
+            <p class="font-extrabold text-amber-300 mb-1"><i class="fa-solid fa-key mr-1"></i> ${saudeCache.chavesAntigas.length} linha(s) com chave antiga (não numérica)</p>
+            <div class="space-y-1 text-[11px] text-amber-200/80 font-mono">
+              ${saudeCache.chavesAntigas.slice(0, 8).map(c => `<div>${esc(c.pk)} ${c.assumiu ? '• ' + esc(c.assumiu.split(' ')[0]) : ''}</div>`).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      if (!itens.length) {
+        box.innerHTML = `
+          <div class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-800/60 text-center">
+            <i class="fa-solid fa-circle-check text-emerald-400 text-2xl mb-2"></i>
+            <p class="font-extrabold text-emerald-300">Banco 100% saudável</p>
+            <p class="text-[11px] text-slate-400 mt-1">Nenhuma chave antiga, duplicata ou caso fantasma encontrado em <code class="text-slate-300">casos_ativos</code>.</p>
+          </div>
+        `;
+      } else {
+        box.innerHTML = itens.join('');
+      }
+    }
+
+    function renderProdutividade() {
+      const tbody = document.getElementById('tbody-produtividade');
+      const mapa = new Map();
+      const getOp = (nome) => {
+        const limpo = String(nome || '').trim();
+        if (!limpo || limpo === 'Sistema') return null;
+        if (!mapa.has(limpo)) {
+          mapa.set(limpo, { operador: limpo, finalizados: 0, assumidos: 0, ultimaHora: '', ultimoTs: 0, antigaBanco: false });
+        }
+        return mapa.get(limpo);
+      };
+
+      eventosCache.forEach(ev => {
+        const reg = getOp(ev.operador);
+        if (!reg) return;
+        if (ev.tipo === 'finalizacao') reg.finalizados++;
+        if (ev.versaoAntiga) reg.antigaBanco = true;
+        if (ev.ts > reg.ultimoTs) {
+          reg.ultimoTs = ev.ts;
+          reg.ultimaHora = ev.hora;
+        }
+      });
+
+      linhasAtivos.forEach(r => {
+        const assumiu = r.dados?.ASSUMIU_POR;
+        const reg = getOp(assumiu);
+        if (reg) reg.assumidos++;
+      });
+
+      presencaMapa.forEach((p, nome) => { getOp(nome); });
+
+      const lista = [...mapa.values()].sort((a, b) =>
+        (b.finalizados - a.finalizados) || (b.assumidos - a.assumidos) || a.operador.localeCompare(b.operador, 'pt-BR')
+      );
+
+      if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">Sem movimentações registradas hoje.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = lista.map(r => {
+        const pres = presencaMapa.get(r.operador);
+        let statusHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Offline</span>`;
+        if (pres && !pres.desatualizada) {
+          statusHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">🟢 Online</span>`;
+        } else if (pres && pres.desatualizada) {
+          statusHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">🟡 Online (Antiga)</span>`;
+        } else if (r.antigaBanco) {
+          statusHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">⚠️ Versão Antiga</span>`;
+        }
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2.5 px-4 font-bold text-slate-100">${esc(r.operador)}</td>
+            <td class="py-2.5 px-3 text-center">${statusHtml}</td>
+            <td class="py-2.5 px-3 text-center font-black ${r.finalizados > 0 ? 'text-emerald-400' : 'text-slate-500'}">${r.finalizados}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-sky-300">${r.assumidos}</td>
+            <td class="py-2.5 px-4 text-right font-mono text-slate-400">${r.ultimaHora || '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function atualizarSelectOperadores() {
+      const sel = document.getElementById('filtro-operador');
+      const atual = sel.value;
+      const ops = [...new Set(eventosCache.map(e => e.operador).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      sel.innerHTML = `<option value="">Todos operadores (${ops.length})</option>` +
+        ops.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+      if (ops.includes(atual)) sel.value = atual;
+    }
+
+    function renderTimeline() {
+      const q = normNome(document.getElementById('filtro-busca').value || '');
+      const tipo = document.getElementById('filtro-tipo').value;
+      const opFiltro = document.getElementById('filtro-operador').value;
+
+      const filtrados = eventosCache.filter(ev => {
+        if (tipo === 'finalizacao' && ev.tipo !== 'finalizacao') return false;
+        if (tipo === 'outras' && ev.tipo === 'finalizacao') return false;
+        if (opFiltro && ev.operador !== opFiltro) return false;
+        if (q) {
+          const alvo = normNome(`${ev.operador} ${ev.cdUsuario} ${ev.senha} ${ev.beneficiario} ${ev.desfecho} ${ev.texto}`);
+          if (!alvo.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('badge-total-eventos').textContent = `${filtrados.length} ${filtrados.length === 1 ? 'evento' : 'eventos'}`;
+      const tbody = document.getElementById('tbody-timeline');
+      if (!filtrados.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500">Nenhum evento encontrado hoje com os filtros atuais.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtrados.slice(0, 250).map(ev => {
+        let badgeTipo = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">Ação</span>`;
+        if (ev.tipo === 'finalizacao') {
+          badgeTipo = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">Finalização</span>`;
+        } else if (ev.tipo === 'baixa') {
+          badgeTipo = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/35">Baixa Auto</span>`;
+        }
+        const tagAntiga = ev.versaoAntiga
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40" title="Gravado sem prefixo SENHA_ (aba antiga)">ANTIGA</span>`
+          : '';
+        const detalhe = ev.desfecho ? `${ev.desfecho}` : ev.texto;
+        return `
+          <tr class="hover:bg-slate-800/40 align-top">
+            <td class="py-2.5 px-4 font-mono font-bold text-slate-300">${esc(ev.hora)}</td>
+            <td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">${esc(ev.operador)}${tagAntiga}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${badgeTipo}</td>
+            <td class="py-2.5 px-3 font-mono whitespace-nowrap">
+              <div class="text-slate-100 font-bold">${esc(ev.cdUsuario)}</div>
+              <div class="text-[10px] text-slate-400">Senha: ${esc(ev.senha)}</div>
+            </td>
+            <td class="py-2.5 px-3 text-slate-300 max-w-[200px] truncate" title="${esc(ev.beneficiario)}">${esc(ev.beneficiario)}</td>
+            <td class="py-2.5 px-4 text-slate-300 max-w-[380px] truncate" title="${esc(ev.texto)}">${esc(detalhe)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', inicializarGate);
+  </script>
+</body>
+</html>
