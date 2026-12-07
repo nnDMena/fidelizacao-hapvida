@@ -4873,17 +4873,16 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             return;
           }
 
-          // Helper: identifica guias já concluídas definitivamente no cofre (não inclui baixa automática)
-          // para respeitar a trava do Supabase (P0001) sem derrubar lotes inteiros na importação.
-          function isCasoJaConcluidoNoCofre(c) {
+          // Helper: identifica guias concluídas definitivamente no cofre (não inclui baixa automática)
+          // usando exclusivamente a mesma CD_AUTORIZACAO_SENHA quando presente.
+          // Se somenteHoje = true, retorna true apenas quando finalizada na data vigente (hoje, Brasília).
+          function isCasoJaConcluidoNoCofre(c, somenteHoje = false) {
             if (!c) return false;
             const sCaso = obterSenhaAutorizacao(c);
             const idUnico = obterIdUnicoCaso(c);
             const codNorm = normalizarChaveBusca(c.CD_USUARIO);
             const candidatos = [];
             if (sCaso) {
-              // Quando a guia possui CD_AUTORIZACAO_SENHA, verifica EXCLUSIVAMENTE pela mesma senha
-              // (nunca bloqueia guia nova por causa de histórico antigo sem senha na carteirinha)
               if (vaultCases[sCaso]) candidatos.push(vaultCases[sCaso]);
               if (codNorm && vaultCases[codNorm] && !candidatos.includes(vaultCases[codNorm])) {
                 const regCod = vaultCases[codNorm];
@@ -4897,7 +4896,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             return candidatos.some(reg => {
               if (!reg || isBaixaAutomatica(reg)) return false;
               const st = String(reg.STATUS_COFRE || '').toUpperCase();
-              return st.includes('CONCLU');
+              if (!st.includes('CONCLU')) return false;
+              return somenteHoje ? casoFinalizadoNaDataVigente(reg) : true;
             });
           }
 
@@ -4960,13 +4960,18 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           });
           const todosPlanilha = Array.from(mapaUnicos.values());
 
-          // Separa previamente guias já concluídas no cofre para não disparar P0001 nem poluir o cofre local
+          // Regra: só impede de subir se a mesma senha já foi finalizada na data de HOJE (Brasília).
+          // Guias finalizadas em dias anteriores podem retornar normalmente para a esteira.
           const listaPlanilha = [];
+          const mapaIgnoradosHoje = new Map();
           const mapaIgnoradosConcluidos = new Map();
           todosPlanilha.forEach(c => {
             const idUnico = obterIdUnicoCaso(c);
-            if (isCasoJaConcluidoNoCofre(c)) {
-              if (idUnico) mapaIgnoradosConcluidos.set(idUnico, c);
+            if (isCasoJaConcluidoNoCofre(c, true)) {
+              if (idUnico) {
+                mapaIgnoradosHoje.set(idUnico, c);
+                mapaIgnoradosConcluidos.set(idUnico, c);
+              }
             } else {
               listaPlanilha.push(c);
             }
@@ -5091,15 +5096,21 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           }
 
           const ignoradosConcluidos = Array.from(mapaIgnoradosConcluidos.values());
+          const qtdFinalizadosHoje = mapaIgnoradosHoje.size;
+          const qtdBloqueadosBanco = Math.max(0, ignoradosConcluidos.length - qtdFinalizadosHoje);
           if (ignoradosConcluidos.length > 0) {
             console.info(
-              `Importação: ${ignoradosConcluidos.length} guia(s) já concluída(s) no cofre foram mantidas fora da esteira:`,
+              `Importação: ${qtdFinalizadosHoje} finalizado(s) hoje + ${qtdBloqueadosBanco} bloqueado(s) pela trigger P0001 do Supabase mantidos fora da esteira:`,
               ignoradosConcluidos.map(c => `${c.CD_USUARIO || ''} (Senha ${obterSenhaAutorizacao(c) || '-'}) - ${c.NM_USUARIO || ''}`)
             );
           }
-          const resumoIgnorados = ignoradosConcluidos.length > 0
-            ? `\n• ⏭️ Já finalizados (mantidos no histórico): ${ignoradosConcluidos.length} caso(s)`
-            : '';
+          let resumoIgnorados = '';
+          if (qtdFinalizadosHoje > 0) {
+            resumoIgnorados += `\n• ⏭️ Finalizados hoje (não reabertos): ${qtdFinalizadosHoje} caso(s)`;
+          }
+          if (qtdBloqueadosBanco > 0) {
+            resumoIgnorados += `\n• 🔒 Bloqueados pela trava P0001 do Supabase (dias anteriores): ${qtdBloqueadosBanco} caso(s)`;
+          }
 
           if (isModoIncremental) {
             // Modo Incremental (Casos Avulsos): MANTÉM todos os casos da esteira ativa e adiciona/atualiza os novos por senha
