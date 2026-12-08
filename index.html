@@ -2933,6 +2933,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         ANALISADO_ONCO: Boolean(c.ANALISADO_ONCO),
         ANALISADO_ONCO_POR: String(c.ANALISADO_ONCO_POR || '').trim(),
         ANALISADO_ONCO_EM: String(c.ANALISADO_ONCO_EM || '').trim(),
+        ANALISADO_JUNTA: Boolean(c.ANALISADO_JUNTA),
+        ANALISADO_JUNTA_POR: String(c.ANALISADO_JUNTA_POR || '').trim(),
+        ANALISADO_JUNTA_EM: String(c.ANALISADO_JUNTA_EM || '').trim(),
         AJUSTE_AUTON_DIAS: obterAjusteAutonDias(c),
         TS_ATUALIZACAO: Date.now()
       };
@@ -3016,7 +3019,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (valorTextoOperadorPreenchido(c.ASSUMIU_POR) || valorTextoOperadorPreenchido(c.ADMINISTRATIVO) || valorTextoOperadorPreenchido(c.GERENTE_MEDICO)) return true;
       if (valorTelefoneValido(c.TEL_PESSOAL || c.CELULAR) || valorTelefoneValido(c.TEL_CLINICA || c.TELEFONE || c.TEL_SECRETARIA)) return true;
       if (obterAjusteAutonDias(c) > 0) return true;
-      if (c.ANALISADO_IMUNO === true || c.ANALISADO_ONCO === true) return true;
+      if (c.ANALISADO_IMUNO === true || c.ANALISADO_ONCO === true || c.ANALISADO_JUNTA === true) return true;
       return false;
     }
 
@@ -3178,6 +3181,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         destino.ANALISADO_ONCO = true;
         if (origem.ANALISADO_ONCO_POR) destino.ANALISADO_ONCO_POR = String(origem.ANALISADO_ONCO_POR).trim();
         if (origem.ANALISADO_ONCO_EM) destino.ANALISADO_ONCO_EM = String(origem.ANALISADO_ONCO_EM).trim();
+        alterou = true;
+      }
+      if (destino.ANALISADO_JUNTA === undefined && origem.ANALISADO_JUNTA === true) {
+        destino.ANALISADO_JUNTA = true;
+        if (origem.ANALISADO_JUNTA_POR) destino.ANALISADO_JUNTA_POR = String(origem.ANALISADO_JUNTA_POR).trim();
+        if (origem.ANALISADO_JUNTA_EM) destino.ANALISADO_JUNTA_EM = String(origem.ANALISADO_JUNTA_EM).trim();
         alterou = true;
       }
 
@@ -5809,13 +5818,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (event) event.stopPropagation();
       if (!codUsuario) return;
       const id = String(codUsuario).trim();
-      const c = encontrarCasoPorId(id, false);
+      const incluirCofre = tipoEsteira === 'junta';
+      const c = encontrarCasoPorId(id, incluirCofre);
       if (!c) return;
 
-      const ehImuno = tipoEsteira === 'imuno';
-      const campoFlag = ehImuno ? 'ANALISADO_IMUNO' : 'ANALISADO_ONCO';
-      const campoPor = ehImuno ? 'ANALISADO_IMUNO_POR' : 'ANALISADO_ONCO_POR';
-      const campoEm = ehImuno ? 'ANALISADO_IMUNO_EM' : 'ANALISADO_ONCO_EM';
+      const sufixo = tipoEsteira === 'imuno' ? 'IMUNO' : (tipoEsteira === 'junta' ? 'JUNTA' : 'ONCO');
+      const campoFlag = 'ANALISADO_' + sufixo;
+      const campoPor = 'ANALISADO_' + sufixo + '_POR';
+      const campoEm = 'ANALISADO_' + sufixo + '_EM';
 
       const novoEstado = !Boolean(c[campoFlag]);
       c[campoFlag] = novoEstado;
@@ -8816,6 +8826,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           const desfechoExibido = c.ULTIMO_DESFECHO || (c.MACRO_DESFECHO ? `${c.MACRO_DESFECHO} ➔ ${c.MICRO_DESFECHO || ''}` : ultimoLog);
           const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
           const idAttr = obterIdAttrCaso(c);
+          const isAnalisadoJunta = Boolean(c.ANALISADO_JUNTA);
+          const titleAnalisadoJunta = isAnalisadoJunta
+            ? `Analisado${c.ANALISADO_JUNTA_POR ? ' por ' + c.ANALISADO_JUNTA_POR : ''}${c.ANALISADO_JUNTA_EM ? ' em ' + c.ANALISADO_JUNTA_EM : ''} — clique para desmarcar`
+            : 'Clique para marcar como analisado';
 
           let badgeStatusPrazo = '';
           if (isConcluido) {
@@ -8829,7 +8843,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           }
 
           return `
-            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-purple-50/60 cursor-pointer transition">
+            <tr onclick="openCaseDetail('${idAttr}')" class="${isAnalisadoJunta ? 'bg-emerald-50/40 hover:bg-emerald-50/70' : 'hover:bg-purple-50/60'} cursor-pointer transition">
               <td class="py-3 px-4 text-center whitespace-nowrap">
                 ${badgeStatusPrazo}
               </td>
@@ -8869,11 +8883,11 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                   ${!c.ASSUMIU_POR && !c.ADMINISTRATIVO ? `<span class="text-slate-400 font-medium">${resolverNomeGerente(c.GERENTE_MEDICO) || '-'}</span>` : ''}
                 </div>
               </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
+              <td class="py-3 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
                 <div class="inline-flex items-center gap-1.5 justify-end">
-                  <button onclick="event.stopPropagation(); openCaseDetail('${idAttr}')" 
-                    class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[10.5px] border border-indigo-200 transition shadow-2xs flex items-center gap-1 cursor-pointer" title="Verificar caso">
-                    <i class="fa-solid fa-eye text-indigo-600 text-[9px]"></i> Verificar
+                  <button type="button" onclick="alternarAnalisadoEsteira('${idAttr}', 'junta', event)"
+                    class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition inline-flex items-center gap-1 cursor-pointer active:scale-95 border ${isAnalisadoJunta ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-300 hover:border-emerald-400 shadow-2xs'}" title="${titleAnalisadoJunta}">
+                    <i class="${isAnalisadoJunta ? 'fa-solid' : 'fa-regular'} fa-circle-check text-[10px]"></i> Analisado
                   </button>
                   ${isConcluido ? `
                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-[10.5px] border border-emerald-300" title="Deliberação de Junta Concluída">
