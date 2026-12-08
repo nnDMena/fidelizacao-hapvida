@@ -197,6 +197,58 @@
         </div>
       </section>
 
+      <!-- ROW 1.2: AUDITORIA COMPLETA DO DIA (RESTRITA A FERNANDO E VITOR • 0 QUERIES EXTRAS) -->
+      <section id="sec-auditoria-completa" class="hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-stethoscope text-emerald-400"></i> Auditoria Completa do Dia
+            </h2>
+            <span id="badge-auditoria-status" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              Analisando...
+            </span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800/80 text-slate-400 border border-slate-700/80">
+              Somente leitura • 0 queries extras
+            </span>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-copiar-auditoria" onclick="copiarAuditoriaTexto()"
+              class="text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+              title="Copiar diagnóstico completo do dia em texto">
+              <i class="fa-regular fa-copy text-[11px]"></i> Copiar Auditoria
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 space-y-4">
+          <!-- Prova Real / Balanço do Dia -->
+          <div id="box-auditoria-balanco" class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs"></div>
+
+          <!-- 2 Colunas: Integridade Crítica x Monitoramento Operacional -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <i class="fa-solid fa-shield-halved text-rose-400"></i> Integridade da Esteira &amp; Banco
+                </p>
+                <span id="badge-auditoria-criticos" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+              </div>
+              <div id="box-auditoria-integridade" class="space-y-1.5"></div>
+            </div>
+
+            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <i class="fa-solid fa-magnifying-glass-chart text-amber-400"></i> Monitoramento Operacional de Hoje
+                </p>
+                <span id="badge-auditoria-avisos" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+              </div>
+              <div id="box-auditoria-operacional" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ROW 1.5: RETRATO DAS FILAS + REPORT DE 1 EM 1 HORA (100% LOCAL, 0 KB NO SUPABASE) -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
@@ -354,6 +406,10 @@
       'Rubens Augusto Zapponi Nathan',
       'Vitor Hugo de Almeida'
     ];
+    const OPERADORES_AUDITORIA_COMPLETA = [
+      'Fernando Henrique Pires Mena',
+      'Vitor Hugo de Almeida'
+    ];
     const SUPABASE_CONFIG = {
       url: 'https://fqetzdaansqgbgvavrrg.supabase.co',
       anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZxZXR6ZGFhbnNxZ2JndmF2cnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4MDM1ODksImV4cCI6MjEwOTM3OTU4OX0.m6Qvh3RNxdpuoUA79FVJaCAHWwnPem3PpBBwAaIpUyI'
@@ -404,6 +460,23 @@
     function ehAutorizado(nome) {
       const n = normNome(nome);
       return OPERADORES_AUTORIZADOS.some(op => normNome(op) === n);
+    }
+
+    function podeVerAuditoriaCompleta(nome) {
+      const n = normNome(nome || usuarioLogado);
+      return OPERADORES_AUDITORIA_COMPLETA.some(op => normNome(op) === n);
+    }
+
+    function aplicarVisibilidadePerfilMonitor() {
+      const secAud = document.getElementById('sec-auditoria-completa');
+      if (!secAud) return;
+      if (podeVerAuditoriaCompleta()) {
+        secAud.classList.remove('hidden');
+        secAud.style.display = '';
+      } else {
+        secAud.classList.add('hidden');
+        secAud.style.display = 'none';
+      }
     }
 
     function esc(str) {
@@ -517,6 +590,8 @@
         timerRelogioReport = null;
       }
       sb = null;
+      usuarioLogado = '';
+      aplicarVisibilidadePerfilMonitor();
       document.getElementById('monitor-app').classList.add('hidden');
       document.getElementById('gate-screen').classList.remove('hidden');
       document.getElementById('gate-pass').value = '';
@@ -529,6 +604,7 @@
       document.getElementById('lbl-usuario-logado').textContent = operador.split(' ').slice(0, 2).join(' ');
       document.getElementById('badge-versao').textContent = 'v' + VERSAO_ATUAL_ESPERADA;
       document.getElementById('kpi-data-hoje').textContent = hojeBrasiliaBR();
+      aplicarVisibilidadePerfilMonitor();
       conectarSupabase();
     }
 
@@ -560,6 +636,23 @@
       iniciarRelogioReport1h();
     }
 
+    async function buscarTabelaPaginada(tabela, colunas, filtroGteUpdatedAt = '') {
+      const pageSize = 1000;
+      const acumulado = [];
+      let offset = 0;
+      while (offset < 5000) {
+        let q = sb.from(tabela).select(colunas).range(offset, offset + pageSize - 1);
+        if (filtroGteUpdatedAt) q = q.gte('updated_at', filtroGteUpdatedAt);
+        const { data, error } = await q;
+        if (error) throw error;
+        const lote = data || [];
+        acumulado.push(...lote);
+        if (lote.length < pageSize) break;
+        offset += pageSize;
+      }
+      return acumulado;
+    }
+
     async function carregarDadosHoje(mostrarSpin = false) {
       if (!sb || carregando) return;
       carregando = true;
@@ -567,18 +660,15 @@
       if (mostrarSpin && ico) ico.classList.add('fa-spin');
       try {
         const corteISO = inicioHojeUTCISO();
-        const [resAtv, resCofre, resLogs] = await Promise.all([
-          sb.from('casos_ativos').select('cd_usuario, updated_at, dados').limit(1500),
-          sb.from('cofre_casos').select('cd_usuario, updated_at, dados').gte('updated_at', corteISO).limit(1500),
-          sb.from('cofre_logs').select('cd_usuario, updated_at, itens').gte('updated_at', corteISO).limit(1000)
+        const [atvData, cofreData, logsData] = await Promise.all([
+          buscarTabelaPaginada('casos_ativos', 'cd_usuario, updated_at, dados'),
+          buscarTabelaPaginada('cofre_casos', 'cd_usuario, updated_at, dados', corteISO),
+          buscarTabelaPaginada('cofre_logs', 'cd_usuario, updated_at, itens', corteISO)
         ]);
-        if (resAtv.error) throw resAtv.error;
-        if (resCofre.error) throw resCofre.error;
-        if (resLogs.error) throw resLogs.error;
 
-        linhasAtivos = resAtv.data || [];
-        linhasCofreHoje = resCofre.data || [];
-        linhasLogsHoje = resLogs.data || [];
+        linhasAtivos = atvData;
+        linhasCofreHoje = cofreData;
+        linhasLogsHoje = logsData;
 
         setStatusConexao('ok', 'Conectado • Tempo Real');
         document.getElementById('lbl-ultima-sync').textContent =
@@ -780,60 +870,240 @@
       return eventos;
     }
 
+    function extrairDiaBRCaso(d, updatedAt) {
+      if (d && d.FINALIZADO_EM_TS) {
+        const iso = dataBrasiliaISO(Number(d.FINALIZADO_EM_TS) || d.FINALIZADO_EM_TS);
+        if (iso) return iso;
+      }
+      if (d && d.DATA_FINALIZACAO) {
+        const p = parseDataLogBR(d.DATA_FINALIZACAO);
+        if (p && p.isoDate) return p.isoDate;
+        const iso = dataBrasiliaISO(d.DATA_FINALIZACAO);
+        if (iso) return iso;
+      }
+      return dataBrasiliaISO(updatedAt);
+    }
+
     function analisarSaudeBanco() {
       const hojeISO = hojeBrasiliaISO();
       const chavesAntigas = [];
+      const pkDiffSenha = [];
+      const semSenha = [];
+      const semGerente = [];
+      const fantasmasInternos = [];
+      const isHistAtivoOuHoje = [];
+      const sobrasDiasAnteriores = [];
       const porSenhaAtv = new Map();
       const porUserAtv = new Map();
-      const concluidosHojeSenhas = new Map();
+      const ativosPkSet = new Set();
+      const ativosSenhaSet = new Set();
 
-      linhasCofreHoje.forEach(r => {
-        const pk = String(r.cd_usuario || '').trim();
-        if (pk.startsWith('SENHA_')) return;
-        const d = r.dados;
-        if (!d) return;
-        const st = String(d.STATUS_COFRE || '').toUpperCase();
-        if (!st.includes('CONCLU') || d.BAIXA_AUTOMATICA === true) return;
-        const dtIso = dataBrasiliaISO(d.DATA_FINALIZACAO || d.FINALIZADO_EM_TS || r.updated_at);
-        if (dtIso === hojeISO) {
-          const s = String(d.CD_AUTORIZACAO_SENHA || pk).trim();
-          if (s) concluidosHojeSenhas.set(s, d);
-        }
-      });
-
-      const fantasmas = [];
       linhasAtivos.forEach(r => {
         const pk = String(r.cd_usuario || '').trim();
         const d = r.dados || {};
         const s = String(d.CD_AUTORIZACAO_SENHA || '').trim();
         const u = String(d.CD_USUARIO || '').trim();
+        const nome = String(d.NM_USUARIO || '').trim();
+        const ger = String(d.GERENTE_MEDICO || '').trim();
+        const hora = formatarHoraBR(r.updated_at);
+        const diaUpd = dataBrasiliaISO(r.updated_at);
+
+        if (pk) ativosPkSet.add(pk);
+        if (s) ativosSenhaSet.add(s);
+
         if (!/^\d+$/.test(pk)) {
-          chavesAntigas.push({ pk, user: u, senha: s, assumiu: d.ASSUMIU_POR || '' });
+          chavesAntigas.push({ pk, user: u, senha: s, nome, gerente: ger, assumiu: d.ASSUMIU_POR || '', hora });
         }
+        if (!s) {
+          semSenha.push({ pk, user: u, nome, gerente: ger, hora });
+        } else if (pk !== s) {
+          pkDiffSenha.push({ pk, user: u, senha: s, nome, gerente: ger, hora });
+        }
+        if (!ger) {
+          semGerente.push({ pk, user: u, senha: s, nome, hora });
+        }
+
+        const stAtv = String(d.STATUS_COFRE || '').toUpperCase();
+        if (stAtv.includes('CONCLU') || Boolean(d.DESFECHO) || Boolean(d.FINALIZACAO_SIGO) || d.BAIXA_AUTOMATICA === true) {
+          fantasmasInternos.push({
+            pk, user: u, senha: s, nome, gerente: ger,
+            detalhe: d.DESFECHO || d.FINALIZACAO_SIGO || stAtv || 'BAIXA_AUTOMATICA',
+            hora
+          });
+        }
+        if (d.IS_HISTORICO_SENHA === true) {
+          isHistAtivoOuHoje.push({ origem: 'casos_ativos', pk, user: u, senha: s, nome, gerente: ger, hora });
+        }
+        if (diaUpd && diaUpd < hojeISO) {
+          sobrasDiasAnteriores.push({ pk, user: u, senha: s, nome, gerente: ger, diaUpd, hora });
+        }
+
         if (s) {
           if (!porSenhaAtv.has(s)) porSenhaAtv.set(s, []);
-          porSenhaAtv.get(s).push(pk);
-          if (concluidosHojeSenhas.has(s)) {
-            fantasmas.push({ pk, user: u, senha: s, nome: d.NM_USUARIO || '' });
-          }
+          porSenhaAtv.get(s).push({ pk, user: u, nome });
         }
         if (u) {
           if (!porUserAtv.has(u)) porUserAtv.set(u, []);
-          porUserAtv.get(u).push({ pk, senha: s });
+          porUserAtv.get(u).push({ pk, senha: s, nome, proc: d.PROCEDIMENTO_AGRUPADO || '' });
         }
       });
 
-      const dupSenhas = [...porSenhaAtv.entries()].filter(([, pks]) => pks.length > 1);
+      const concluidosHojeSenhas = new Map();
+      const fantasmas = [];
+      const sumidosHoje = [];
+      const finManuaisHoje = [];
+      const baixasAutoHoje = [];
+      const finSemOperador = [];
+      let reaisCofreHoje = 0;
+      let snapshotsHoje = 0;
+
+      linhasCofreHoje.forEach(r => {
+        const pk = String(r.cd_usuario || '').trim();
+        if (pk.startsWith('SENHA_')) {
+          snapshotsHoje++;
+          return;
+        }
+        reaisCofreHoje++;
+        const d = r.dados || {};
+        const s = String(d.CD_AUTORIZACAO_SENHA || '').trim();
+        const u = String(d.CD_USUARIO || '').trim();
+        const nome = String(d.NM_USUARIO || '').trim();
+        const ger = String(d.GERENTE_MEDICO || '').trim();
+        const hora = formatarHoraBR(r.updated_at);
+        const st = String(d.STATUS_COFRE || '').toUpperCase();
+        const ehBaixaAuto = d.BAIXA_AUTOMATICA === true || String(d.DESFECHO || '').toUpperCase() === 'BAIXA AUTOMÁTICA';
+        const ehConcluido = st.includes('CONCLU') || Boolean(d.DESFECHO) || Boolean(d.FINALIZACAO_SIGO) || ehBaixaAuto;
+        const estaEmAtivos = ativosPkSet.has(pk) || (s && ativosSenhaSet.has(s));
+
+        if (d.IS_HISTORICO_SENHA === true) {
+          isHistAtivoOuHoje.push({ origem: 'cofre_casos', pk, user: u, senha: s, nome, gerente: ger, hora });
+        }
+
+        if (ehConcluido) {
+          const dtIso = extrairDiaBRCaso(d, r.updated_at);
+          if (ehBaixaAuto) {
+            baixasAutoHoje.push({
+              pk, user: u, senha: s, nome, gerente: ger,
+              assumiu: d.ASSUMIU_POR || '', hora
+            });
+          } else {
+            const finPor = String(d.FINALIZADO_POR || '').trim();
+            const assumiu = String(d.ASSUMIU_POR || '').trim();
+            const itemFin = {
+              pk, user: u, senha: s, nome, gerente: ger,
+              desfecho: d.DESFECHO || d.FINALIZACAO_SIGO || '',
+              finPor, assumiu, hora
+            };
+            finManuaisHoje.push(itemFin);
+            if (dtIso === hojeISO) {
+              const chaveS = s || pk;
+              if (chaveS) concluidosHojeSenhas.set(chaveS, d);
+            }
+            if ((!assumiu && !finPor) || /^não identificado$/i.test(finPor)) {
+              finSemOperador.push(itemFin);
+            }
+          }
+
+          if (estaEmAtivos) {
+            fantasmas.push({
+              pk, user: u, senha: s, nome, gerente: ger,
+              detalhe: ehBaixaAuto ? 'BAIXA AUTOMÁTICA' : (d.DESFECHO || 'CONCLUÍDO'),
+              hora
+            });
+          }
+        } else {
+          if (!estaEmAtivos) {
+            sumidosHoje.push({
+              pk, user: u, senha: s, nome, gerente: ger,
+              assumiu: d.ASSUMIU_POR || '', status: st || 'EM ANDAMENTO', hora
+            });
+          }
+        }
+      });
+
+      const { porSenha: idxPorSenha, porUser: idxPorUser } = construirIndiceCasos();
+      const logsVaziosHoje = [];
+      let logsComItensHoje = 0;
+      const logsSemPrefixoSenha = [];
+      linhasLogsHoje.forEach(l => {
+        const pk = String(l.cd_usuario || '').trim();
+        const cnt = Array.isArray(l.itens) ? l.itens.length : 0;
+        const hora = formatarHoraBR(l.updated_at);
+        const senhaPk = pk.startsWith('SENHA_') ? pk.slice(6) : '';
+        const refCaso = (senhaPk && idxPorSenha.get(senhaPk)) || idxPorUser.get(pk) || null;
+        if (cnt === 0) {
+          logsVaziosHoje.push({
+            pk,
+            user: refCaso?.CD_USUARIO || '',
+            nome: refCaso?.NM_USUARIO || '',
+            hora
+          });
+        } else {
+          logsComItensHoje++;
+        }
+        if (pk && !pk.startsWith('SENHA_')) {
+          logsSemPrefixoSenha.push({ pk, itens: cnt, hora });
+        }
+      });
+
+      const dupSenhas = [...porSenhaAtv.entries()]
+        .filter(([, arr]) => arr.length > 1)
+        .map(([s, arr]) => [s, arr.map(x => x.pk)]);
+      const dupUsuarios = [...porUserAtv.entries()]
+        .filter(([, arr]) => arr.length > 1)
+        .map(([u, arr]) => ({ user: u, qtd: arr.length, itens: arr }));
       const unicosAtivos = new Set(linhasAtivos.map(r => String(r.dados?.CD_AUTORIZACAO_SENHA || r.cd_usuario || '').trim()).filter(Boolean)).size;
+
+      const somaEsperada = linhasAtivos.length + finManuaisHoje.length + baixasAutoHoje.length;
+      const diferencaBalanco = reaisCofreHoje - somaEsperada;
+      const totalCriticos =
+        fantasmas.length +
+        fantasmasInternos.length +
+        sumidosHoje.length +
+        chavesAntigas.length +
+        pkDiffSenha.length +
+        semSenha.length +
+        dupSenhas.length +
+        isHistAtivoOuHoje.length +
+        sobrasDiasAnteriores.length;
+
+      const totalAvisos =
+        semGerente.length +
+        dupUsuarios.length +
+        finSemOperador.length +
+        baixasAutoHoje.length +
+        logsVaziosHoje.length;
+
+      const contaFechada = sumidosHoje.length === 0 && fantasmas.length === 0 && fantasmasInternos.length === 0 && diferencaBalanco === 0;
 
       return {
         chavesAntigas,
+        pkDiffSenha,
+        semSenha,
+        semGerente,
         dupSenhas,
+        dupUsuarios,
         fantasmas,
+        fantasmasInternos,
+        sumidosHoje,
+        isHistAtivoOuHoje,
+        sobrasDiasAnteriores,
+        finManuaisHoje,
+        baixasAutoHoje,
+        finSemOperador,
+        logsVaziosHoje,
+        logsComItensHoje,
+        logsSemPrefixoSenha,
+        reaisCofreHoje,
+        snapshotsHoje,
+        somaEsperada,
+        diferencaBalanco,
+        contaFechada,
         unicosAtivos,
         totalBruto: linhasAtivos.length,
-        concluidosHojeCount: concluidosHojeSenhas.size,
-        totalAlertas: chavesAntigas.length + dupSenhas.length + fantasmas.length
+        concluidosHojeCount: finManuaisHoje.length,
+        totalAlertas: totalCriticos,
+        totalAvisos
       };
     }
 
@@ -1203,6 +1473,7 @@
       atualizarKPIs();
       renderOnline();
       renderSaudeBanco();
+      renderAuditoriaCompleta();
       renderReportFilas();
       renderProdutividade();
       atualizarSelectOperadores();
@@ -1326,16 +1597,304 @@
         `);
       }
 
+      if (saudeCache.sumidosHoje.length > 0) {
+        itens.push(`
+          <div class="p-3 rounded-xl bg-rose-950/60 border border-rose-700/80">
+            <p class="font-extrabold text-rose-300 mb-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i> ${saudeCache.sumidosHoje.length} caso(s) EM ANDAMENTO hoje fora de casos_ativos</p>
+            <div class="space-y-1 text-[11px] text-rose-200/90 font-mono">
+              ${saudeCache.sumidosHoje.slice(0, 6).map(x => `<div>${esc(x.user || x.pk)} • ${esc(x.nome || '')} (${esc(x.hora)})</div>`).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      if (saudeCache.sobrasDiasAnteriores.length > 0) {
+        itens.push(`
+          <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-700/70">
+            <p class="font-extrabold text-amber-300 mb-1"><i class="fa-solid fa-calendar-xmark mr-1"></i> ${saudeCache.sobrasDiasAnteriores.length} caso(s) de dias anteriores em casos_ativos</p>
+            <div class="space-y-1 text-[11px] text-amber-200/90 font-mono">
+              ${saudeCache.sobrasDiasAnteriores.slice(0, 6).map(x => `<div>${esc(x.user || x.pk)} • ${esc(x.diaUpd)}</div>`).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      if (saudeCache.isHistAtivoOuHoje.length > 0) {
+        itens.push(`
+          <div class="p-3 rounded-xl bg-rose-950/50 border border-rose-800/70">
+            <p class="font-extrabold text-rose-300 mb-1"><i class="fa-solid fa-eye-slash mr-1"></i> ${saudeCache.isHistAtivoOuHoje.length} caso(s) real(is) com IS_HISTORICO_SENHA=true</p>
+            <div class="space-y-1 text-[11px] text-rose-200/90 font-mono">
+              ${saudeCache.isHistAtivoOuHoje.slice(0, 6).map(x => `<div>${esc(x.origem)} • ${esc(x.user || x.pk)}</div>`).join('')}
+            </div>
+          </div>
+        `);
+      }
+
       if (!itens.length) {
         box.innerHTML = `
           <div class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-800/60 text-center">
             <i class="fa-solid fa-circle-check text-emerald-400 text-2xl mb-2"></i>
             <p class="font-extrabold text-emerald-300">Banco 100% saudável</p>
-            <p class="text-[11px] text-slate-400 mt-1">Nenhuma chave antiga, duplicata ou caso fantasma encontrado em <code class="text-slate-300">casos_ativos</code>.</p>
+            <p class="text-[11px] text-slate-400 mt-1">Conta fechada (${saudeCache.totalBruto} ativos + ${saudeCache.finManuaisHoje.length} fin. + ${saudeCache.baixasAutoHoje.length} baixas = ${saudeCache.reaisCofreHoje}).</p>
           </div>
         `;
       } else {
         box.innerHTML = itens.join('');
+      }
+    }
+
+    function renderLinhaAuditoria(titulo, icone, count, nivel, detalhesHtml) {
+      const ok = count === 0;
+      const badgeCls = ok
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+        : (nivel === 'critico'
+          ? 'bg-rose-500/20 text-rose-300 border-rose-500/45'
+          : (nivel === 'aviso'
+            ? 'bg-amber-500/20 text-amber-300 border-amber-500/45'
+            : 'bg-sky-500/20 text-sky-300 border-sky-500/40'));
+      const rowBorder = ok
+        ? 'border-slate-800/70 bg-slate-900/50'
+        : (nivel === 'critico'
+          ? 'border-rose-800/70 bg-rose-950/25'
+          : (nivel === 'aviso'
+            ? 'border-amber-800/60 bg-amber-950/20'
+            : 'border-sky-800/50 bg-sky-950/20'));
+
+      if (ok || !detalhesHtml) {
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border ${rowBorder}">
+            <span class="text-slate-300 font-semibold flex items-center gap-2">
+              <i class="fa-solid ${icone} text-[11px] ${ok ? 'text-emerald-400' : (nivel === 'critico' ? 'text-rose-400' : 'text-amber-400')}"></i>
+              ${esc(titulo)}
+            </span>
+            <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-full border ${badgeCls}">
+              ${ok ? '0 ✓' : count}
+            </span>
+          </div>
+        `;
+      }
+
+      return `
+        <details class="rounded-lg border ${rowBorder} overflow-hidden group">
+          <summary class="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer select-none list-none hover:bg-slate-800/30 transition">
+            <span class="text-white font-bold flex items-center gap-2">
+              <i class="fa-solid ${icone} text-[11px] ${nivel === 'critico' ? 'text-rose-400' : (nivel === 'aviso' ? 'text-amber-400' : 'text-sky-400')}"></i>
+              ${esc(titulo)}
+              <span class="text-[10px] font-normal text-slate-400">(ver lista)</span>
+            </span>
+            <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-full border ${badgeCls}">${count}</span>
+          </summary>
+          <div class="px-3 pb-2.5 pt-1.5 border-t border-slate-800/70 space-y-1 max-h-48 overflow-y-auto scroll-thin text-[11px]">
+            ${detalhesHtml}
+          </div>
+        </details>
+      `;
+    }
+
+    function renderAuditoriaCompleta() {
+      aplicarVisibilidadePerfilMonitor();
+      if (!podeVerAuditoriaCompleta()) return;
+      const s = saudeCache;
+      if (!s) return;
+
+      const badgeStatus = document.getElementById('badge-auditoria-status');
+      if (badgeStatus) {
+        if (s.totalAlertas === 0 && s.contaFechada) {
+          badgeStatus.className = 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+          badgeStatus.textContent = 'Conta Fechada • Base 100% Consistente';
+        } else {
+          badgeStatus.className = 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/45';
+          badgeStatus.textContent = `${s.totalAlertas} Inconsistência(s) • ${s.contaFechada ? 'Conta fechada' : 'Diferença no balanço'}`;
+        }
+      }
+
+      const boxBal = document.getElementById('box-auditoria-balanco');
+      if (boxBal) {
+        const diffTxt = s.contaFechada
+          ? '<span class="text-emerald-400 font-bold">Conta fechada ✓</span>'
+          : `<span class="text-rose-400 font-bold">Diferença: ${s.diferencaBalanco > 0 ? '+' : ''}${s.diferencaBalanco}</span>`;
+        boxBal.innerHTML = `
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Ativos na Esteira</p>
+            <p class="text-xl font-black text-sky-400 mt-0.5">${s.totalBruto}</p>
+            <p class="text-[10px] text-slate-500">casos_ativos</p>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+            <p class="text-[10px] font-bold uppercase text-slate-400">+ Finalizados Manuais</p>
+            <p class="text-xl font-black text-emerald-400 mt-0.5">${s.finManuaisHoje.length}</p>
+            <p class="text-[10px] text-slate-500">concluídos hoje</p>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+            <p class="text-[10px] font-bold uppercase text-slate-400">+ Baixas Automáticas</p>
+            <p class="text-xl font-black text-amber-300 mt-0.5">${s.baixasAutoHoje.length}</p>
+            <p class="text-[10px] text-slate-500">saíram na planilha</p>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+            <p class="text-[10px] font-bold uppercase text-slate-400">= Movimentados Hoje</p>
+            <p class="text-xl font-black text-white mt-0.5">${s.reaisCofreHoje}</p>
+            <p class="text-[10px] text-slate-500">snapshots SENHA_: ${s.snapshotsHoje}</p>
+          </div>
+          <div class="col-span-2 lg:col-span-1 bg-slate-950/70 border ${s.contaFechada ? 'border-emerald-800/70' : 'border-rose-700/80'} rounded-xl p-3">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Prova Real</p>
+            <p class="text-sm font-black mt-1">${s.totalBruto} + ${s.finManuaisHoje.length} + ${s.baixasAutoHoje.length} = ${s.somaEsperada}</p>
+            <p class="text-[10px] mt-0.5">${diffTxt}</p>
+          </div>
+        `;
+      }
+
+      const bCrit = document.getElementById('badge-auditoria-criticos');
+      if (bCrit) {
+        bCrit.textContent = s.totalAlertas === 0 ? '0 alertas ✓' : `${s.totalAlertas} alerta(s)`;
+        bCrit.className = s.totalAlertas === 0
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/45';
+      }
+
+      const bAv = document.getElementById('badge-auditoria-avisos');
+      if (bAv) {
+        bAv.textContent = `${s.totalAvisos} registro(s)`;
+        bAv.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+      }
+
+      const boxInt = document.getElementById('box-auditoria-integridade');
+      if (boxInt) {
+        boxInt.innerHTML = [
+          renderLinhaAuditoria(
+            'Casos sumidos (EM ANDAMENTO hoje fora de casos_ativos)',
+            'fa-person-circle-question',
+            s.sumidosHoje.length,
+            'critico',
+            s.sumidosHoje.map(x => `<div class="font-mono text-rose-200">${esc(x.user || x.pk)} • ${esc(x.nome || '-')} • ${esc(x.gerente || '-')} • ${esc(x.hora)}</div>`).join('')
+          ),
+          renderLinhaAuditoria(
+            'Fantasmas (finalizados hoje no cofre mas ainda na esteira)',
+            'fa-ghost',
+            s.fantasmas.length,
+            'critico',
+            s.fantasmas.map(x => `<div class="font-mono text-rose-200">${esc(x.user || x.pk)} • ${esc(x.nome || '-')} • ${esc(x.detalhe)} (${esc(x.hora)})</div>`).join('')
+          ),
+          renderLinhaAuditoria(
+            'Casos na esteira já com STATUS/DESFECHO finalizado',
+            'fa-ban',
+            s.fantasmasInternos.length,
+            'critico',
+            s.fantasmasInternos.map(x => `<div class="font-mono text-rose-200">${esc(x.user || x.pk)} • ${esc(x.nome || '-')} • ${esc(x.detalhe)}</div>`).join('')
+          ),
+          renderLinhaAuditoria(
+            'Sobras de dias anteriores em casos_ativos',
+            'fa-calendar-xmark',
+            s.sobrasDiasAnteriores.length,
+            'critico',
+            s.sobrasDiasAnteriores.map(x => `<div class="font-mono text-amber-200">${esc(x.user || x.pk)} • ${esc(x.nome || '-')} • atualizado em ${esc(x.diaUpd)}</div>`).join('')
+          ),
+          renderLinhaAuditoria(
+            'Senhas duplicadas em casos_ativos',
+            'fa-clone',
+            s.dupSenhas.length,
+            'critico',
+            s.dupSenhas.map(([sen, pks]) => `<div class="font-mono text-amber-200">Senha ${esc(sen)} ➔ ${esc(pks.join(' + '))}</div>`).join('')
+          ),
+          renderLinhaAuditoria(
+            'Chaves antigas (não numéricas) ou PK ≠ Senha / Sem Senha',
+            'fa-key',
+            s.chavesAntigas.length + s.pkDiffSenha.length + s.semSenha.length,
+            'critico',
+            [
+              ...s.chavesAntigas.map(x => `<div class="font-mono text-amber-200">[Antiga] PK=${esc(x.pk)} • ${esc(x.user || '-')} • ${esc(x.nome || '-')}</div>`),
+              ...s.pkDiffSenha.map(x => `<div class="font-mono text-amber-200">[PK≠Senha] PK=${esc(x.pk)} ≠ ${esc(x.senha)} • ${esc(x.user || '-')}</div>`),
+              ...s.semSenha.map(x => `<div class="font-mono text-amber-200">[Sem Senha] PK=${esc(x.pk)} • ${esc(x.user || '-')}</div>`)
+            ].join('')
+          ),
+          renderLinhaAuditoria(
+            'Caso real contaminado com IS_HISTORICO_SENHA = true (hoje/ativo)',
+            'fa-eye-slash',
+            s.isHistAtivoOuHoje.length,
+            'critico',
+            s.isHistAtivoOuHoje.map(x => `<div class="font-mono text-rose-200">[${esc(x.origem)}] ${esc(x.user || x.pk)} • ${esc(x.nome || '-')}</div>`).join('')
+          )
+        ].join('');
+      }
+
+      const boxOp = document.getElementById('box-auditoria-operacional');
+      if (boxOp) {
+        boxOp.innerHTML = [
+          renderLinhaAuditoria(
+            'Finalizados hoje sem operador em ASSUMIU_POR / Não identificado',
+            'fa-user-slash',
+            s.finSemOperador.length,
+            'aviso',
+            s.finSemOperador.map(x => `<div class="text-amber-200"><span class="font-mono font-bold">${esc(x.user || x.pk)}</span> • ${esc(x.nome || '-')} • <span class="text-slate-400">${esc(x.gerente || '-')} • ${esc(x.hora)}</span>${x.desfecho ? `<div class="text-[10px] text-slate-400 truncate">${esc(x.desfecho)}</div>` : '<div class="text-[10px] text-rose-300">Sem desfecho preenchido</div>'}</div>`).join('')
+          ),
+          renderLinhaAuditoria(
+            'Baixas Automáticas realizadas hoje (saíram na planilha)',
+            'fa-robot',
+            s.baixasAutoHoje.length,
+            'info',
+            s.baixasAutoHoje.map(x => `<div class="text-sky-200"><span class="font-mono font-bold">${esc(x.user || x.pk)}</span> • ${esc(x.nome || '-')} • <span class="text-slate-400">${esc(x.gerente || '-')}${x.assumiu ? ' • ' + esc(x.assumiu.split(' ')[0]) : ''} • ${esc(x.hora)}</span></div>`).join('')
+          ),
+          renderLinhaAuditoria(
+            'cofre_logs hoje zerados (itens: [] pela trigger)',
+            'fa-file-circle-exclamation',
+            s.logsVaziosHoje.length,
+            'aviso',
+            `<div class="text-slate-400 mb-1">Logs com itens hoje: <strong class="text-emerald-300">${s.logsComItensHoje}</strong> • Sem prefixo SENHA_: <strong class="text-amber-300">${s.logsSemPrefixoSenha.length}</strong></div>` +
+            s.logsVaziosHoje.map(x => `<div class="text-amber-200"><span class="font-mono font-bold">${esc(x.user || x.pk)}</span>${x.nome ? ' • ' + esc(x.nome) : ''} <span class="text-slate-400">• ${esc(x.hora)}</span></div>`).join('')
+          ),
+          renderLinhaAuditoria(
+            'Casos ativos sem Gerente Médico',
+            'fa-user-doctor',
+            s.semGerente.length,
+            'aviso',
+            s.semGerente.map(x => `<div class="font-mono text-amber-200">${esc(x.user || x.pk)} • ${esc(x.nome || '-')}</div>`).join('')
+          ),
+          renderLinhaAuditoria(
+            'Mesma matrícula com múltiplas guias ativas',
+            'fa-layer-group',
+            s.dupUsuarios.length,
+            'info',
+            s.dupUsuarios.map(x => `<div class="font-mono text-sky-200">${esc(x.user)} (${x.qtd} guias): ${esc(x.itens.map(i => i.senha || i.pk).join(', '))}</div>`).join('')
+          )
+        ].join('');
+      }
+    }
+
+    async function copiarAuditoriaTexto() {
+      if (!podeVerAuditoriaCompleta()) return;
+      const s = saudeCache || analisarSaudeBanco();
+      const hora = formatarHoraBR(Date.now());
+      const dataBR = hojeBrasiliaBR();
+      const linhas = [
+        `🩺 *AUDITORIA DO SISTEMA — ${dataBR} às ${hora}*`,
+        '',
+        `*Status:* ${s.totalAlertas === 0 && s.contaFechada ? '✅ Base 100% Consistente (Conta Fechada)' : `⚠️ ${s.totalAlertas} inconsistência(s) detectada(s)`}`,
+        `*Prova Real:* ${s.totalBruto} ativos + ${s.finManuaisHoje.length} finalizados + ${s.baixasAutoHoje.length} baixas auto = ${s.somaEsperada} (Cofre hoje: ${s.reaisCofreHoje} reais | ${s.snapshotsHoje} snapshots)`,
+        '',
+        `*Integridade:*`,
+        `• Sumidos (EM ANDAMENTO fora da fila): ${s.sumidosHoje.length}`,
+        `• Fantasmas (concluídos ainda em ativos): ${s.fantasmas.length + s.fantasmasInternos.length}`,
+        `• Sobras de dias anteriores: ${s.sobrasDiasAnteriores.length}`,
+        `• Senhas duplicadas: ${s.dupSenhas.length}`,
+        `• Chaves antigas / PK≠Senha / Sem senha: ${s.chavesAntigas.length + s.pkDiffSenha.length + s.semSenha.length}`,
+        `• IS_HISTORICO_SENHA=true em caso real: ${s.isHistAtivoOuHoje.length}`,
+        '',
+        `*Operacional Hoje:*`,
+        `• Finalizados sem ASSUMIU_POR / Não identificado: ${s.finSemOperador.length}`,
+        `• Baixas automáticas: ${s.baixasAutoHoje.length}`,
+        `• cofre_logs zerados (itens=[]): ${s.logsVaziosHoje.length} (com itens: ${s.logsComItensHoje})`,
+        `• Ativos sem Gerente Médico: ${s.semGerente.length}`
+      ];
+
+      const texto = linhas.join('\n');
+      try {
+        await navigator.clipboard.writeText(texto);
+        const btn = document.getElementById('btn-copiar-auditoria');
+        if (btn) {
+          const orig = btn.innerHTML;
+          btn.innerHTML = '<i class="fa-solid fa-check text-[11px]"></i> Copiado!';
+          setTimeout(() => { btn.innerHTML = orig; }, 1800);
+        }
+      } catch (_) {
+        window.prompt('Copie a auditoria abaixo:', texto);
       }
     }
 
