@@ -621,7 +621,7 @@
           </div>
           <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
             <button onclick="copiarTodosCasosOncologicos()" class="w-full sm:w-auto justify-center bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition border border-rose-400 shadow-sm cursor-pointer active:scale-95" title="Copiar ficha de todos os casos oncológicos de uma vez para o Teams">
-              <i class="fa-solid fa-copy"></i> Copiar Todas as Fichas (Teams)
+              <i class="fa-solid fa-copy"></i> Copiar Todas as Fichas (<span id="btn-count-copiar-onco">0</span>)
             </button>
             <button onclick="setView('kanban')" class="w-full sm:w-auto justify-center bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition border border-slate-700 cursor-pointer">
               <i class="fa-solid fa-arrow-left"></i> Voltar ao Kanban
@@ -629,27 +629,11 @@
           </div>
         </div>
 
-        <!-- Pílulas de Subfiltro para Oncologia na Esteira -->
-        <div class="flex items-center justify-between gap-2 flex-wrap text-xs">
-          <div class="flex items-center gap-2 flex-wrap">
-            <button id="btn-filtro-onco-pendentes" onclick="setFiltroOnco('pendentes')" class="px-3 py-1.5 rounded-xl font-extrabold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer border border-rose-400 bg-rose-600 text-white">
-              <i class="fa-solid fa-clock"></i> Pendentes de Análise (<span id="count-onco-pendentes">0</span>)
-            </button>
-            <button id="btn-filtro-onco-concluidos" onclick="setFiltroOnco('concluidos')" class="px-3 py-1.5 rounded-xl font-extrabold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100">
-              <i class="fa-solid fa-check-double"></i> Concluídos pela Gestão (<span id="count-onco-concluidos">0</span>)
-            </button>
-          </div>
-          <button onclick="copiarTodosCasosOncologicos()" class="px-3 py-1.5 rounded-xl font-extrabold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer border border-emerald-500 bg-emerald-600 hover:bg-emerald-500 text-white active:scale-95" title="Copiar ficha de todos os casos oncológicos para o Teams">
-            <i class="fa-solid fa-copy"></i> Copiar Fichas para o Teams (<span id="btn-count-copiar-onco">0</span>)
-          </button>
-        </div>
-
         <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
           <div class="overflow-x-auto w-full">
             <table class="w-full text-left border-collapse text-xs whitespace-nowrap sm:whitespace-normal min-w-[850px] sm:min-w-0">
               <thead>
                 <tr class="bg-rose-50/60 text-slate-700 uppercase tracking-wider font-bold border-b border-rose-200/60 text-[10.5px] sm:text-[11px]">
-                  <th class="py-2.5 sm:py-3 px-3 sm:px-4">Status</th>
                   <th class="py-2.5 sm:py-3 px-3 sm:px-4">Cód. Utente</th>
                   <th class="py-2.5 sm:py-3 px-3 sm:px-4">Beneficiário</th>
                   <th class="py-2.5 sm:py-3 px-3 sm:px-4">Procedimento Oncológico</th>
@@ -1611,9 +1595,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }
       }
 
-      // Os botões de exportação de base são visíveis exclusivamente para Desenvolvedor (Fernando e Vitor)
+      // Os botões de exportação de base (Finalizados e Histórico) são visíveis para Desenvolvedor e Gestão
       if (btnExportarCofre) {
-        if (ehDev) {
+        if (ehGestao) {
           btnExportarCofre.classList.remove('hidden');
           btnExportarCofre.classList.add('flex');
           btnExportarCofre.style.display = 'flex';
@@ -1625,7 +1609,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
 
       if (btnExportarFinalizados) {
-        if (ehDev) {
+        if (ehGestao) {
           btnExportarFinalizados.classList.remove('hidden');
           btnExportarFinalizados.classList.add('flex');
           btnExportarFinalizados.style.display = 'flex';
@@ -2942,6 +2926,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         TIPO_DEMANDA_ALTERADO_EM: String(c.TIPO_DEMANDA_ALTERADO_EM || '').trim(),
         PRAZO_DEMANDA_ALTERADO_POR: String(c.PRAZO_DEMANDA_ALTERADO_POR || '').trim(),
         PRAZO_DEMANDA_ALTERADO_EM: String(c.PRAZO_DEMANDA_ALTERADO_EM || '').trim(),
+        HISTORICO_GERENTE: Array.isArray(c.HISTORICO_GERENTE) ? c.HISTORICO_GERENTE.slice(0, 20) : [],
+        ANALISADO_IMUNO: Boolean(c.ANALISADO_IMUNO),
+        ANALISADO_IMUNO_POR: String(c.ANALISADO_IMUNO_POR || '').trim(),
+        ANALISADO_IMUNO_EM: String(c.ANALISADO_IMUNO_EM || '').trim(),
+        ANALISADO_ONCO: Boolean(c.ANALISADO_ONCO),
+        ANALISADO_ONCO_POR: String(c.ANALISADO_ONCO_POR || '').trim(),
+        ANALISADO_ONCO_EM: String(c.ANALISADO_ONCO_EM || '').trim(),
         AJUSTE_AUTON_DIAS: obterAjusteAutonDias(c),
         TS_ATUALIZACAO: Date.now()
       };
@@ -3025,6 +3016,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (valorTextoOperadorPreenchido(c.ASSUMIU_POR) || valorTextoOperadorPreenchido(c.ADMINISTRATIVO) || valorTextoOperadorPreenchido(c.GERENTE_MEDICO)) return true;
       if (valorTelefoneValido(c.TEL_PESSOAL || c.CELULAR) || valorTelefoneValido(c.TEL_CLINICA || c.TELEFONE || c.TEL_SECRETARIA)) return true;
       if (obterAjusteAutonDias(c) > 0) return true;
+      if (c.ANALISADO_IMUNO === true || c.ANALISADO_ONCO === true) return true;
       return false;
     }
 
@@ -3156,6 +3148,37 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (!valorTextoOperadorPreenchido(destino.GERENTE_MEDICO) && valorTextoOperadorPreenchido(origem.GERENTE_MEDICO)) {
         const res = resolverNomeGerente(origem.GERENTE_MEDICO) || String(origem.GERENTE_MEDICO).trim();
         if (res) { destino.GERENTE_MEDICO = res; alterou = true; }
+      }
+      if (Array.isArray(origem.HISTORICO_GERENTE) && origem.HISTORICO_GERENTE.length) {
+        const atualHist = Array.isArray(destino.HISTORICO_GERENTE) ? [...destino.HISTORICO_GERENTE] : [];
+        const vistosHist = new Set(atualHist.map(h => `${h?.por || ''}|${h?.em || ''}|${h?.de || ''}|${h?.para || ''}`));
+        let mudouHist = false;
+        origem.HISTORICO_GERENTE.forEach(h => {
+          if (!h || typeof h !== 'object') return;
+          const k = `${h.por || ''}|${h.em || ''}|${h.de || ''}|${h.para || ''}`;
+          if (!vistosHist.has(k)) {
+            vistosHist.add(k);
+            atualHist.push(h);
+            mudouHist = true;
+          }
+        });
+        if (mudouHist) {
+          atualHist.sort((a, b) => (Number(b?.ts) || 0) - (Number(a?.ts) || 0));
+          destino.HISTORICO_GERENTE = atualHist.slice(0, 20);
+          alterou = true;
+        }
+      }
+      if (destino.ANALISADO_IMUNO === undefined && origem.ANALISADO_IMUNO === true) {
+        destino.ANALISADO_IMUNO = true;
+        if (origem.ANALISADO_IMUNO_POR) destino.ANALISADO_IMUNO_POR = String(origem.ANALISADO_IMUNO_POR).trim();
+        if (origem.ANALISADO_IMUNO_EM) destino.ANALISADO_IMUNO_EM = String(origem.ANALISADO_IMUNO_EM).trim();
+        alterou = true;
+      }
+      if (destino.ANALISADO_ONCO === undefined && origem.ANALISADO_ONCO === true) {
+        destino.ANALISADO_ONCO = true;
+        if (origem.ANALISADO_ONCO_POR) destino.ANALISADO_ONCO_POR = String(origem.ANALISADO_ONCO_POR).trim();
+        if (origem.ANALISADO_ONCO_EM) destino.ANALISADO_ONCO_EM = String(origem.ANALISADO_ONCO_EM).trim();
+        alterou = true;
       }
 
       return alterou;
@@ -3532,13 +3555,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       return Promise.resolve(isAmbienteLocal);
     }
 
-    async function sincronizarCasoComNuvem(caso) {
+    async function sincronizarCasoComNuvem(caso, forcarGravacaoSenha = false) {
       if (!caso || (!caso.CD_USUARIO && !obterSenhaAutorizacao(caso))) return false;
       const chaveAtivo = obterChaveNuvemCaso(caso);
       if (!chaveAtivo) return false;
 
       // 1. Garante sincronização no cofre (cofre_casos)
-      const promessaCofre = syncToVault(caso);
+      const promessaCofre = syncToVault(caso, forcarGravacaoSenha);
 
       // 2. Se for caso ativo da esteira, sincroniza em casos_ativos no Supabase com retry para alertar todos os operadores online via Realtime
       let okAtivo = true;
@@ -3665,15 +3688,23 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     }
 
     function verificarSenhaEExecutar(acao, event = null) {
+      if (acao === 'baixar_base') {
+        if (!isPainelGestaoMedica()) {
+          alert('🔒 Acesso Restrito\nApenas a Gestão e os administradores possuem permissão para exportar a planilha base.');
+          if (event && event.target) event.target.value = '';
+          return;
+        }
+        exportarPlanilhaBaseHistorico();
+        return;
+      }
+
       if (!isOperadorAdmin()) {
         alert('🔒 Acesso Restrito\nApenas Fernando Mena e Vitor Hugo possuem permissão para esta operação.');
         if (event && event.target) event.target.value = '';
         return;
       }
 
-      if (acao === 'baixar_base') {
-        exportarPlanilhaBaseHistorico();
-      } else if (acao === 'restaurar_base') {
+      if (acao === 'restaurar_base') {
         executarRestaurarBase(event);
       } else if (acao === 'limpar_fila') {
         executarLimparFila();
@@ -5214,8 +5245,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     let exportandoBase = false;
 
     async function exportarPlanilhaBaseHistorico() {
-      if (!isOperadorAdmin()) {
-        alert('🔒 Acesso Restrito\nApenas os administradores (Fernando Mena e Vitor Hugo) têm permissão para exportar a planilha base.');
+      if (!isPainelGestaoMedica()) {
+        alert('🔒 Acesso Restrito\nApenas a Gestão e os administradores têm permissão para exportar a planilha base.');
         return;
       }
       if (exportandoBase) return;
@@ -5774,6 +5805,40 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       alert(`✅ Sucesso! Caso ${codVisivel} marcado como CONCLUÍDO na Junta Médica e arquivado.`);
     }
 
+    function alternarAnalisadoEsteira(codUsuario, tipoEsteira, event) {
+      if (event) event.stopPropagation();
+      if (!codUsuario) return;
+      const id = String(codUsuario).trim();
+      const c = encontrarCasoPorId(id, false);
+      if (!c) return;
+
+      const ehImuno = tipoEsteira === 'imuno';
+      const campoFlag = ehImuno ? 'ANALISADO_IMUNO' : 'ANALISADO_ONCO';
+      const campoPor = ehImuno ? 'ANALISADO_IMUNO_POR' : 'ANALISADO_ONCO_POR';
+      const campoEm = ehImuno ? 'ANALISADO_IMUNO_EM' : 'ANALISADO_ONCO_EM';
+
+      const novoEstado = !Boolean(c[campoFlag]);
+      c[campoFlag] = novoEstado;
+
+      if (novoEstado) {
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('pt-BR') + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        c[campoPor] = operadorAtual || 'Operador';
+        c[campoEm] = dateStr;
+      } else {
+        c[campoPor] = '';
+        c[campoEm] = '';
+      }
+
+      const idxAtivo = activeCases.findIndex(a => mesmoCaso(a, c));
+      if (idxAtivo >= 0) {
+        activeCases[idxAtivo] = { ...activeCases[idxAtivo], ...c };
+      }
+      sincronizarCasoComNuvem(c, true);
+      saveState();
+      render();
+    }
+
     function concluirOncologia(codUsuario, event) {
       if (event) event.stopPropagation();
       if (!codUsuario) return;
@@ -6289,11 +6354,28 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         return;
       }
 
-      // 1. Atualiza no objeto atual e na esteira ativa
+      // 1. Atualiza no objeto atual, grava histórico de troca no próprio JSON da ficha e na esteira ativa
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('pt-BR') + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const textoLog = `🔄 Troca de Gerente Médico: alterado de "${formatadoAnterior}" para "${formatadoNovo}".`;
+      const registroTroca = {
+        de: formatadoAnterior,
+        para: formatadoNovo,
+        por: operadorAtual || 'Operador',
+        em: dateStr,
+        ts: now.getTime()
+      };
+      const histGerenteAtual = Array.isArray(currentCase.HISTORICO_GERENTE) ? [...currentCase.HISTORICO_GERENTE] : [];
+      histGerenteAtual.unshift(registroTroca);
+      currentCase.HISTORICO_GERENTE = histGerenteAtual.slice(0, 20);
       currentCase.GERENTE_MEDICO = formatadoNovo;
       const idxAtivo = activeCases.findIndex(c => mesmoCaso(c, currentCase));
       if (idxAtivo !== -1) {
-        activeCases[idxAtivo] = { ...activeCases[idxAtivo], GERENTE_MEDICO: formatadoNovo };
+        activeCases[idxAtivo] = {
+          ...activeCases[idxAtivo],
+          GERENTE_MEDICO: formatadoNovo,
+          HISTORICO_GERENTE: currentCase.HISTORICO_GERENTE
+        };
       }
 
       // 2. Atualiza a exibição em EQUIPA DESIGNADA
@@ -6306,9 +6388,6 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       popularSelectTrocarGerente();
 
       // 4. Registra na Linha do Tempo (histórico)
-      const now = new Date();
-      const dateStr = now.toLocaleDateString('pt-BR') + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      const textoLog = `🔄 Troca de Gerente Médico: alterado de "${formatadoAnterior}" para "${formatadoNovo}".`;
       addImmutableLog(currentCase, `${operadorAtual || 'Operador'} (Troca de Gerente)`, dateStr, textoLog);
 
       // 5. Salva no cofre (incluindo registro dedicado por CD_AUTORIZACAO_SENHA) e storage
@@ -7180,6 +7259,27 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }
       });
 
+      // 1.5. Coleta histórico de trocas de Gerente Médico salvo diretamente no JSON da ficha
+      // (garante visibilidade na Linha do Tempo Blindada mesmo se cofre_logs filtrar logs auxiliares)
+      if (Array.isArray(c.HISTORICO_GERENTE) && c.HISTORICO_GERENTE.length) {
+        c.HISTORICO_GERENTE.forEach(h => {
+          if (!h || typeof h !== 'object') return;
+          const autorTroca = `${h.por || 'Operador'} (Troca de Gerente)`;
+          const dataTroca = h.em || '';
+          const textoTroca = `🔄 Troca de Gerente Médico: alterado de "${h.de || 'Não atribuído'}" para "${h.para || ''}".`;
+          const dedupeKey = `${autorTroca}|${dataTroca}|${textoTroca}`;
+          if (!chavesVistas.has(dedupeKey)) {
+            chavesVistas.add(dedupeKey);
+            logsUnificados.push({
+              author: autorTroca,
+              date: dataTroca,
+              text: textoTroca,
+              codOrigem: codAtual
+            });
+          }
+        });
+      }
+
       // 2. Extrai notas apenas do campo OBSERVACAO desta própria guia/senha
       const obsItem = String(c.OBSERVACAO || '').trim();
       if (obsItem) {
@@ -7928,25 +8028,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const medFiltro = medSelect ? medSelect.value : '';
       const q = ((document.getElementById('searchInputMobile')?.value || document.getElementById('searchInput')?.value) || '').toLowerCase();
 
-      const listaOncoEsteira = activeCases.filter(c => {
+      return activeCases.filter(c => {
         if (isCasoComDesfechoOuFinalizado(c)) return false;
         if (!isCasoOncologia(c)) return false;
         if (medFiltro && !gerenteCorrespondeFiltro(c.GERENTE_MEDICO, medFiltro)) return false;
-        return true;
-      });
-
-      let lista = listaOncoEsteira;
-      if (filtroAbaOnco === 'concluidos') {
-        lista = lista.filter(c => c.STATUS_ONCOLOGIA === 'CONCLUÍDO');
-      } else {
-        lista = lista.filter(c => c.STATUS_ONCOLOGIA !== 'CONCLUÍDO');
-      }
-
-      if (q) {
-        lista = lista.filter(c => casoCorrespondeBusca(c, q));
-      }
-
-      return lista.sort(compararDiasEsteira);
+        return casoCorrespondeBusca(c, q);
+      }).sort(compararDiasEsteira);
     }
 
     function copiarTodosCasosOncologicos() {
@@ -8471,9 +8558,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           const prestador = c.NM_PRESTADOR || c.PRESTADOR || '-';
           const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
           const idAttr = obterIdAttrCaso(c);
+          const isAnalisadoImuno = Boolean(c.ANALISADO_IMUNO);
+          const titleAnalisadoImuno = isAnalisadoImuno
+            ? `Analisado${c.ANALISADO_IMUNO_POR ? ' por ' + c.ANALISADO_IMUNO_POR : ''}${c.ANALISADO_IMUNO_EM ? ' em ' + c.ANALISADO_IMUNO_EM : ''} — clique para desmarcar`
+            : 'Clique para marcar como analisado';
 
           return `
-            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-amber-50/60 cursor-pointer transition">
+            <tr onclick="openCaseDetail('${idAttr}')" class="${isAnalisadoImuno ? 'bg-emerald-50/40 hover:bg-emerald-50/70' : 'hover:bg-amber-50/60'} cursor-pointer transition">
               <td class="py-3 px-4 font-mono font-bold text-slate-800">${c.CD_USUARIO}</td>
               <td class="py-3 px-4 font-bold text-slate-900">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -8504,9 +8595,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                   ${!c.ASSUMIU_POR && !c.ADMINISTRATIVO ? `<span class="text-slate-400 font-medium">${resolverNomeGerente(c.GERENTE_MEDICO) || '-'}</span>` : ''}
                 </div>
               </td>
-              <td class="py-3 px-4 text-right">
-                <button onclick="openCaseDetail('${idAttr}')" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg transition text-[11px] shadow-xs cursor-pointer">
-                  Ver Ficha ➔
+              <td class="py-3 px-4 text-right" onclick="event.stopPropagation()">
+                <button type="button" onclick="alternarAnalisadoEsteira('${idAttr}', 'imuno', event)" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1.5 cursor-pointer active:scale-95 border ${isAnalisadoImuno ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-300 hover:border-emerald-400 shadow-2xs'}" title="${titleAnalisadoImuno}">
+                  <i class="${isAnalisadoImuno ? 'fa-solid' : 'fa-regular'} fa-circle-check text-[11px]"></i> Analisado
                 </button>
               </td>
             </tr>
@@ -8523,61 +8614,25 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         return true;
       });
 
-      let countOncoPendentes = 0;
-      let countOncoConcluidos = 0;
-      listaOncoEsteira.forEach(c => {
-        if (c.STATUS_ONCOLOGIA === 'CONCLUÍDO') {
-          countOncoConcluidos++;
-        } else {
-          countOncoPendentes++;
-        }
-      });
-
-      // Atualiza o badge principal no topo do botão "Oncológicas" (mostra os casos pendentes de validação na esteira)
       const badgeOncoEl = document.getElementById('badge-rubens-onco');
-      if (badgeOncoEl) badgeOncoEl.innerText = countOncoPendentes;
-
-      // Atualiza badges das pílulas internas
-      const elCountOncoP = document.getElementById('count-onco-pendentes');
-      if (elCountOncoP) elCountOncoP.innerText = countOncoPendentes;
-      const elCountOncoC = document.getElementById('count-onco-concluidos');
-      if (elCountOncoC) elCountOncoC.innerText = countOncoConcluidos;
+      if (badgeOncoEl) badgeOncoEl.innerText = listaOncoEsteira.length;
       const elCountCopiarOnco = document.getElementById('btn-count-copiar-onco');
-      if (elCountCopiarOnco) {
-        elCountCopiarOnco.innerText = filtroAbaOnco === 'concluidos' ? countOncoConcluidos : countOncoPendentes;
-      }
-
-      // Estilização das pílulas internas
-      const baseBtnPillOnco = 'px-3 py-1.5 rounded-xl font-extrabold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer border ';
-      const btnOP = document.getElementById('btn-filtro-onco-pendentes');
-      const btnOC = document.getElementById('btn-filtro-onco-concluidos');
-      if (btnOP) {
-        btnOP.className = baseBtnPillOnco + (filtroAbaOnco === 'pendentes' ? 'border-rose-400 bg-rose-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100');
-      }
-      if (btnOC) {
-        btnOC.className = baseBtnPillOnco + (filtroAbaOnco === 'concluidos' ? 'border-emerald-300 bg-emerald-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100');
-      }
+      if (elCountCopiarOnco) elCountCopiarOnco.innerText = listaOncoEsteira.filter(c => casoCorrespondeBusca(c, q)).length;
 
       const tbodyOnco = document.getElementById('rubens-onco-tbody');
       if (tbodyOnco && currentView === 'rubens_onco') {
-        const listaRubensOnco = listaOncoEsteira.filter(c => {
-          const isConcluido = c.STATUS_ONCOLOGIA === 'CONCLUÍDO';
-          if (filtroAbaOnco === 'concluidos') return isConcluido && casoCorrespondeBusca(c, q);
-          return !isConcluido && casoCorrespondeBusca(c, q);
-        });
+        const listaRubensOnco = listaOncoEsteira.filter(c => casoCorrespondeBusca(c, q));
 
         tbodyOnco.innerHTML = listaRubensOnco.length ? listaRubensOnco.map(c => {
-          const isConcluidoOnco = c.STATUS_ONCOLOGIA === 'CONCLUÍDO';
           const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
           const ultimoDesfecho = c.ULTIMO_DESFECHO || 'Em análise na esteira';
           const idAttr = obterIdAttrCaso(c);
+          const isAnalisadoOnco = Boolean(c.ANALISADO_ONCO);
+          const titleAnalisadoOnco = isAnalisadoOnco
+            ? `Analisado${c.ANALISADO_ONCO_POR ? ' por ' + c.ANALISADO_ONCO_POR : ''}${c.ANALISADO_ONCO_EM ? ' em ' + c.ANALISADO_ONCO_EM : ''} — clique para desmarcar`
+            : 'Clique para marcar como analisado';
           return `
-            <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-rose-50/50 cursor-pointer transition">
-              <td class="py-3 px-4">
-                <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${isConcluidoOnco ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}">
-                  ${isConcluidoOnco ? '✔ CONCLUÍDO MÉDICO' : '⚡ PENDENTE ANÁLISE'}
-                </span>
-              </td>
+            <tr onclick="openCaseDetail('${idAttr}')" class="${isAnalisadoOnco ? 'bg-emerald-50/40 hover:bg-emerald-50/70' : 'hover:bg-rose-50/50'} cursor-pointer transition">
               <td class="py-3 px-4 font-mono font-bold text-slate-800">${c.CD_USUARIO}</td>
               <td class="py-3 px-4 font-bold text-slate-900">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -8605,27 +8660,16 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 </div>
               </td>
               <td class="py-3 px-4 text-slate-700 truncate max-w-xs text-xs">
-                <span class="${isConcluidoOnco ? 'font-bold text-emerald-800' : 'text-slate-600 italic'}">${isConcluidoOnco ? (c.CONCLUIDO_POR_ONCO ? 'Validado por ' + c.CONCLUIDO_POR_ONCO : 'Concluído pela Gestão') : ultimoDesfecho}</span>
+                <span class="text-slate-600 italic">${ultimoDesfecho}</span>
               </td>
               <td class="py-3 px-4 text-right" onclick="event.stopPropagation()">
-                <div class="inline-flex items-center gap-1.5 justify-end">
-                  <button onclick="openCaseDetail('${idAttr}')" class="px-2.5 py-1 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 text-[11px] font-bold rounded-lg transition flex items-center gap-1 shadow-2xs cursor-pointer" title="Verificar prontuário completo">
-                    <i class="fa-solid fa-folder-open text-[10px]"></i> Verificar
-                  </button>
-                  ${!isConcluidoOnco ? `
-                    <button onclick="concluirOncologia('${idAttr}', event)" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition flex items-center gap-1 shadow-xs cursor-pointer" title="Marcar como Concluído pela Gestão Médica">
-                      <i class="fa-solid fa-circle-check text-[10px]"></i> Concluir
-                    </button>
-                  ` : `
-                    <button onclick="reabrirOncologia('${idAttr}', event)" class="px-2 py-1 bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-rose-700 border border-slate-200 text-[10.5px] font-medium rounded-lg transition flex items-center gap-1 cursor-pointer" title="Reabrir validação oncológica">
-                      <i class="fa-solid fa-rotate-left text-[9px]"></i> Reabrir
-                    </button>
-                  `}
-                </div>
+                <button type="button" onclick="alternarAnalisadoEsteira('${idAttr}', 'onco', event)" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1.5 cursor-pointer active:scale-95 border ${isAnalisadoOnco ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-300 hover:border-emerald-400 shadow-2xs'}" title="${titleAnalisadoOnco}">
+                  <i class="${isAnalisadoOnco ? 'fa-solid' : 'fa-regular'} fa-circle-check text-[11px]"></i> Analisado
+                </button>
               </td>
             </tr>
           `;
-        }).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-400 italic">${filtroAbaOnco === 'pendentes' ? 'Nenhum caso oncológico pendente de análise na esteira! 🎉' : (filtroAbaOnco === 'concluidos' ? 'Nenhum caso oncológico concluído pela gestão médica ainda.' : 'Nenhum caso oncológico na esteira com os filtros atuais.')}</td></tr>`;
+        }).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400 italic">Nenhum caso oncológico ativo na esteira no momento.</td></tr>`;
       }
 
       // 5. Renderizar Esteira Médica: Casos Críticos na Esteira (>10 dias)
