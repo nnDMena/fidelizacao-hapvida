@@ -842,7 +842,7 @@
               </div>
             </div>
             
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-3 pt-3 border-t border-slate-200/60 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mt-3 pt-3 border-t border-slate-200/60 text-xs">
               <div>
                 <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400">Código Utente / Carteira</span>
                 <p id="singleDetailUserCode" class="font-mono font-bold text-indigo-700 mt-0.5">-</p>
@@ -850,6 +850,12 @@
               <div>
                 <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400">Plano / Contrato</span>
                 <p id="singleDetailPlan" class="font-semibold text-slate-700 mt-0.5">-</p>
+              </div>
+              <div>
+                <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400">Empresa</span>
+                <p id="singleDetailEmpresa" class="font-semibold text-slate-700 mt-0.5 flex items-center gap-1">
+                  <i class="fa-solid fa-building text-indigo-400 text-[10px] shrink-0"></i> <span id="labelEmpresaText">-</span>
+                </p>
               </div>
               <div>
                 <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400">Filial</span>
@@ -6078,6 +6084,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         c.BASE,
         c.NM_PLANO,
         c.CLASSIFICACAO_PLANO,
+        c.NM_EMPRESA,
         c.GERENTE_MEDICO,
         c.ASSUMIU_POR,
         c.ADMINISTRATIVO,
@@ -7065,6 +7072,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       const elPlan = document.getElementById('singleDetailPlan');
       if (elPlan) elPlan.innerText = currentCase.NM_PLANO || '-';
+
+      const elEmpresaText = document.getElementById('labelEmpresaText');
+      if (elEmpresaText) elEmpresaText.innerText = currentCase.NM_EMPRESA || '-';
 
       const elTipoDemanda = document.getElementById('editCaseTipoDemanda');
       if (elTipoDemanda) elTipoDemanda.value = currentCase.TIPO_DEMANDA || '';
@@ -8326,8 +8336,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             </div>
             <p class="text-[11px] text-slate-500 truncate mt-1">${c.PROCEDIMENTO_AGRUPADO || '-'}</p>
           </div>
-          <div class="text-[10.5px] text-slate-400 truncate flex items-center gap-1">
-            <i class="fa-solid fa-hospital text-[10px]"></i> ${c.NM_PRESTADOR || '-'}
+          <div class="space-y-1">
+            <div class="text-[10.5px] text-slate-400 truncate flex items-center gap-1" title="Prestador: ${c.NM_PRESTADOR || '-'}">
+              <i class="fa-solid fa-hospital text-[10px] shrink-0"></i> <span class="truncate">${c.NM_PRESTADOR || '-'}</span>
+            </div>
+            <div class="text-[10.5px] text-slate-500 font-medium truncate flex items-center gap-1" title="Empresa: ${c.NM_EMPRESA || '-'}">
+              <i class="fa-solid fa-building text-[9.5px] text-indigo-400 shrink-0"></i> <span class="truncate">${c.NM_EMPRESA || '-'}</span>
+            </div>
           </div>
           <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] flex-wrap gap-1">
             <div class="flex items-center gap-1 flex-wrap">
