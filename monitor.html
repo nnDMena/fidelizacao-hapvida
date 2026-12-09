@@ -893,10 +893,21 @@
       const fantasmasInternos = [];
       const isHistAtivoOuHoje = [];
       const sobrasDiasAnteriores = [];
+      const retornadosForaPlanilha = [];
       const porSenhaAtv = new Map();
       const porUserAtv = new Map();
       const ativosPkSet = new Set();
       const ativosSenhaSet = new Set();
+
+      // Detecta se já houve subida de planilha hoje (pelo menos 5 casos ou 30% da fila com DATA_IMPORTACAO/DATA_ATUALIZACAO de hoje)
+      let qtdComCarimboUploadHoje = 0;
+      linhasAtivos.forEach(r => {
+        const d = r.dados || {};
+        if (dataBrasiliaISO(d.DATA_IMPORTACAO) === hojeISO || dataBrasiliaISO(d.DATA_ATUALIZACAO) === hojeISO) {
+          qtdComCarimboUploadHoje++;
+        }
+      });
+      const temUploadHoje = linhasAtivos.length > 0 && qtdComCarimboUploadHoje >= Math.min(5, Math.ceil(linhasAtivos.length * 0.3));
 
       linhasAtivos.forEach(r => {
         const pk = String(r.cd_usuario || '').trim();
@@ -907,9 +918,46 @@
         const ger = String(d.GERENTE_MEDICO || '').trim();
         const hora = formatarHoraBR(r.updated_at);
         const diaUpd = dataBrasiliaISO(r.updated_at);
+        const diaImp = dataBrasiliaISO(d.DATA_IMPORTACAO);
+        const diaAt = dataBrasiliaISO(d.DATA_ATUALIZACAO);
+        const obsTxt = String(d.OBSERVACAO || '');
 
         if (pk) ativosPkSet.add(pk);
         if (s) ativosSenhaSet.add(s);
+
+        // Detector de casos que voltaram para a esteira por erro / aba antiga (fora da subida de planilha de hoje)
+        const motivosRetorno = [];
+        if (temUploadHoje && diaImp !== hojeISO && diaAt !== hojeISO && diaUpd === hojeISO) {
+          motivosRetorno.push('Reinserido hoje fora da planilha (sem carimbo de subida hoje)');
+        }
+        if (Array.isArray(d.PASSAGENS_POR_SENHA) && d.PASSAGENS_POR_SENHA.length) {
+          const temAvisoPlanilha = /hist[oó]rico recente/i.test(obsTxt);
+          for (const snap of d.PASSAGENS_POR_SENHA) {
+            if (!snap || typeof snap !== 'object') continue;
+            const senhaSnap = String(snap.CD_AUTORIZACAO_SENHA || '').trim();
+            const mesmaSenhaSnap = !s || !senhaSnap || senhaSnap === s;
+            const stSnap = String(snap.STATUS_COFRE || '').toUpperCase();
+            if (mesmaSenhaSnap && stSnap.includes('CONCLU') && snap.DATA_FINALIZACAO && !temAvisoPlanilha && diaImp !== hojeISO) {
+              const diaFinSnap = dataBrasiliaISO(snap.DATA_FINALIZACAO);
+              const diaFinBR = diaFinSnap ? diaFinSnap.split('-').reverse().join('/') : '';
+              motivosRetorno.push(`Já finalizado em ${diaFinBR || 'data anterior'} (sem reentrada por planilha)`);
+              break;
+            }
+          }
+        }
+        if (motivosRetorno.length > 0) {
+          retornadosForaPlanilha.push({
+            pk,
+            user: u,
+            senha: s,
+            nome,
+            gerente: ger,
+            assumiu: String(d.ASSUMIU_POR || '').trim(),
+            cor: String(d.COR_SINAL || '').trim(),
+            hora,
+            motivo: motivosRetorno.join(' • ')
+          });
+        }
 
         if (!/^\d+$/.test(pk)) {
           chavesAntigas.push({ pk, user: u, senha: s, nome, gerente: ger, assumiu: d.ASSUMIU_POR || '', hora });
@@ -959,6 +1007,7 @@
 
       linhasCofreHoje.forEach(r => {
         const pk = String(r.cd_usuario || '').trim();
+        if (pk === 'SENHA_CONTROLE_SESSAO_SISTEMA') return;
         if (pk.startsWith('SENHA_')) {
           snapshotsHoje++;
           return;
@@ -1057,6 +1106,7 @@
       const somaEsperada = linhasAtivos.length + finManuaisHoje.length + baixasAutoHoje.length;
       const diferencaBalanco = reaisCofreHoje - somaEsperada;
       const totalCriticos =
+        retornadosForaPlanilha.length +
         fantasmas.length +
         fantasmasInternos.length +
         sumidosHoje.length +
@@ -1088,6 +1138,7 @@
         sumidosHoje,
         isHistAtivoOuHoje,
         sobrasDiasAnteriores,
+        retornadosForaPlanilha,
         finManuaisHoje,
         baixasAutoHoje,
         finSemOperador,
@@ -1564,6 +1615,17 @@
       if (!saudeCache) return;
       const itens = [];
 
+      if (saudeCache.retornadosForaPlanilha.length > 0) {
+        itens.push(`
+          <div class="p-3 rounded-xl bg-rose-950/60 border border-rose-700/80">
+            <p class="font-extrabold text-rose-300 mb-1"><i class="fa-solid fa-rotate-left mr-1"></i> ${saudeCache.retornadosForaPlanilha.length} caso(s) voltaram à esteira fora da planilha</p>
+            <div class="space-y-1 text-[11px] text-rose-200/90 font-mono">
+              ${saudeCache.retornadosForaPlanilha.slice(0, 8).map(x => `<div>${esc(x.user || x.pk)} • ${esc(x.nome || '')} (${esc(x.hora)})</div>`).join('')}
+            </div>
+          </div>
+        `);
+      }
+
       if (saudeCache.fantasmas.length > 0) {
         itens.push(`
           <div class="p-3 rounded-xl bg-rose-950/50 border border-rose-800/70">
@@ -1760,6 +1822,22 @@
       if (boxInt) {
         boxInt.innerHTML = [
           renderLinhaAuditoria(
+            'Casos que voltaram à esteira fora da planilha / por erro',
+            'fa-rotate-left',
+            s.retornadosForaPlanilha.length,
+            'critico',
+            s.retornadosForaPlanilha.map(x => `
+              <div class="text-rose-200 border-b border-rose-900/40 pb-1 last:border-0 last:pb-0">
+                <div>
+                  <span class="font-mono font-bold text-white">${esc(x.user || x.pk)}</span>
+                  • ${esc(x.nome || '-')}
+                  <span class="text-slate-400">• ${esc(x.gerente || '-')}${x.assumiu ? ' • ' + esc(x.assumiu.split(' ')[0]) : ''}${x.cor ? ' • cor ' + esc(x.cor) : ''} • ${esc(x.hora)}</span>
+                </div>
+                <div class="text-[10px] text-rose-300/90">${esc(x.motivo)}</div>
+              </div>
+            `).join('')
+          ),
+          renderLinhaAuditoria(
             'Casos sumidos (EM ANDAMENTO hoje fora de casos_ativos)',
             'fa-person-circle-question',
             s.sumidosHoje.length,
@@ -1870,6 +1948,8 @@
         `*Prova Real:* ${s.totalBruto} ativos + ${s.finManuaisHoje.length} finalizados + ${s.baixasAutoHoje.length} baixas auto = ${s.somaEsperada} (Cofre hoje: ${s.reaisCofreHoje} reais | ${s.snapshotsHoje} snapshots)`,
         '',
         `*Integridade:*`,
+        `• Voltaram à esteira fora da planilha / por erro: ${s.retornadosForaPlanilha.length}`,
+        ...s.retornadosForaPlanilha.slice(0, 10).map(x => `   ↳ ${x.user || x.pk} | ${x.nome || '-'} | ${x.gerente || '-'} (${x.hora}) — ${x.motivo}`),
         `• Sumidos (EM ANDAMENTO fora da fila): ${s.sumidosHoje.length}`,
         `• Fantasmas (concluídos ainda em ativos): ${s.fantasmas.length + s.fantasmasInternos.length}`,
         `• Sobras de dias anteriores: ${s.sobrasDiasAnteriores.length}`,

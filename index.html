@@ -172,6 +172,12 @@
           <i class="fa-solid fa-broom text-[10px]"></i> <span class="hidden sm:inline">Limpar Fila</span>
         </button>
 
+        <!-- Derrubar todas as sessões abertas e forçar atualização + novo login -->
+        <button onclick="forcarReloginTodosSistema()" title="Desconecta todas as outras abas abertas e obriga novo login para atualizar o sistema"
+          class="text-[10px] sm:text-[11px] bg-orange-600 hover:bg-orange-700 text-white font-extrabold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-orange-400 flex items-center gap-1 transition shadow-sm cursor-pointer active:scale-95">
+          <i class="fa-solid fa-power-off text-[10px]"></i> <span class="hidden lg:inline">Derrubar Todos</span>
+        </button>
+
         <!-- Limpar Todo o Histórico do Cofre -->
         <button onclick="verificarSenhaEExecutar('limpar_todo_historico')" title="Apaga permanentemente todo o cofre de histórico na Nuvem" 
           class="text-[10px] sm:text-[11px] bg-rose-700 hover:bg-rose-800 text-white font-extrabold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-rose-500 flex items-center gap-1 transition shadow-sm">
@@ -1501,8 +1507,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       if (msgErro) msgErro.classList.add('hidden');
       operadorAtual = escolhido;
+      const agoraLoginTs = Date.now();
       gravarLocal('hapvida_operador_ativo', operadorAtual);
-      try { sessionStorage.setItem('hapvida_sessao_autenticada', 'true'); } catch (_) {}
+      try {
+        sessionStorage.setItem('hapvida_sessao_autenticada', 'true');
+        sessionStorage.setItem('hapvida_sessao_login_ts', String(agoraLoginTs));
+        sessionStorage.setItem('hapvida_ultimo_relogin_aplicado_ts', String(agoraLoginTs));
+      } catch (_) {}
       atualizarLabelOperador();
       fecharModalOperador();
       agendarAtualizarPresencaOperador(50);
@@ -2652,6 +2663,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }, ms);
     }
 
+    const CHAVE_CONTROLE_SESSAO_NUVEM = 'SENHA_CONTROLE_SESSAO_SISTEMA';
+
     function iniciarOuvintesTempoReal() {
       if (!supabaseClient) return;
 
@@ -2711,6 +2724,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             const cd = payload.new?.cd_usuario || obterIdUnicoCaso(payload.new?.dados);
             const dados = payload.new?.dados;
             if (!cd || !dados) return;
+            if (String(cd).trim() === CHAVE_CONTROLE_SESSAO_NUVEM) {
+              aplicarOrdemDerrubarSessao(dados);
+              return;
+            }
             registrarMovimentoCofre(String(cd).trim(), dados);
           } else if (payload.eventType === 'DELETE') {
             const cd = payload.old?.cd_usuario;
@@ -2740,9 +2757,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         })
         .subscribe();
 
-      // 4. Presença leve em memória (Realtime Presence — zero gravações no Postgres)
+      // 4. Presença leve em memória + Broadcast de controle de sessão (zero gravações no Postgres)
       canalPresencaOperadores = supabaseClient
         .channel('canal_presenca_operadores', { config: { presence: { key: PRESENCA_SESSION_ID } } })
+        .on('broadcast', { event: 'forcar_relogin' }, ({ payload }) => {
+          aplicarOrdemDerrubarSessao(payload);
+        })
         .subscribe((status) => {
           if (status === 'SUBSCRIBED') agendarAtualizarPresencaOperador(100);
         });
@@ -2883,6 +2903,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function registrarSnapshotCamposPorSenha(codigo, dados) {
       if (!dados || typeof dados !== 'object') return;
+      if (codigo && String(codigo).trim() === CHAVE_CONTROLE_SESSAO_NUVEM) return;
       let senha = obterSenhaAutorizacao(dados);
       if (!senha && codigo && String(codigo).trim().startsWith('SENHA_')) {
         senha = normalizarSenhaAutorizacao(String(codigo).trim().slice(6));
@@ -3564,34 +3585,72 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       return Promise.resolve(isAmbienteLocal);
     }
 
+    function removerCasoObsoletoLocalmente(caso) {
+      if (!caso) return;
+      const antes = activeCases.length;
+      activeCases = activeCases.filter(a => !mesmoCaso(a, caso));
+      if (activeCases.length !== antes) {
+        saveState();
+        render();
+      }
+      const status = document.getElementById('statusSalvamentoFicha');
+      if (status && currentCase && mesmoCaso(currentCase, caso)) {
+        status.textContent = 'Caso já finalizado ou removido da esteira — tela atualizada';
+      }
+    }
+
+    async function atualizarCasoAtivoSeExistirNuvem(caso) {
+      if (!caso || (!caso.CD_USUARIO && !obterSenhaAutorizacao(caso))) {
+        return { ok: false, existe: false };
+      }
+      if (!isCloudConnected || !supabaseClient || isAmbienteLocal) {
+        return { ok: true, existe: true };
+      }
+      const chaveAtivo = obterChaveNuvemCaso(caso);
+      if (!chaveAtivo) return { ok: false, existe: false };
+
+      const payload = {
+        dados: limparMetadadosInternosCaso(caso),
+        updated_at: new Date().toISOString()
+      };
+      const { data, error } = await executarComRetryNuvem(() =>
+        supabaseClient
+          .from('casos_ativos')
+          .update(payload)
+          .eq('cd_usuario', chaveAtivo)
+          .select('cd_usuario')
+      );
+      if (error) return { ok: false, existe: false, error };
+      const existe = Array.isArray(data) && data.length > 0;
+      return { ok: true, existe };
+    }
+
     async function sincronizarCasoComNuvem(caso, forcarGravacaoSenha = false) {
       if (!caso || (!caso.CD_USUARIO && !obterSenhaAutorizacao(caso))) return false;
       const chaveAtivo = obterChaveNuvemCaso(caso);
       if (!chaveAtivo) return false;
 
-      // 1. Garante sincronização no cofre (cofre_casos)
-      const promessaCofre = syncToVault(caso, forcarGravacaoSenha);
+      const isAtivoLocal = activeCases.some(a => mesmoCaso(a, caso));
+      const precisaValidarAtivo = isAtivoLocal && !isCasoComDesfechoOuFinalizado(caso);
 
-      // 2. Se for caso ativo da esteira, sincroniza em casos_ativos no Supabase com retry para alertar todos os operadores online via Realtime
-      let okAtivo = true;
-      if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
-        const isAtivo = activeCases.some(a => mesmoCaso(a, caso));
-        if (isAtivo) {
-          const { error } = await executarComRetryNuvem(() => supabaseClient.from('casos_ativos').upsert({
-            cd_usuario: chaveAtivo,
-            dados: limparMetadadosInternosCaso(caso),
-            updated_at: new Date().toISOString()
-          }));
-          if (error) {
-            okAtivo = false;
-            erroOperacaoNuvem('O Supabase não confirmou a atualização da fila ativa.', error);
-          } else {
-            limparErroOperacaoNuvem();
-          }
+      // 1. Se o caso consta como ativo localmente, usa UPDATE (nunca UPSERT) em casos_ativos.
+      //    Assim uma aba antiga sem F5 JAMAIS consegue ressuscitar um caso já finalizado ou removido,
+      //    nem sobrescrever o cofre_casos de volta para EM ANDAMENTO.
+      if (isCloudConnected && supabaseClient && !isAmbienteLocal && precisaValidarAtivo) {
+        const resAtivo = await atualizarCasoAtivoSeExistirNuvem(caso);
+        if (!resAtivo.ok) {
+          erroOperacaoNuvem('O Supabase não confirmou a atualização da fila ativa.', resAtivo.error);
+          return false;
         }
+        if (!resAtivo.existe) {
+          removerCasoObsoletoLocalmente(caso);
+          return false;
+        }
+        limparErroOperacaoNuvem();
       }
-      const okCofre = await promessaCofre;
-      return okAtivo && okCofre;
+
+      // 2. Sincroniza no cofre (cofre_casos) somente após confirmar que não é uma aba obsoleta
+      return await syncToVault(caso, forcarGravacaoSenha);
     }
 
     function persistirItensLogNuvem(cod, itensParaInserir) {
@@ -6307,11 +6366,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         if (currentCase && mesmoCaso(currentCase, c)) {
           currentCase.COR_SINAL = cor || '';
         }
-        syncToVault(c);
         saveState();
-        if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
-          sincronizarCasoComNuvem(c);
-        }
+        sincronizarCasoComNuvem(c);
         render();
       }
     }
@@ -6400,21 +6456,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       // 4. Registra na Linha do Tempo (histórico)
       addImmutableLog(currentCase, `${operadorAtual || 'Operador'} (Troca de Gerente)`, dateStr, textoLog);
 
-      // 5. Salva no cofre (incluindo registro dedicado por CD_AUTORIZACAO_SENHA) e storage
-      syncToVault(currentCase, true);
+      // 5. Salva localmente e sincroniza na nuvem com proteção anti-ressurreição (UPDATE em casos_ativos)
       saveState();
-
-      // 6. Sincroniza casos_ativos no Supabase se conectado e ativo na esteira
-      if (isCloudConnected && supabaseClient && !isAmbienteLocal && idxAtivo !== -1) {
-        try {
-          await supabaseClient.from('casos_ativos').upsert({
-            cd_usuario: obterChaveNuvemCaso(currentCase),
-            dados: limparMetadadosInternosCaso(currentCase),
-            updated_at: new Date().toISOString()
-          });
-        } catch (err) {
-          console.warn('Erro ao sincronizar troca de gerente no Supabase:', err);
-        }
+      try {
+        await sincronizarCasoComNuvem(currentCase, true);
+      } catch (err) {
+        console.warn('Erro ao sincronizar troca de gerente no Supabase:', err);
       }
 
       // 7. Re-renderiza a Linha do Tempo e Filtro de Médicos
@@ -6585,16 +6632,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         renderSingleTimeline();
         atualizarLabelQuemAlterouDemanda();
 
-        syncToVault(currentCase);
         saveState();
-
-        if (isCloudConnected && supabaseClient && !isAmbienteLocal && activeCases.some(a => mesmoCaso(a, currentCase))) {
-          supabaseClient.from('casos_ativos').upsert({
-            cd_usuario: obterChaveNuvemCaso(currentCase),
-            dados: limparMetadadosInternosCaso(currentCase),
-            updated_at: new Date().toISOString()
-          }).then(({ error }) => { if (error) console.error('Erro save caso ativo:', error); });
-        }
+        sincronizarCasoComNuvem(currentCase).catch(err => console.error('Erro save caso ativo:', err));
       }
 
       atualizarEstiloDemanda();
@@ -6624,16 +6663,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         renderSingleTimeline();
         atualizarLabelQuemAlterouDemanda();
 
-        syncToVault(currentCase);
         saveState();
-
-        if (isCloudConnected && supabaseClient && !isAmbienteLocal && activeCases.some(a => mesmoCaso(a, currentCase))) {
-          supabaseClient.from('casos_ativos').upsert({
-            cd_usuario: obterChaveNuvemCaso(currentCase),
-            dados: limparMetadadosInternosCaso(currentCase),
-            updated_at: new Date().toISOString()
-          }).then(({ error }) => { if (error) console.error('Erro save caso ativo:', error); });
-        }
+        sincronizarCasoComNuvem(currentCase).catch(err => console.error('Erro save caso ativo:', err));
       }
 
       atualizarEstiloDemanda();
@@ -7405,8 +7436,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const now = new Date();
       const dateStr = now.toLocaleDateString('pt-BR') + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       addImmutableLog(currentCase, `${operadorAtual} (Andamento)`, dateStr, texto);
-      syncToVault(currentCase);
       saveState();
+      if (activeCases.some(a => mesmoCaso(a, currentCase)) && !isCasoComDesfechoOuFinalizado(currentCase)) {
+        sincronizarCasoComNuvem(currentCase);
+      } else {
+        syncToVault(currentCase);
+      }
       input.value = '';
       renderSingleTimeline();
     }
@@ -7599,23 +7634,20 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (status) status.textContent = 'Salvando…';
       const precisaAtivo = idx !== -1 && !isCasoComDesfechoOuFinalizado(ficha);
       saveState();
-      const salvarCofre = syncToVault(ficha, true);
       try {
-        let resposta = null;
         if (!isAmbienteLocal) {
           if (!isCloudConnected || !supabaseClient) throw new Error('Sem conexão com o Supabase.');
           if (precisaAtivo) {
-            resposta = await executarComRetryNuvem(() => supabaseClient.from('casos_ativos').upsert({
-              cd_usuario: obterChaveNuvemCaso(ficha),
-              dados: limparMetadadosInternosCaso(ficha),
-              updated_at: new Date().toISOString()
-            }));
+            const resAtivo = await atualizarCasoAtivoSeExistirNuvem(ficha);
+            if (!resAtivo.ok) throw resAtivo.error || new Error('Gravação não confirmada.');
+            if (!resAtivo.existe) {
+              removerCasoObsoletoLocalmente(ficha);
+              return;
+            }
           }
-        } else {
-          saveState();
         }
-        const cofreSalvo = await salvarCofre;
-        if (!cofreSalvo || resposta?.error) throw resposta?.error || new Error('Gravação não confirmada.');
+        const cofreSalvo = await syncToVault(ficha, true);
+        if (!cofreSalvo) throw new Error('Gravação não confirmada.');
         if (status && currentCase === ficha) status.textContent = isAmbienteLocal ? 'Modo de teste local' : 'Salvo no Supabase';
       } catch (error) {
         if (status && currentCase === ficha) status.textContent = 'Salvamento não confirmado';
@@ -8917,6 +8949,175 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     window.addEventListener('hashchange', verificarCasoNaURL);
 
     // ==========================================
+    // CONTROLE GLOBAL DE SESSÃO (DERRUBAR TODOS E FORÇAR NOVO LOGIN / ATUALIZAÇÃO)
+    // ==========================================
+    const SESSION_RELOGIN_APPLIED_KEY = 'hapvida_ultimo_relogin_aplicado_ts';
+    const SESSION_LOGIN_TS_KEY = 'hapvida_sessao_login_ts';
+    let executandoDerrubadaSessao = false;
+    let ultimaChecagemControleSessaoMs = 0;
+
+    function lerSessionTs(chave) {
+      try {
+        const val = Number(sessionStorage.getItem(chave) || '0');
+        return Number.isFinite(val) ? val : 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function obterTimestampLoginSessaoAtual() {
+      return lerSessionTs(SESSION_LOGIN_TS_KEY);
+    }
+
+    function aplicarOrdemDerrubarSessao(info) {
+      if (!info || typeof info !== 'object' || executandoDerrubadaSessao) return;
+      const tsOrdem = Number(info.ts || info.FORCE_LOGOUT_TS || 0);
+      if (!Number.isFinite(tsOrdem) || tsOrdem <= 0) return;
+
+      const origem = String(info.origem || info.ORIGEM_SESSAO || '').trim();
+      if (origem && origem === PRESENCA_SESSION_ID) return;
+
+      const ultimoAplicado = lerSessionTs(SESSION_RELOGIN_APPLIED_KEY);
+      const loginTs = obterTimestampLoginSessaoAtual();
+      const referencia = Math.max(ultimoAplicado, loginTs);
+      if (tsOrdem <= referencia) return;
+
+      let autenticadoAgora = false;
+      try { autenticadoAgora = Boolean(sessionStorage.getItem('hapvida_sessao_autenticada')); } catch (_) {}
+      if (!autenticadoAgora && !operadorAtual) {
+        try { sessionStorage.setItem(SESSION_RELOGIN_APPLIED_KEY, String(tsOrdem)); } catch (_) {}
+        return;
+      }
+
+      executandoDerrubadaSessao = true;
+      try {
+        sessionStorage.setItem(SESSION_RELOGIN_APPLIED_KEY, String(tsOrdem));
+        sessionStorage.removeItem('hapvida_sessao_autenticada');
+        sessionStorage.removeItem(SESSION_LOGIN_TS_KEY);
+      } catch (_) {}
+      removerLocal('hapvida_operador_ativo');
+      removerLocal(STORAGE_KEY);
+      operadorAtual = '';
+
+      const quem = String(info.por || info.SOLICITADO_POR || 'Administração').trim();
+      const overlay = document.createElement('div');
+      overlay.id = 'overlay-forcar-relogin';
+      overlay.className = 'fixed inset-0 z-[999999] bg-slate-950/90 backdrop-blur-xs flex items-center justify-center p-4';
+      overlay.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl border border-indigo-200 max-w-md w-full p-6 text-center space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 mx-auto flex items-center justify-center text-xl">
+            <i class="fa-solid fa-arrows-rotate fa-spin"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-slate-900">Atualização do Sistema Solicitada</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            <strong id="lblQuemDerrubouSessao"></strong> solicitou o recarregamento geral da esteira para aplicar a versão mais recente.
+            Você será redirecionado para fazer novo login em instantes…
+          </p>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const elQuem = document.getElementById('lblQuemDerrubouSessao');
+      if (elQuem) elQuem.textContent = quem;
+
+      setTimeout(() => {
+        try {
+          const urlNova = new URL(window.location.href);
+          urlNova.searchParams.set('_v', String(tsOrdem));
+          urlNova.hash = '';
+          window.location.replace(urlNova.toString());
+        } catch (_) {
+          window.location.reload();
+        }
+      }, 900);
+    }
+
+    async function verificarOrdemDerrubarSessaoNuvem(forcar = false) {
+      if (!supabaseClient || !isCloudConnected || isAmbienteLocal || executandoDerrubadaSessao) return;
+      const agora = Date.now();
+      if (!forcar && (agora - ultimaChecagemControleSessaoMs) < 60 * 1000) return;
+      ultimaChecagemControleSessaoMs = agora;
+      try {
+        const { data, error } = await supabaseClient
+          .from('cofre_casos')
+          .select('dados')
+          .eq('cd_usuario', CHAVE_CONTROLE_SESSAO_NUVEM)
+          .maybeSingle();
+        if (!error && data && data.dados) {
+          aplicarOrdemDerrubarSessao(data.dados);
+        }
+      } catch (_) {}
+    }
+
+    async function forcarReloginTodosSistema() {
+      if (!isOperadorAdmin()) {
+        alert('🔒 Acesso Restrito\nApenas Fernando Mena e Vitor Hugo possuem permissão para derrubar as sessões do sistema.');
+        return;
+      }
+      if (isAmbienteLocal || !supabaseClient || !isCloudConnected) {
+        alert('⚠️ Conecte-se ao Supabase em nuvem para enviar a ordem de atualização para a equipe.');
+        return;
+      }
+
+      const confirmou = confirm(
+        '⚠️ Derrubar todas as sessões abertas?\n\n' +
+        'Isso desconectará imediatamente todas as outras abas abertas da equipe, forçando o recarregamento na versão mais recente e um novo login com senha.\n\n' +
+        'Sua aba atual continuará conectada. Deseja continuar?'
+      );
+      if (!confirmou) return;
+
+      const agoraTs = Date.now();
+      const agoraBR = new Date(agoraTs).toLocaleString('pt-BR');
+      try {
+        sessionStorage.setItem(SESSION_RELOGIN_APPLIED_KEY, String(agoraTs));
+        sessionStorage.setItem(SESSION_LOGIN_TS_KEY, String(agoraTs));
+      } catch (_) {}
+
+      const payloadControle = {
+        IS_HISTORICO_SENHA: true,
+        STATUS_COFRE: 'HISTORICO_SENHA',
+        TIPO_CONTROLE: 'FORCE_RELOGIN',
+        FORCE_LOGOUT_TS: agoraTs,
+        SOLICITADO_POR: operadorAtual || 'Administrador',
+        SOLICITADO_EM: agoraBR,
+        ORIGEM_SESSAO: PRESENCA_SESSION_ID
+      };
+
+      try {
+        const { error } = await executarComRetryNuvem(() =>
+          supabaseClient.from('cofre_casos').upsert({
+            cd_usuario: CHAVE_CONTROLE_SESSAO_NUVEM,
+            dados: payloadControle,
+            updated_at: new Date(agoraTs).toISOString()
+          })
+        );
+        if (error) throw error;
+
+        if (canalPresencaOperadores) {
+          try {
+            await canalPresencaOperadores.send({
+              type: 'broadcast',
+              event: 'forcar_relogin',
+              payload: {
+                ts: agoraTs,
+                por: operadorAtual || 'Administrador',
+                origem: PRESENCA_SESSION_ID
+              }
+            });
+          } catch (_) {}
+        }
+
+        alert(
+          '✅ Ordem de atualização enviada!\n\n' +
+          '• Todas as abas abertas na versão atual serão desconectadas e recarregadas automaticamente para novo login.\n' +
+          '• Abas em notebooks adormecidos também serão desconectadas assim que voltarem ao foco.'
+        );
+      } catch (err) {
+        console.error('Erro ao enviar ordem de derrubada de sessões:', err);
+        alert('❌ Não foi possível enviar a ordem para o Supabase: ' + (err?.message || err));
+      }
+    }
+
+    // ==========================================
     // ATUALIZAÇÃO INTELIGENTE (SINCRONIZAÇÃO LEVE + DETECÇÃO AUTOMÁTICA DE NOVA VERSÃO)
     // ==========================================
     let versaoPaginaInicial = null;
@@ -9066,11 +9267,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         atualizarIndicadorLembreteAtualizar();
+        verificarOrdemDerrubarSessaoNuvem(false);
       }
     });
 
     // Inicialização da Aplicação e Conexão Supabase
-    initSupabase().then(verificarCasoNaURL);
+    initSupabase().then(() => {
+      verificarCasoNaURL();
+      verificarOrdemDerrubarSessaoNuvem(true);
+    });
     popularSelectAssumiuCaso();
     popularSelectAdministrativo();
     render();
@@ -9081,6 +9286,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     try { sessaoAutenticada = Boolean(sessionStorage.getItem('hapvida_sessao_autenticada')); } catch (_) {}
     if (!sessaoAutenticada || !operadorAtual) {
       abrirModalOperador();
+    } else if (!obterTimestampLoginSessaoAtual()) {
+      try { sessionStorage.setItem(SESSION_LOGIN_TS_KEY, String(Date.now())); } catch (_) {}
     }
 
     // Suporte a Arrastar e Soltar (Drag & Drop) de planilhas
