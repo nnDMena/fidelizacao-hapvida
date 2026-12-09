@@ -842,7 +842,7 @@
               </div>
             </div>
             
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mt-3 pt-3 border-t border-slate-200/60 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-3 pt-3 border-t border-slate-200/60 text-xs">
               <div>
                 <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400">Código Utente / Carteira</span>
                 <p id="singleDetailUserCode" class="font-mono font-bold text-indigo-700 mt-0.5">-</p>
@@ -852,15 +852,21 @@
                 <p id="singleDetailPlan" class="font-semibold text-slate-700 mt-0.5">-</p>
               </div>
               <div>
+                <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400">Filial</span>
+                <p id="singleDetailBaseText" class="font-extrabold text-indigo-900 mt-0.5 flex items-center gap-1">
+                  <i class="fa-solid fa-building text-indigo-500 text-[11px]"></i> <span id="labelFilialText">-</span>
+                </p>
+              </div>
+              <div>
                 <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400">Empresa</span>
                 <p id="singleDetailEmpresa" class="font-semibold text-slate-700 mt-0.5 flex items-center gap-1">
                   <i class="fa-solid fa-building text-indigo-400 text-[10px] shrink-0"></i> <span id="labelEmpresaText">-</span>
                 </p>
               </div>
-              <div>
-                <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400">Filial</span>
-                <p id="singleDetailBaseText" class="font-extrabold text-indigo-900 mt-0.5 flex items-center gap-1">
-                  <i class="fa-solid fa-building text-indigo-500 text-[11px]"></i> <span id="labelFilialText">-</span>
+              <div class="sm:col-span-2">
+                <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400">Canal de Venda</span>
+                <p id="singleDetailCanalVenda" class="font-semibold text-slate-700 mt-0.5 flex items-center gap-1">
+                  <i class="fa-solid fa-store text-indigo-400 text-[10px] shrink-0"></i> <span id="labelCanalVendaText">-</span>
                 </p>
               </div>
             </div>
@@ -4260,6 +4266,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       NM_EMPRESA: [
         'nmempresa', 'empresa', 'nomeempresa', 'estipulante', 'subfatura'
       ],
+      CANAL_VENDA: [
+        'canaldevenda', 'canalvenda', 'canaldevendas', 'canalvendas',
+        'dscanalvenda', 'nmcanalvenda', 'canalcomercial', 'tipocanalvenda'
+      ],
       CIDADE: [
         'cidade', 'municipio', 'nmmunicipio', 'localidade', 'cidadeprestador'
       ],
@@ -4807,7 +4817,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               // 2. Preenche campos cadastrais se estiverem vazios no sistema
               const camposCadastrais = [
                 'NM_PRESTADOR', 'NM_SOLICITANTE', 'PROCEDIMENTO_AGRUPADO', 'CD_PROCEDIMENTO',
-                'CIDADE', 'UF', 'NM_PLANO', 'NM_EMPRESA', 'TEL_PESSOAL', 'TEL_CLINICA',
+                'CIDADE', 'UF', 'NM_PLANO', 'NM_EMPRESA', 'CANAL_VENDA', 'TEL_PESSOAL', 'TEL_CLINICA',
                 'NM_FILIAL', 'CD_FILIAL', 'FILIAL', 'CLASSIFICACAO_PLANO', 'BASE', 'TIPO_PENDENCIA',
                 'ENF', 'DT_AUTORIZACAO', 'ENTRADA_FIDELIZACAO', 'DT_AUTON'
               ];
@@ -4984,6 +4994,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               NM_PLANO: getVal('NM_PLANO', '-'),
               CLASSIFICACAO_PLANO: getVal('CLASSIFICACAO_PLANO', ''),
               NM_EMPRESA: getVal('NM_EMPRESA', '-'),
+              CANAL_VENDA: getVal('CANAL_VENDA', ''),
               NM_PRESTADOR: getVal('NM_PRESTADOR', '-'),
               PROCEDIMENTO_AGRUPADO: getVal('PROCEDIMENTO_AGRUPADO', '-'),
               CD_PROCEDIMENTO: getVal('CD_PROCEDIMENTO', '-'),
@@ -5392,6 +5403,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             'UF': c.UF || '',
             'NM_PLANO': c.NM_PLANO || '',
             'CLASSIFICACAO_PLANO': c.CLASSIFICACAO_PLANO || c.CLASSIFICACAO || '',
+            'NM_EMPRESA': c.NM_EMPRESA || '',
+            'CANAL_VENDA': c.CANAL_VENDA || c['CANAL DE VENDA'] || '',
             'AREA': c.AREA || '',
             'MACRO_DESFECHO': c.MACRO_DESFECHO || '',
             'MICRO_DESFECHO': c.MICRO_DESFECHO || '',
@@ -6085,6 +6098,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         c.NM_PLANO,
         c.CLASSIFICACAO_PLANO,
         c.NM_EMPRESA,
+        c.CANAL_VENDA,
         c.GERENTE_MEDICO,
         c.ASSUMIU_POR,
         c.ADMINISTRATIVO,
@@ -7075,6 +7089,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       const elEmpresaText = document.getElementById('labelEmpresaText');
       if (elEmpresaText) elEmpresaText.innerText = currentCase.NM_EMPRESA || '-';
+
+      const elCanalVendaText = document.getElementById('labelCanalVendaText');
+      if (elCanalVendaText) elCanalVendaText.innerText = currentCase.CANAL_VENDA || currentCase['CANAL DE VENDA'] || '-';
 
       const elTipoDemanda = document.getElementById('editCaseTipoDemanda');
       if (elTipoDemanda) elTipoDemanda.value = currentCase.TIPO_DEMANDA || '';
