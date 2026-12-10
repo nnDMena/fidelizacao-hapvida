@@ -7958,6 +7958,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (hasVal(c.CLASSIFICACAO_PLANO || c.CLASSIFICACAO)) {
         cabecalho.push(`- Classificação do Plano: ${(c.CLASSIFICACAO_PLANO || c.CLASSIFICACAO).trim()}`);
       }
+      if (hasVal(c.NM_EMPRESA)) {
+        cabecalho.push(`- Empresa: ${String(c.NM_EMPRESA).trim()}`);
+      }
+      const canalVendaTxtCopiar = c.CANAL_VENDA || c['CANAL DE VENDA'] || '';
+      if (hasVal(canalVendaTxtCopiar)) {
+        cabecalho.push(`- Canal de Venda: ${String(canalVendaTxtCopiar).trim()}`);
+      }
       if (hasVal(c.BASE)) {
         cabecalho.push(`- Base: ${c.BASE.trim()}`);
       }
