@@ -138,50 +138,50 @@
     <div class="flex items-center space-x-1.5 sm:space-x-2 ml-auto sm:ml-0">
       <!-- BOTÕES DE DESENVOLVEDOR (EXCLUSIVO FERNANDO MENA E VITOR HUGO) -->
       <div id="containerBotoesAdmin" style="display: none;" class="hidden items-center flex-wrap gap-1 sm:space-x-2">
-        <!-- Botão Subir Planilha do Dia (Conciliação Geral) -->
-        <button onclick="solicitarSubirPlanilha()" class="text-[10px] sm:text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-emerald-500 shadow-sm flex items-center gap-1 transition active:scale-[0.98]" title="Carregar planilha geral do dia com conciliação completa">
+        <!-- Botão Carga Completa (Conciliar — com prévia obrigatória antes de gravar) -->
+        <button onclick="solicitarSubirPlanilha()" class="text-[10px] sm:text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-emerald-500 shadow-sm flex items-center gap-1 transition active:scale-[0.98] cursor-pointer" title="Carga Completa: atualiza a fila com a planilha do dia e dá Baixa Automática nos casos ausentes — exige confirmação na prévia">
           <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
-          <span>Subir Planilha</span>
+          <span>Carga Completa</span>
         </button>
         <input type="file" id="inputPlanilhaDia" accept=".xlsx, .xls, .csv" class="hidden" onchange="executarSubirPlanilha(event)">
 
-        <!-- Botão Adicionar Casos Avulsos (Sem excluir quem já está na esteira ativa) -->
-        <button onclick="solicitarAdicionarCasos()" class="text-[10px] sm:text-[11px] bg-sky-600 hover:bg-sky-700 text-white font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-sky-400 shadow-sm flex items-center gap-1 transition active:scale-[0.98]" title="Adicionar poucos casos avulsos à esteira sem excluir ou arquivar nenhum caso já ativo">
+        <!-- Botão Carga Incremental (Adicionar — sem retirar nenhum caso já ativo) -->
+        <button onclick="solicitarAdicionarCasos()" class="text-[10px] sm:text-[11px] bg-sky-600 hover:bg-sky-700 text-white font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-sky-400 shadow-sm flex items-center gap-1 transition active:scale-[0.98] cursor-pointer" title="Carga Incremental: inclui ou atualiza apenas os casos desta planilha SEM retirar nenhum caso já ativo da esteira">
           <i class="fa-solid fa-file-circle-plus text-xs text-sky-200"></i>
-          <span>Adicionar Casos</span>
+          <span>Carga Incremental</span>
         </button>
         <input type="file" id="inputAdicionarCasos" accept=".xlsx, .xls, .csv" class="hidden" onchange="executarAdicionarCasos(event)">
 
         <!-- Botão Exportar Planilha Base do Histórico -->
-        <button onclick="verificarSenhaEExecutar('baixar_base')" title="Baixar Planilha Base completa com todo o Histórico acumulado (.xlsx)"
+        <button onclick="verificarSenhaEExecutar('baixar_base')" title="Exportar Planilha Base completa com todo o Histórico acumulado (.xlsx)"
           class="text-[10px] sm:text-[11px] bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-amber-400 shadow-sm flex items-center gap-1 transition active:scale-[0.98]">
           <i class="fa-solid fa-download text-xs"></i>
-          <span class="hidden md:inline">Baixar Base</span>
+          <span class="hidden md:inline">Exportar Base</span>
         </button>
 
         <!-- Botão Importar / Sincronizar Base de Histórico -->
-        <button onclick="solicitarRestaurarBase()" class="text-[10px] sm:text-[11px] bg-indigo-800 hover:bg-indigo-700 text-indigo-100 font-bold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-indigo-600 flex items-center gap-1 transition" title="Importar/Mesclar uma Planilha Base de Histórico na Nuvem">
+        <button onclick="solicitarRestaurarBase()" class="text-[10px] sm:text-[11px] bg-indigo-800 hover:bg-indigo-700 text-indigo-100 font-bold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-indigo-600 flex items-center gap-1 transition" title="Restaurar/Mesclar uma Planilha Base de Histórico na Nuvem">
           <i class="fa-solid fa-file-import text-xs text-amber-300"></i>
-          <span class="hidden xl:inline">Restaurar</span>
+          <span class="hidden xl:inline">Restaurar Base</span>
         </button>
         <input type="file" id="inputRestaurarBase" accept=".xlsx, .xls" class="hidden" onchange="executarRestaurarBase(event)">
 
         <!-- Limpar esteira do dia -->
         <button onclick="verificarSenhaEExecutar('limpar_fila')" title="Limpar apenas os casos ativos da esteira na Nuvem" 
           class="text-[10px] sm:text-[11px] bg-indigo-950/80 hover:bg-rose-900 text-indigo-200 hover:text-white px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-indigo-800/80 flex items-center gap-1 transition">
-          <i class="fa-solid fa-broom text-[10px]"></i> <span class="hidden sm:inline">Limpar Fila</span>
+          <i class="fa-solid fa-broom text-[10px]"></i> <span class="hidden sm:inline">Limpar Ativos</span>
         </button>
 
-        <!-- Derrubar todas as sessões abertas e forçar atualização + novo login -->
-        <button onclick="forcarReloginTodosSistema()" title="Desconecta todas as outras abas abertas e obriga novo login para atualizar o sistema"
+        <!-- Encerrar todas as sessões abertas e forçar atualização + novo login -->
+        <button onclick="forcarReloginTodosSistema()" title="Encerra todas as outras abas abertas e obriga novo login para atualizar o sistema"
           class="text-[10px] sm:text-[11px] bg-orange-600 hover:bg-orange-700 text-white font-extrabold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-orange-400 flex items-center gap-1 transition shadow-sm cursor-pointer active:scale-95">
-          <i class="fa-solid fa-power-off text-[10px]"></i> <span class="hidden lg:inline">Derrubar Todos</span>
+          <i class="fa-solid fa-power-off text-[10px]"></i> <span class="hidden lg:inline">Encerrar Sessões</span>
         </button>
 
         <!-- Limpar Todo o Histórico do Cofre -->
         <button onclick="verificarSenhaEExecutar('limpar_todo_historico')" title="Apaga permanentemente todo o cofre de histórico na Nuvem" 
           class="text-[10px] sm:text-[11px] bg-rose-700 hover:bg-rose-800 text-white font-extrabold px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-rose-500 flex items-center gap-1 transition shadow-sm">
-          <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> <span class="hidden xl:inline">Zerar</span>
+          <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> <span class="hidden xl:inline">Resetar Histórico</span>
         </button>
       </div>
 
@@ -1204,6 +1204,84 @@
           </div>
         </div>
 
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PRÉVIA OBRIGATÓRIA DA CARGA COMPLETA (CONCILIAÇÃO) -->
+  <div id="modal-previa-carga" style="display: none;" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 z-[99990] overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-lg shrink-0">
+            <i class="fa-solid fa-clipboard-check"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-extrabold tracking-tight">Prévia da Carga Completa (Conciliar)</h2>
+            <p id="previaCargaSubtitulo" class="text-[11px] text-indigo-200 truncate">Confira o resumo exato antes de gravar na esteira.</p>
+          </div>
+        </div>
+        <button type="button" id="btnFecharPreviaCarga" onclick="fecharModalPreviaCarga()" class="text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer" title="Cancelar">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <!-- Alerta de retirada elevada -->
+        <div id="previaCargaAlertaAlto" class="hidden p-3 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs flex items-start gap-2.5">
+          <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base mt-0.5 shrink-0"></i>
+          <div>
+            <p class="font-extrabold">Atenção: grande volume de retiradas (Baixa Automática)!</p>
+            <p id="previaCargaAlertaAltoTexto" class="text-[11px] text-rose-800 mt-0.5"></p>
+          </div>
+        </div>
+
+        <!-- 4 Cards Principais -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <p class="text-[10px] font-extrabold uppercase text-emerald-700">Incluídos (novos)</p>
+            <p id="previaCountNovos" class="text-2xl font-black text-emerald-700 mt-0.5">0</p>
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+            <p class="text-[10px] font-extrabold uppercase text-sky-700">Mantidos / Atualiz.</p>
+            <p id="previaCountMantidos" class="text-2xl font-black text-sky-700 mt-0.5">0</p>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+            <p class="text-[10px] font-extrabold uppercase text-rose-700">Retirados (Baixa)</p>
+            <p id="previaCountRetirados" class="text-2xl font-black text-rose-700 mt-0.5">0</p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <p class="text-[10px] font-extrabold uppercase text-amber-800">Bloqueados / Ignor.</p>
+            <p id="previaCountBloqueados" class="text-2xl font-black text-amber-700 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- Resumo Fila Antes -> Depois -->
+        <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-600 font-semibold">
+            Esteira ativa atual: <strong id="previaFilaAntes" class="text-slate-900">0</strong> caso(s)
+          </span>
+          <span class="text-slate-600 font-semibold">
+            Nova esteira prevista: <strong id="previaFilaDepois" class="text-indigo-700">0</strong> caso(s)
+          </span>
+        </div>
+
+        <!-- Listas expansíveis de conferência -->
+        <div id="previaCargaListas" class="space-y-2 text-xs"></div>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          <i class="fa-solid fa-shield-halved text-indigo-500 mr-1"></i>
+          Nenhuma alteração foi feita ainda na esteira ou no Supabase. Para apenas adicionar casos sem retirar os anteriores, clique em <strong>Cancelar</strong> e use <strong>Carga Incremental (Adicionar)</strong>.
+        </p>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5">
+        <button type="button" id="btnCancelarPreviaCarga" onclick="fecharModalPreviaCarga()" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs border border-slate-300 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="btnConfirmarPreviaCarga" onclick="confirmarPreviaCargaCompleta()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-wait text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5 transition cursor-pointer active:scale-95">
+          <i class="fa-solid fa-check-double text-[11px]"></i> Confirmar Carga Completa
+        </button>
       </div>
     </div>
   </div>
@@ -4697,6 +4775,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           const codigosAtualizadosSet = new Set();
           const nomesAtualizadosSet = new Set();
           const logsPendentesNuvem = [];
+          const logsPlanilhaPlanejados = [];
           const hojeStrBR = getHojeBrasiliaStr();
 
           dataRows.forEach((row) => {
@@ -4750,10 +4829,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             const obsAdmPlan = getVal('OBS_ADM');
             const obsGeralPlan = getVal('OBSERVACAO');
 
-            if (obsMedPlan) { const lg = addImmutableLog(chaveLogLinha, 'Médico (Planilha)', dataHoje, obsMedPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
-            if (obsEnfPlan) { const lg = addImmutableLog(chaveLogLinha, 'Enfermagem (Planilha)', dataHoje, obsEnfPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
-            if (obsAdmPlan) { const lg = addImmutableLog(chaveLogLinha, 'ADM (Planilha)', dataHoje, obsAdmPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
-            if (obsGeralPlan) { const lg = addImmutableLog(chaveLogLinha, 'Observação (Planilha)', dataHoje, obsGeralPlan, {}, true); if (lg) logsPendentesNuvem.push(lg); }
+            if (obsMedPlan) logsPlanilhaPlanejados.push({ chave: chaveLogLinha, autor: 'Médico (Planilha)', data: dataHoje, texto: obsMedPlan });
+            if (obsEnfPlan) logsPlanilhaPlanejados.push({ chave: chaveLogLinha, autor: 'Enfermagem (Planilha)', data: dataHoje, texto: obsEnfPlan });
+            if (obsAdmPlan) logsPlanilhaPlanejados.push({ chave: chaveLogLinha, autor: 'ADM (Planilha)', data: dataHoje, texto: obsAdmPlan });
+            if (obsGeralPlan) logsPlanilhaPlanejados.push({ chave: chaveLogLinha, autor: 'Observação (Planilha)', data: dataHoje, texto: obsGeralPlan });
 
             const casoPorCodigo = normCod ? mapaCasosPorCodigo.get(normCod) : null;
             const listaHistSenha = normSenha ? (mapaHistoricoPorSenha.get(normSenha) || []) : [];
@@ -5084,13 +5163,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
           // -------------------------------------------------------------
           // GRUPO 3: CASOS QUE ESTAVAM NA FILA E NÃO VIERAM NA PLANILHA NOVA
-          // (Apenas no Modo Geral. No Modo Incremental/Avulso, a esteira é 100% preservada!)
+          // (Apenas no Modo Carga Completa. Na Carga Incremental, nenhum caso anterior é retirado!)
+          // OBS: Nesta etapa apenas identifica os candidatos sem mutar nada antes da confirmação.
           // -------------------------------------------------------------
           let casosQueSumiram = [];
           if (!isModoIncremental) {
             casosQueSumiram = activeCases.filter(c => {
-              // Se já foi concluído definitivamente no cofre, não sobrescreve com Baixa Automática
-              // (a linha remanescente em casos_ativos será removida normalmente em pksParaRemover)
               if (isCasoJaConcluidoNoCofre(c)) return false;
               const sAtv = obterSenhaAutorizacao(c);
               if (sAtv) {
@@ -5100,34 +5178,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               const kNm = normalizarNomeBusca(c.NM_USUARIO);
               return (!kCod || !codigosAtualizadosSet.has(kCod)) && (!kNm || !nomesAtualizadosSet.has(kNm));
             });
-
-            const agora = new Date();
-            const agoraStr = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-            casosQueSumiram.forEach(c => {
-              salvarSnapshotPorSenhaNoCaso(c);
-              c.FINALIZACAO_SIGO = '';
-              c.DESFECHO = c.DESFECHO || 'Cancelado / Não Consta em Planilha';
-              c.MICRO_DESFECHO = c.MICRO_DESFECHO || c.DESFECHO;
-              c.BAIXA_AUTOMATICA = true;
-              c.STATUS_COFRE = 'ARQUIVADO (BAIXA AUTOMÁTICA)';
-              c.DATA_FINALIZACAO = agora.toISOString();
-              c.FINALIZADO_EM_TS = agora.getTime();
-              c.ULTIMO_DESFECHO = c.DESFECHO || 'Cancelado / Não Consta em Planilha';
-
-              const lg = addImmutableLog(
-                c,
-                'Sistema (Conciliação Planilha)',
-                agoraStr,
-                '📋 [BAIXA AUTOMÁTICA]: Caso retirado da esteira pois não constava na nova planilha carregada.',
-                { desfecho: c.DESFECHO, sigo: '' },
-                true
-              );
-              if (lg) logsPendentesNuvem.push(lg);
-            });
           }
-
-          removerLocal('hapvida_fila_limpa_manual');
 
           // Deduplica os casos da planilha por CD_AUTORIZACAO_SENHA (fallback CD_USUARIO)
           // permitindo 2 ou mais guias simultâneas do mesmo beneficiário com senhas diferentes na esteira ativa
@@ -5143,7 +5194,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
           // Regra: só impede de subir se a mesma senha já foi finalizada na data de HOJE (Brasília).
           // Guias finalizadas em dias anteriores podem retornar normalmente para a esteira.
-          const listaPlanilha = [];
+          const listaPlanilhaInicial = [];
           const mapaIgnoradosHoje = new Map();
           const mapaIgnoradosConcluidos = new Map();
           todosPlanilha.forEach(c => {
@@ -5154,166 +5205,251 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 mapaIgnoradosConcluidos.set(idUnico, c);
               }
             } else {
-              listaPlanilha.push(c);
+              listaPlanilhaInicial.push(c);
             }
           });
 
-          // Guarda snapshot anterior do cofre local para reverter caso alguma guia seja bloqueada por P0001 em tempo real
-          const snapshotsCofreAntes = new Map();
-          listaPlanilha.forEach(c => {
-            const idUnico = obterIdUnicoCaso(c);
-            if (idUnico && vaultCases[idUnico]) {
-              snapshotsCofreAntes.set(idUnico, { ...vaultCases[idUnico] });
-            }
+          // Classifica para o resumo de prévia: Mantidos/Atualizados (já ativos) vs Incluídos (novos na fila)
+          const incluidosNovos = [];
+          const mantidosAtualizados = [];
+          listaPlanilhaInicial.forEach(c => {
+            const s = obterSenhaAutorizacao(c);
+            const kCod = normalizarChaveBusca(c.CD_USUARIO);
+            const kNm = normalizarNomeBusca(c.NM_USUARIO);
+            const jaAtivo = s
+              ? senhasAtivasAntes.has(s)
+              : ((kCod && codigosAtivosAntes.has(kCod)) || (kNm && nomesAtivosAntes.has(kNm)));
+            if (jaAtivo) mantidosAtualizados.push(c);
+            else incluidosNovos.push(c);
           });
 
-          // Atualiza o cofre em memória: baixas automáticas primeiro, depois casos ativáveis da planilha
-          // (cada senha ocupa sua própria chave, nunca sobrescrevendo outra senha do mesmo beneficiário)
-          const carimboLocal = new Date().toLocaleString('pt-BR');
-          const carimboISO = new Date().toISOString();
-          const mapaCofreLote = new Map();
-          [...casosQueSumiram, ...listaPlanilha].forEach(c => {
-            const idUnico = obterIdUnicoCaso(c);
-            if (!idUnico) return;
-            const payloadCofre = { ...limparMetadadosInternosCaso(c), ULTIMA_ATUALIZACAO: carimboLocal };
-            registrarMovimentoCofre(idUnico, { ...payloadCofre });
-            mapaCofreLote.set(idUnico, {
-              cd_usuario: idUnico,
-              dados: payloadCofre,
-              updated_at: carimboISO
-            });
-            const sLote = obterSenhaAutorizacao(c);
-            if (sLote && temDadosOperadorEsquerda(c)) {
-              const snapSenhaLote = extrairRegistroCamposPorSenha(c);
-              if (snapSenhaLote) {
-                historicoCamposPorSenha.set(sLote, snapSenhaLote);
-                mapaCofreLote.set('SENHA_' + sLote, {
-                  cd_usuario: 'SENHA_' + sLote,
-                  dados: snapSenhaLote,
-                  updated_at: carimboISO
-                });
-              }
-            }
-          });
-
-          // Se estiver conectado na Nuvem, sincroniza EM LOTES resilientes (divide automaticamente se 1 guia
-          // bater na trava P0001 do Supabase, sem derrubar o lote inteiro nem apagar a esteira em caso de falha real)
-          let totalErrosNuvem = 0;
-          let listaPlanilhaEfetiva = listaPlanilha;
-          if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
-            const rowsCofre = Array.from(mapaCofreLote.values());
-            const rowsAtivos = listaPlanilha.map(c => ({
-              cd_usuario: obterIdUnicoCaso(c),
-              dados: limparMetadadosInternosCaso(c),
-              updated_at: carimboISO
-            }));
-
-            const resCofre = await upsertEmLotesNuvem('cofre_casos', rowsCofre, 25);
-            const bloqueadosCofreSet = new Set(
-              (resCofre.bloqueados || [])
-                .map(k => String(k || '').replace(/^SENHA_/i, '').trim())
-                .filter(Boolean)
-            );
-            const rowsAtivosFiltrados = bloqueadosCofreSet.size > 0
-              ? rowsAtivos.filter(r => !bloqueadosCofreSet.has(String(r.cd_usuario || '').trim()))
-              : rowsAtivos;
-            const resAtivos = await upsertEmLotesNuvem('casos_ativos', rowsAtivosFiltrados, 25);
-            totalErrosNuvem += resCofre.erros + resAtivos.erros;
-
-            // Qualquer guia bloqueada por P0001 durante o envio é ignorada sem afetar as demais
-            const idsBloqueadosNuvem = new Set([
-              ...bloqueadosCofreSet,
-              ...(resAtivos.bloqueados || []).map(k => String(k || '').replace(/^SENHA_/i, '').trim()).filter(Boolean)
-            ]);
-            if (idsBloqueadosNuvem.size > 0) {
-              listaPlanilhaEfetiva = listaPlanilha.filter(c => {
-                const idUnico = obterIdUnicoCaso(c);
-                if (idUnico && idsBloqueadosNuvem.has(idUnico)) {
+          const efetivarGravacaoPlanilha = async () => {
+            // Revalida casos finalizados hoje caso alguma guia tenha sido concluída enquanto a prévia estava aberta
+            const listaPlanilha = [];
+            listaPlanilhaInicial.forEach(c => {
+              const idUnico = obterIdUnicoCaso(c);
+              if (isCasoJaConcluidoNoCofre(c, true)) {
+                if (idUnico) {
+                  mapaIgnoradosHoje.set(idUnico, c);
                   mapaIgnoradosConcluidos.set(idUnico, c);
-                  if (snapshotsCofreAntes.has(idUnico)) {
-                    registrarMovimentoCofre(idUnico, snapshotsCofreAntes.get(idUnico));
-                  } else {
-                    registrarMovimentoCofre(idUnico, null);
-                  }
-                  return false;
                 }
-                return true;
+              } else {
+                listaPlanilha.push(c);
+              }
+            });
+
+            // Aplica logs planejados da planilha somente após confirmação
+            logsPlanilhaPlanejados.forEach(itemLog => {
+              const lg = addImmutableLog(itemLog.chave, itemLog.autor, itemLog.data, itemLog.texto, {}, true);
+              if (lg) logsPendentesNuvem.push(lg);
+            });
+
+            // Aplica Baixa Automática nos retirados somente após confirmação (e ignorando quem foi finalizado no intervalo)
+            const casosRetiradosEfetivos = !isModoIncremental
+              ? casosQueSumiram.filter(c => !isCasoJaConcluidoNoCofre(c))
+              : [];
+
+            if (casosRetiradosEfetivos.length > 0) {
+              const agora = new Date();
+              const agoraStr = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+              casosRetiradosEfetivos.forEach(c => {
+                salvarSnapshotPorSenhaNoCaso(c);
+                c.FINALIZACAO_SIGO = '';
+                c.DESFECHO = c.DESFECHO || 'Cancelado / Não Consta em Planilha';
+                c.MICRO_DESFECHO = c.MICRO_DESFECHO || c.DESFECHO;
+                c.BAIXA_AUTOMATICA = true;
+                c.STATUS_COFRE = 'ARQUIVADO (BAIXA AUTOMÁTICA)';
+                c.DATA_FINALIZACAO = agora.toISOString();
+                c.FINALIZADO_EM_TS = agora.getTime();
+                c.ULTIMO_DESFECHO = c.DESFECHO || 'Cancelado / Não Consta em Planilha';
+
+                const lg = addImmutableLog(
+                  c,
+                  'Sistema (Conciliação Planilha)',
+                  agoraStr,
+                  '📋 [BAIXA AUTOMÁTICA]: Caso retirado da esteira pois não constava na nova planilha carregada.',
+                  { desfecho: c.DESFECHO, sigo: '' },
+                  true
+                );
+                if (lg) logsPendentesNuvem.push(lg);
               });
             }
 
-            if (resAtivos.erros === 0) {
-              const idsPlanilhaSet = new Set(listaPlanilhaEfetiva.map(c => obterIdUnicoCaso(c)).filter(Boolean));
-              let pksParaRemover = [];
-              if (!isModoIncremental) {
-                pksParaRemover = [...new Set(
-                  activeCases
-                    .map(c => obterChaveNuvemCaso(c))
-                    .filter(pk => pk && !idsPlanilhaSet.has(pk))
-                )];
+            removerLocal('hapvida_fila_limpa_manual');
+
+            // Guarda snapshot anterior do cofre local para reverter caso alguma guia seja bloqueada por P0001 em tempo real
+            const snapshotsCofreAntes = new Map();
+            listaPlanilha.forEach(c => {
+              const idUnico = obterIdUnicoCaso(c);
+              if (idUnico && vaultCases[idUnico]) {
+                snapshotsCofreAntes.set(idUnico, { ...vaultCases[idUnico] });
+              }
+            });
+
+            // Atualiza o cofre em memória: baixas automáticas primeiro, depois casos ativáveis da planilha
+            // (cada senha ocupa sua própria chave, nunca sobrescrevendo outra senha do mesmo beneficiário)
+            const carimboLocal = new Date().toLocaleString('pt-BR');
+            const carimboISO = new Date().toISOString();
+            const mapaCofreLote = new Map();
+            [...casosRetiradosEfetivos, ...listaPlanilha].forEach(c => {
+              const idUnico = obterIdUnicoCaso(c);
+              if (!idUnico) return;
+              const payloadCofre = { ...limparMetadadosInternosCaso(c), ULTIMA_ATUALIZACAO: carimboLocal };
+              registrarMovimentoCofre(idUnico, { ...payloadCofre });
+              mapaCofreLote.set(idUnico, {
+                cd_usuario: idUnico,
+                dados: payloadCofre,
+                updated_at: carimboISO
+              });
+              const sLote = obterSenhaAutorizacao(c);
+              if (sLote && temDadosOperadorEsquerda(c)) {
+                const snapSenhaLote = extrairRegistroCamposPorSenha(c);
+                if (snapSenhaLote) {
+                  historicoCamposPorSenha.set(sLote, snapSenhaLote);
+                  mapaCofreLote.set('SENHA_' + sLote, {
+                    cd_usuario: 'SENHA_' + sLote,
+                    dados: snapSenhaLote,
+                    updated_at: carimboISO
+                  });
+                }
+              }
+            });
+
+            // Se estiver conectado na Nuvem, sincroniza EM LOTES resilientes (divide automaticamente se 1 guia
+            // bater na trava P0001 do Supabase, sem derrubar o lote inteiro nem apagar a esteira em caso de falha real)
+            let totalErrosNuvem = 0;
+            let listaPlanilhaEfetiva = listaPlanilha;
+            if (isCloudConnected && supabaseClient && !isAmbienteLocal) {
+              const rowsCofre = Array.from(mapaCofreLote.values());
+              const rowsAtivos = listaPlanilha.map(c => ({
+                cd_usuario: obterIdUnicoCaso(c),
+                dados: limparMetadadosInternosCaso(c),
+                updated_at: carimboISO
+              }));
+
+              const resCofre = await upsertEmLotesNuvem('cofre_casos', rowsCofre, 25);
+              const bloqueadosCofreSet = new Set(
+                (resCofre.bloqueados || [])
+                  .map(k => String(k || '').replace(/^SENHA_/i, '').trim())
+                  .filter(Boolean)
+              );
+              const rowsAtivosFiltrados = bloqueadosCofreSet.size > 0
+                ? rowsAtivos.filter(r => !bloqueadosCofreSet.has(String(r.cd_usuario || '').trim()))
+                : rowsAtivos;
+              const resAtivos = await upsertEmLotesNuvem('casos_ativos', rowsAtivosFiltrados, 25);
+              totalErrosNuvem += resCofre.erros + resAtivos.erros;
+
+              // Qualquer guia bloqueada por P0001 durante o envio é ignorada sem afetar as demais
+              const idsBloqueadosNuvem = new Set([
+                ...bloqueadosCofreSet,
+                ...(resAtivos.bloqueados || []).map(k => String(k || '').replace(/^SENHA_/i, '').trim()).filter(Boolean)
+              ]);
+              if (idsBloqueadosNuvem.size > 0) {
+                listaPlanilhaEfetiva = listaPlanilha.filter(c => {
+                  const idUnico = obterIdUnicoCaso(c);
+                  if (idUnico && idsBloqueadosNuvem.has(idUnico)) {
+                    mapaIgnoradosConcluidos.set(idUnico, c);
+                    if (snapshotsCofreAntes.has(idUnico)) {
+                      registrarMovimentoCofre(idUnico, snapshotsCofreAntes.get(idUnico));
+                    } else {
+                      registrarMovimentoCofre(idUnico, null);
+                    }
+                    return false;
+                  }
+                  return true;
+                });
+              }
+
+              if (resAtivos.erros === 0) {
+                const idsPlanilhaSet = new Set(listaPlanilhaEfetiva.map(c => obterIdUnicoCaso(c)).filter(Boolean));
+                let pksParaRemover = [];
+                if (!isModoIncremental) {
+                  pksParaRemover = [...new Set(
+                    activeCases
+                      .map(c => obterChaveNuvemCaso(c))
+                      .filter(pk => pk && !idsPlanilhaSet.has(pk))
+                  )];
+                } else {
+                  // Em modo incremental, limpa apenas eventual chave legada (CD_USUARIO) migrada para CD_AUTORIZACAO_SENHA
+                  pksParaRemover = [...new Set(
+                    activeCases
+                      .filter(c => idsPlanilhaSet.has(obterIdUnicoCaso(c)) && obterChaveNuvemCaso(c) !== obterIdUnicoCaso(c))
+                      .map(c => obterChaveNuvemCaso(c))
+                      .filter(Boolean)
+                  )];
+                }
+                if (pksParaRemover.length > 0) {
+                  const resDel = await deleteEmLotesNuvem('casos_ativos', pksParaRemover, 50);
+                  totalErrosNuvem += resDel.erros;
+                }
+              }
+
+              if (logsPendentesNuvem.length > 0) {
+                await enviarLogsEmLoteControlado(logsPendentesNuvem, 5);
+              }
+
+              if (totalErrosNuvem > 0) {
+                erroOperacaoNuvem('Alguns lotes apresentaram instabilidade na nuvem durante a importação.', resAtivos.ultimoErro || resCofre.ultimoErro);
               } else {
-                // Em modo incremental, limpa apenas eventual chave legada (CD_USUARIO) migrada para CD_AUTORIZACAO_SENHA
-                pksParaRemover = [...new Set(
-                  activeCases
-                    .filter(c => idsPlanilhaSet.has(obterIdUnicoCaso(c)) && obterChaveNuvemCaso(c) !== obterIdUnicoCaso(c))
-                    .map(c => obterChaveNuvemCaso(c))
-                    .filter(Boolean)
-                )];
-              }
-              if (pksParaRemover.length > 0) {
-                const resDel = await deleteEmLotesNuvem('casos_ativos', pksParaRemover, 50);
-                totalErrosNuvem += resDel.erros;
+                limparErroOperacaoNuvem();
               }
             }
 
-            if (logsPendentesNuvem.length > 0) {
-              await enviarLogsEmLoteControlado(logsPendentesNuvem, 5);
+            const ignoradosConcluidos = Array.from(mapaIgnoradosConcluidos.values());
+            const qtdFinalizadosHoje = mapaIgnoradosHoje.size;
+            const qtdBloqueadosBanco = Math.max(0, ignoradosConcluidos.length - qtdFinalizadosHoje);
+            if (ignoradosConcluidos.length > 0) {
+              console.info(
+                `Importação: ${qtdFinalizadosHoje} finalizado(s) hoje + ${qtdBloqueadosBanco} bloqueado(s) pela trigger P0001 do Supabase mantidos fora da esteira:`,
+                ignoradosConcluidos.map(c => `${c.CD_USUARIO || ''} (Senha ${obterSenhaAutorizacao(c) || '-'}) - ${c.NM_USUARIO || ''}`)
+              );
+            }
+            let resumoIgnorados = '';
+            if (qtdFinalizadosHoje > 0) {
+              resumoIgnorados += `\n• ⏭️ Finalizados hoje (não reabertos): ${qtdFinalizadosHoje} caso(s)`;
+            }
+            if (qtdBloqueadosBanco > 0) {
+              resumoIgnorados += `\n• 🔒 Bloqueados pela trava P0001 do Supabase (dias anteriores): ${qtdBloqueadosBanco} caso(s)`;
             }
 
-            if (totalErrosNuvem > 0) {
-              erroOperacaoNuvem('Alguns lotes apresentaram instabilidade na nuvem durante a importação.', resAtivos.ultimoErro || resCofre.ultimoErro);
+            if (isModoIncremental) {
+              // Carga Incremental (Adicionar): MANTÉM todos os casos da esteira ativa e adiciona/atualiza os novos por senha
+              const mapaFinal = new Map();
+              activeCases.forEach(c => {
+                const idUnico = obterIdUnicoCaso(c);
+                if (idUnico && !mapaIgnoradosConcluidos.has(idUnico)) mapaFinal.set(idUnico, c);
+              });
+              listaPlanilhaEfetiva.forEach(c => {
+                const idUnico = obterIdUnicoCaso(c);
+                if (idUnico) mapaFinal.set(idUnico, c);
+              });
+              activeCases = Array.from(mapaFinal.values());
+              saveState();
+              render();
+              alert(`✅ Carga Incremental Concluída!\n\n• Incluídos / Atualizados: ${listaPlanilhaEfetiva.length}${resumoIgnorados}\n• Total atual na Esteira Ativa: ${activeCases.length}\n• 🛡️ Nenhum caso anterior da esteira foi retirado!\n${isCloudConnected ? (totalErrosNuvem === 0 ? '☁️ Sincronizados na Nuvem em lote para todos!' : '⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.') : '⚠️ Salvos localmente.'}`);
             } else {
-              limparErroOperacaoNuvem();
+              // Carga Completa (Conciliação diária confirmada na prévia)
+              activeCases = listaPlanilhaEfetiva;
+              saveState();
+              render();
+              alert("✅ Carga Completa (Conciliação) Concluída!\n\n• Casos na Esteira Ativa: " + activeCases.length + " (Incluídos: " + incluidosNovos.length + " | Mantidos/Atualizados: " + mantidosAtualizados.length + ")" + resumoIgnorados + "\n• Retirados (Baixa Automática): " + casosRetiradosEfetivos.length + " caso(s) arquivado(s) no Cofre\n" + (isCloudConnected ? (totalErrosNuvem === 0 ? "☁️ Sincronizados na Nuvem em lote!" : "⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.") : "⚠️ Salvos localmente."));
             }
-          }
-
-          const ignoradosConcluidos = Array.from(mapaIgnoradosConcluidos.values());
-          const qtdFinalizadosHoje = mapaIgnoradosHoje.size;
-          const qtdBloqueadosBanco = Math.max(0, ignoradosConcluidos.length - qtdFinalizadosHoje);
-          if (ignoradosConcluidos.length > 0) {
-            console.info(
-              `Importação: ${qtdFinalizadosHoje} finalizado(s) hoje + ${qtdBloqueadosBanco} bloqueado(s) pela trigger P0001 do Supabase mantidos fora da esteira:`,
-              ignoradosConcluidos.map(c => `${c.CD_USUARIO || ''} (Senha ${obterSenhaAutorizacao(c) || '-'}) - ${c.NM_USUARIO || ''}`)
-            );
-          }
-          let resumoIgnorados = '';
-          if (qtdFinalizadosHoje > 0) {
-            resumoIgnorados += `\n• ⏭️ Finalizados hoje (não reabertos): ${qtdFinalizadosHoje} caso(s)`;
-          }
-          if (qtdBloqueadosBanco > 0) {
-            resumoIgnorados += `\n• 🔒 Bloqueados pela trava P0001 do Supabase (dias anteriores): ${qtdBloqueadosBanco} caso(s)`;
-          }
+          };
 
           if (isModoIncremental) {
-            // Modo Incremental (Casos Avulsos): MANTÉM todos os casos da esteira ativa e adiciona/atualiza os novos por senha
-            const mapaFinal = new Map();
-            activeCases.forEach(c => {
-              const idUnico = obterIdUnicoCaso(c);
-              if (idUnico && !mapaIgnoradosConcluidos.has(idUnico)) mapaFinal.set(idUnico, c);
-            });
-            listaPlanilhaEfetiva.forEach(c => {
-              const idUnico = obterIdUnicoCaso(c);
-              if (idUnico) mapaFinal.set(idUnico, c);
-            });
-            activeCases = Array.from(mapaFinal.values());
-            saveState();
-            render();
-            alert(`✅ Casos Adicionados com Sucesso!\n\n• Casos avulsos processados: ${listaPlanilhaEfetiva.length}${resumoIgnorados}\n• Total atual na Esteira Ativa: ${activeCases.length}\n• 🛡️ Nenhum caso anterior da esteira foi excluído!\n${isCloudConnected ? (totalErrosNuvem === 0 ? '☁️ Sincronizados na Nuvem em lote para todos!' : '⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.') : '⚠️ Salvos localmente.'}`);
+            await efetivarGravacaoPlanilha();
           } else {
-            // Modo Geral (Conciliação diária completa)
-            activeCases = listaPlanilhaEfetiva;
-            saveState();
-            render();
-            alert("✅ Conciliação Concluída!\n\n• Casos na Esteira Ativa: " + activeCases.length + " (Novos + Repetidos Atualizados)" + resumoIgnorados + "\n• Baixados para o Histórico (Grupo 3): " + casosQueSumiram.length + " casos arquivados (não constam na nova planilha)\n" + (isCloudConnected ? (totalErrosNuvem === 0 ? "☁️ Sincronizados na Nuvem em lote!" : "⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.") : "⚠️ Salvos localmente."));
+            abrirModalPreviaCarga({
+              nomeArquivo: file.name || 'Planilha',
+              nomeAba: (abaEscolhidaObj && abaEscolhidaObj.sheetName) ? abaEscolhidaObj.sheetName : '',
+              totalAtivosAntes: activeCases.length,
+              incluidosNovos,
+              mantidosAtualizados,
+              casosQueSumiram,
+              bloqueadosHoje: Array.from(mapaIgnoradosHoje.values()),
+              onConfirmar: efetivarGravacaoPlanilha
+            });
           }
         } catch (err) {
           console.error(err);
@@ -5325,6 +5461,129 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }
       };
       reader.readAsArrayBuffer(file);
+    }
+
+    let planoCargaPendente = null;
+    let executandoConfirmacaoCarga = false;
+
+    function abrirModalPreviaCarga(resumo) {
+      planoCargaPendente = resumo || null;
+      const modal = document.getElementById('modal-previa-carga');
+      if (!modal || !planoCargaPendente) return;
+
+      const {
+        nomeArquivo, nomeAba, totalAtivosAntes,
+        incluidosNovos, mantidosAtualizados, casosQueSumiram, bloqueadosHoje
+      } = planoCargaPendente;
+
+      const elSub = document.getElementById('previaCargaSubtitulo');
+      if (elSub) {
+        elSub.textContent = `Arquivo: ${nomeArquivo}${nomeAba ? ' • Aba: ' + nomeAba : ''}`;
+      }
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt('previaCountNovos', incluidosNovos.length);
+      setTxt('previaCountMantidos', mantidosAtualizados.length);
+      setTxt('previaCountRetirados', casosQueSumiram.length);
+      setTxt('previaCountBloqueados', bloqueadosHoje.length);
+      setTxt('previaFilaAntes', totalAtivosAntes);
+      setTxt('previaFilaDepois', incluidosNovos.length + mantidosAtualizados.length);
+
+      const boxAlerta = document.getElementById('previaCargaAlertaAlto');
+      const txtAlerta = document.getElementById('previaCargaAlertaAltoTexto');
+      const percRetirados = totalAtivosAntes > 0 ? Math.round((casosQueSumiram.length / totalAtivosAntes) * 100) : 0;
+      if (boxAlerta && txtAlerta) {
+        if (casosQueSumiram.length > 0 && percRetirados >= 30) {
+          txtAlerta.textContent = `${casosQueSumiram.length} de ${totalAtivosAntes} casos ativos (${percRetirados}%) serão retirados por Baixa Automática. Confirme se esta é realmente a planilha completa do dia e não uma planilha parcial.`;
+          boxAlerta.classList.remove('hidden');
+        } else {
+          boxAlerta.classList.add('hidden');
+        }
+      }
+
+      const renderListaExpansivel = (titulo, corCls, itens, abertoPadrao = false) => {
+        if (!itens || itens.length === 0) return '';
+        const linhas = itens.slice(0, 60).map(c => {
+          const cod = escapeHtmlTimeline(c.CD_USUARIO || '-');
+          const nome = escapeHtmlTimeline(mascararNomeBeneficiario(c.NM_USUARIO || '-'));
+          const ger = escapeHtmlTimeline(c.GERENTE_MEDICO ? resolverNomeGerente(c.GERENTE_MEDICO) : '-');
+          const op = c.ASSUMIU_POR ? ` • ${escapeHtmlTimeline(c.ASSUMIU_POR.split(' ')[0])}` : '';
+          return `<div class="py-1 border-b border-slate-100 last:border-0 flex items-center justify-between gap-2 text-[11px]"><span class="truncate"><strong class="font-mono text-slate-800">${cod}</strong> • ${nome}</span><span class="text-slate-500 shrink-0">${ger}${op}</span></div>`;
+        }).join('');
+        const extra = itens.length > 60 ? `<div class="pt-1 text-[10px] text-slate-400 italic">… e mais ${itens.length - 60} caso(s).</div>` : '';
+        return `
+          <details ${abertoPadrao ? 'open' : ''} class="rounded-xl border ${corCls} overflow-hidden">
+            <summary class="px-3 py-2 font-extrabold cursor-pointer select-none flex items-center justify-between">
+              <span>${titulo}</span>
+              <span class="font-mono text-[11px]">${itens.length}</span>
+            </summary>
+            <div class="px-3 pb-2 bg-white max-h-40 overflow-y-auto">${linhas}${extra}</div>
+          </details>
+        `;
+      };
+
+      const boxListas = document.getElementById('previaCargaListas');
+      if (boxListas) {
+        boxListas.innerHTML = [
+          renderListaExpansivel('Retirados por Baixa Automática (saem da fila para o Cofre)', 'border-rose-200 bg-rose-50/70 text-rose-900', casosQueSumiram, casosQueSumiram.length > 0 && casosQueSumiram.length <= 15),
+          renderListaExpansivel('Incluídos (novos na esteira)', 'border-emerald-200 bg-emerald-50/70 text-emerald-900', incluidosNovos, false),
+          renderListaExpansivel('Bloqueados / Ignorados (já finalizados hoje)', 'border-amber-200 bg-amber-50/70 text-amber-900', bloqueadosHoje, false)
+        ].join('');
+      }
+
+      const btnConf = document.getElementById('btnConfirmarPreviaCarga');
+      const btnCanc = document.getElementById('btnCancelarPreviaCarga');
+      const btnFechar = document.getElementById('btnFecharPreviaCarga');
+      if (btnConf) {
+        btnConf.disabled = false;
+        btnConf.innerHTML = '<i class="fa-solid fa-check-double text-[11px]"></i> Confirmar Carga Completa';
+      }
+      if (btnCanc) btnCanc.disabled = false;
+      if (btnFechar) btnFechar.disabled = false;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.style.display = 'flex';
+    }
+
+    function fecharModalPreviaCarga() {
+      if (executandoConfirmacaoCarga) return;
+      planoCargaPendente = null;
+      const modal = document.getElementById('modal-previa-carga');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modal.style.display = 'none';
+      }
+    }
+
+    async function confirmarPreviaCargaCompleta() {
+      if (!planoCargaPendente || executandoConfirmacaoCarga) return;
+      const acao = planoCargaPendente.onConfirmar;
+      if (typeof acao !== 'function') {
+        fecharModalPreviaCarga();
+        return;
+      }
+      executandoConfirmacaoCarga = true;
+      const btnConf = document.getElementById('btnConfirmarPreviaCarga');
+      const btnCanc = document.getElementById('btnCancelarPreviaCarga');
+      const btnFechar = document.getElementById('btnFecharPreviaCarga');
+      if (btnConf) {
+        btnConf.disabled = true;
+        btnConf.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]"></i> Gravando na Nuvem…';
+      }
+      if (btnCanc) btnCanc.disabled = true;
+      if (btnFechar) btnFechar.disabled = true;
+
+      try {
+        await acao();
+      } catch (err) {
+        console.error(err);
+        alert('Erro ao gravar Carga Completa: ' + (err?.message || err));
+      } finally {
+        executandoConfirmacaoCarga = false;
+        fecharModalPreviaCarga();
+      }
     }
 
     let exportandoBase = false;
