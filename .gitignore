@@ -1,0 +1,31 @@
+# Duplicados e backups locais (oficiais são index.html e monitor.html)
+# Se algum link de produção ainda depender de indexv2.html ou monitorv2.html,
+# basta remover as duas linhas abaixo.
+indexv2.html
+monitorv2.html
+
+# Backups, temporários e arquivos legados
+*.bak
+index_backup.html
+*_backup.*
+backups/
+dump.html
+favicon.b64
+*.tmp
+*.log
+
+# Apresentações internas (não subir em repositório público)
+Apresentacao_Arquitetura_*
+*.pdf
+*.docx
+
+# Segredos / ambiente
+.env
+.env.*
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
