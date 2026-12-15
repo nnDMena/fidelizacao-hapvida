@@ -796,13 +796,22 @@
             <span id="singleDetailDemandaTopBadge" class="hidden text-[9.5px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs flex items-center gap-1 animate-pulse">
               <i class="fa-solid fa-triangle-exclamation text-[8.5px]"></i> <span id="labelDemandaTop">-</span>
             </span>
+            <button type="button" id="singleDetailGnmedTopBadge" onclick="abrirModalGnmedCaso()" class="hidden text-[9.5px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 items-center gap-1 transition cursor-pointer" title="Ver informação GNMED">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> GNMED
+            </button>
           </div>
           <p id="singleDetailBeneficiaryHeader" class="text-[11px] sm:text-xs text-slate-500 font-medium truncate max-w-[200px] xs:max-w-[260px] sm:max-w-none">-</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 w-full sm:w-auto">
-        <button onclick="copiarFichaCasoAtual()" class="w-full sm:w-auto justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition shadow-xs active:scale-[0.98]">
+      <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+        <button id="btnInfoGnmedCaso" type="button" onclick="abrirModalGnmedCaso()" class="flex-1 sm:flex-none justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition shadow-xs active:scale-[0.98] cursor-pointer" title="Adicionar ou visualizar informação referente ao GNMED">
+          <i class="fa-solid fa-stethoscope text-indigo-600"></i> <span id="lblBtnInfoGnmedCaso">GNMED</span>
+        </button>
+        <button id="btnGerarPdfCaso" type="button" onclick="abrirModalPdfCaso()" class="flex-1 sm:flex-none justify-center bg-orange-500 hover:bg-orange-600 text-white border border-orange-600 font-extrabold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition shadow-xs active:scale-[0.98] cursor-pointer" title="Gerar ficha do caso em PDF (A4)">
+          <i class="fa-solid fa-file-pdf"></i> Gerar PDF
+        </button>
+        <button type="button" onclick="copiarFichaCasoAtual()" class="flex-1 sm:flex-none justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition shadow-xs active:scale-[0.98] cursor-pointer">
           <i class="fa-solid fa-copy text-indigo-600"></i> Copiar Ficha para Teams / WhatsApp
         </button>
       </div>
@@ -902,6 +911,7 @@
               <div>
                 <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400 tracking-wider">Procedimento Cirúrgico</span>
                 <p id="singleDetailProcedure" class="text-xs font-bold text-slate-800 mt-1 leading-snug">-</p>
+                <p id="singleDetailDtAuton" class="text-xs text-slate-700 mt-2"><strong class="font-extrabold text-slate-900">Dt. Auton:</strong> <span id="singleDetailDtAutonVal">—</span></p>
               </div>
               <p id="singleDetailTUSS" class="text-[11px] font-mono text-slate-500 mt-2 pt-2 border-t border-slate-200/60">C&oacute;d. TUSS: -</p>
             </div>
@@ -1027,6 +1037,22 @@
                   <i class="fa-solid fa-hospital text-indigo-600"></i> Prestador Pacote:
                 </label>
                 <input type="text" id="editCasePrestadorPacote" oninput="autoSalvarProfissionais()" placeholder="Ex: Hospital Albert Sabin" class="w-full bg-white font-black text-indigo-950 text-xs px-3 py-2 sm:py-2.5 rounded-xl border-2 border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-600 shadow-xs">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 items-stretch pt-1">
+              <div class="bg-indigo-50/70 p-2 sm:p-2.5 rounded-xl border-2 border-indigo-300 flex flex-col justify-between">
+                <label for="editCaseSinistralidade" class="text-[9.5px] sm:text-[10px] font-black uppercase text-indigo-950 tracking-wider block mb-1 sm:mb-1.5 flex items-center gap-1 truncate">
+                  <i class="fa-solid fa-chart-line text-indigo-600"></i> Sinistralidade:
+                </label>
+                <input type="text" id="editCaseSinistralidade" oninput="autoSalvarProfissionais()" placeholder="Informe a sinistralidade..." class="w-full bg-white font-bold text-indigo-950 text-xs px-3 py-2 sm:py-2.5 rounded-xl border-2 border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-600 shadow-xs">
+              </div>
+
+              <div class="bg-indigo-50/70 p-2 sm:p-2.5 rounded-xl border-2 border-indigo-300 flex flex-col justify-between">
+                <label for="editCaseNumeroVidas" class="text-[9.5px] sm:text-[10px] font-black uppercase text-indigo-950 tracking-wider block mb-1 sm:mb-1.5 flex items-center gap-1 truncate">
+                  <i class="fa-solid fa-users text-indigo-600"></i> Número de Vidas:
+                </label>
+                <input type="text" id="editCaseNumeroVidas" oninput="autoSalvarProfissionais()" placeholder="Informe o número de vidas..." class="w-full bg-white font-bold text-indigo-950 text-xs px-3 py-2 sm:py-2.5 rounded-xl border-2 border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-600 shadow-xs">
               </div>
             </div>
           </div>
@@ -1266,12 +1292,50 @@
           </span>
         </div>
 
+        <!-- Decisão obrigatória para casos ausentes + exportação (.xlsx) -->
+        <div id="previaCargaDecisaoAusentes" class="hidden rounded-2xl border-2 border-indigo-200 bg-indigo-50/50 p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-code-branch text-indigo-600"></i>
+              <span>O que fazer com os <strong id="previaAusentesQtdTexto">0</strong> caso(s) ativos ausentes nesta planilha?</span>
+            </div>
+            <button type="button" id="btnBaixarAusentesPrevia" onclick="baixarListaAusentesPreviaCarga()" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] flex items-center gap-1.5 shadow-2xs transition cursor-pointer active:scale-95">
+              <i class="fa-solid fa-file-excel"></i> Baixar lista dos ausentes (.xlsx)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border-2 border-rose-200 bg-white hover:bg-rose-50/60 cursor-pointer transition">
+              <input type="radio" name="previaDecisaoAusentes" value="arquivar" onchange="atualizarEstadoDecisaoPreviaCarga()" class="mt-0.5 accent-rose-600 cursor-pointer">
+              <div class="text-[11px] leading-snug">
+                <div class="font-extrabold text-rose-900">Arquivar (Baixa Automática)</div>
+                <p class="text-slate-600 mt-0.5">Os ausentes saem da esteira ativa para o Cofre como <strong>ARQUIVADO (BAIXA AUTOMÁTICA)</strong>.</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border-2 border-sky-200 bg-white hover:bg-sky-50/60 cursor-pointer transition">
+              <input type="radio" name="previaDecisaoAusentes" value="manter" onchange="atualizarEstadoDecisaoPreviaCarga()" class="mt-0.5 accent-sky-600 cursor-pointer">
+              <div class="text-[11px] leading-snug">
+                <div class="font-extrabold text-sky-900">Manter ativos na esteira</div>
+                <p class="text-slate-600 mt-0.5">Nenhum caso anterior é retirado — apenas inclui os novos e atualiza os presentes na planilha.</p>
+              </div>
+            </label>
+          </div>
+
+          <div>
+            <label for="previaMotivoAusentes" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
+              Motivo da decisão (opcional — registrado na auditoria / log):
+            </label>
+            <textarea id="previaMotivoAusentes" rows="2" placeholder="Ex: Planilha consolidada do dia (baixa normal) ou planilha parcial de turno (manter fila anterior)..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+          </div>
+        </div>
+
         <!-- Listas expansíveis de conferência -->
         <div id="previaCargaListas" class="space-y-2 text-xs"></div>
 
         <p class="text-[11px] text-slate-500 leading-relaxed">
           <i class="fa-solid fa-shield-halved text-indigo-500 mr-1"></i>
-          Nenhuma alteração foi feita ainda na esteira ou no Supabase. Para apenas adicionar casos sem retirar os anteriores, clique em <strong>Cancelar</strong> e use <strong>Carga Incremental (Adicionar)</strong>.
+          Nenhuma alteração foi feita ainda na esteira ou no Supabase. Confira os números, baixe os ausentes se precisar e selecione a ação desejada antes de confirmar.
         </p>
       </div>
 
@@ -1279,7 +1343,7 @@
         <button type="button" id="btnCancelarPreviaCarga" onclick="fecharModalPreviaCarga()" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs border border-slate-300 transition cursor-pointer">
           Cancelar
         </button>
-        <button type="button" id="btnConfirmarPreviaCarga" onclick="confirmarPreviaCargaCompleta()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-wait text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5 transition cursor-pointer active:scale-95">
+        <button type="button" id="btnConfirmarPreviaCarga" onclick="confirmarPreviaCargaCompleta()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5 transition cursor-pointer active:scale-95">
           <i class="fa-solid fa-check-double text-[11px]"></i> Confirmar Carga Completa
         </button>
       </div>
@@ -1841,7 +1905,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       'OBSERVACAO', 'DESFECHO', 'MICRO_DESFECHO', 'FINALIZACAO_SIGO',
       'ASSUMIU_POR', 'ADMINISTRATIVO', 'OBS_ENF', 'OBS_ADM',
       'OBS_MED_CONSULTOR', 'STATUS_ORCAMENTO', 'VALOR_RESOLUCAO',
-      'VALOR PACOTE', 'ULTIMO_DESFECHO', 'STATUS_COFRE'
+      'VALOR PACOTE', 'SINISTRALIDADE', 'NUMERO_VIDAS',
+      'INFO_GNMED', 'ULTIMO_DESFECHO', 'STATUS_COFRE'
     ];
 
     function lerLocal(chave, padrao = '') {
@@ -3026,10 +3091,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         VALOR_RESOLUCAO: String(c.VALOR_RESOLUCAO || '').trim(),
         'QUAL PACOTE?': String(c['QUAL PACOTE?'] || '').trim(),
         PRESTADOR_PACOTE: String(c.PRESTADOR_PACOTE || '').trim(),
+        SINISTRALIDADE: String(c.SINISTRALIDADE || '').trim(),
+        NUMERO_VIDAS: String(c.NUMERO_VIDAS || '').trim(),
         GERENTE_MEDICO: resolverNomeGerente(c.GERENTE_MEDICO) || String(c.GERENTE_MEDICO || '').trim(),
         ASSUMIU_POR: resolverNomeOperador(c.ASSUMIU_POR, 'equipe') || String(c.ASSUMIU_POR || '').trim(),
         ADMINISTRATIVO: resolverNomeOperador(c.ADMINISTRATIVO, 'adm') || String(c.ADMINISTRATIVO || '').trim(),
         OBSERVACAO: String(c.OBSERVACAO || ''),
+        INFO_GNMED: String(c.INFO_GNMED || '').trim(),
+        INFO_GNMED_POR: String(c.INFO_GNMED_POR || '').trim(),
+        INFO_GNMED_EM: String(c.INFO_GNMED_EM || '').trim(),
         ENCAMINHAR: String(c.ENCAMINHAR || '').trim(),
         TIPO_DEMANDA: String(c.TIPO_DEMANDA || '').trim(),
         PRAZO_FINAL_DEMANDA: String(c.PRAZO_FINAL_DEMANDA || '').trim(),
@@ -3087,7 +3157,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     const CAMPOS_MOEDA_OPERADOR_ESQUERDA = ['VALOR_INICIAL', 'MENOR_VALOR', 'VALOR PACOTE', 'VALOR_RESOLUCAO'];
     const CAMPOS_TEXTO_OPERADOR_ESQUERDA = [
       'ORIGEM_VALOR_INICIAL', 'QUAL PACOTE?', 'PRESTADOR_PACOTE',
-      'OBSERVACAO', 'ENCAMINHAR',
+      'SINISTRALIDADE', 'NUMERO_VIDAS',
+      'OBSERVACAO', 'INFO_GNMED', 'INFO_GNMED_POR', 'INFO_GNMED_EM', 'ENCAMINHAR',
       'TIPO_DEMANDA', 'PRAZO_FINAL_DEMANDA',
       'TIPO_DEMANDA_ALTERADO_POR', 'TIPO_DEMANDA_ALTERADO_EM',
       'PRAZO_DEMANDA_ALTERADO_POR', 'PRAZO_DEMANDA_ALTERADO_EM',
@@ -4372,6 +4443,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       PRESTADOR_PACOTE: [
         'prestadorpacote', 'hospitalpacote', 'localpacote'
       ],
+      SINISTRALIDADE: [
+        'sinistralidade', 'percsinistralidade', 'indicesinistralidade', 'txsinistralidade', 'taxasinistralidade'
+      ],
+      NUMERO_VIDAS: [
+        'numerodevidas', 'numerovidas', 'numvidas', 'nrvidas', 'qtdvidas', 'qtdevidas', 'quantidadevidas', 'vidas'
+      ],
       // OBSERVACAO: NÃ£o mapear nenhuma coluna da planilha para a observaÃ§Ã£o do sistema
       OBS_MEDICO: [
         'obsmedico', 'obsmedicoplanilha', 'parecermedico', 'observacaomedica', 'condutamedica'
@@ -4950,6 +5027,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               if (prestPac && !valorTextoOperadorPreenchido(casoExistente.PRESTADOR_PACOTE)) {
                 casoExistente.PRESTADOR_PACOTE = prestPac;
               }
+              const sinistPlan = getVal('SINISTRALIDADE');
+              if (sinistPlan && !valorTextoOperadorPreenchido(casoExistente.SINISTRALIDADE)) {
+                casoExistente.SINISTRALIDADE = sinistPlan;
+              }
+              const numVidasPlan = getVal('NUMERO_VIDAS');
+              if (numVidasPlan && !valorTextoOperadorPreenchido(casoExistente.NUMERO_VIDAS)) {
+                casoExistente.NUMERO_VIDAS = numVidasPlan;
+              }
               const tipoDemPlan = getVal('TIPO_DEMANDA');
               if (tipoDemPlan && !valorTextoOperadorPreenchido(casoExistente.TIPO_DEMANDA)) {
                 casoExistente.TIPO_DEMANDA = tipoDemPlan;
@@ -5090,6 +5175,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               'VALOR PACOTE': getVal('VALOR PACOTE', ''),
               PRESTADOR_PACOTE: getVal('PRESTADOR_PACOTE', ''),
               VALOR_RESOLUCAO: getVal('VALOR_RESOLUCAO', ''),
+              SINISTRALIDADE: getVal('SINISTRALIDADE', ''),
+              NUMERO_VIDAS: getVal('NUMERO_VIDAS', ''),
               TIPO_DEMANDA: getVal('TIPO_DEMANDA', ''),
               PRAZO_FINAL_DEMANDA: getVal('PRAZO_FINAL_DEMANDA', ''),
               TIPO_DEMANDA_ALTERADO_POR: getVal('TIPO_DEMANDA_ALTERADO_POR', ''),
@@ -5223,7 +5310,11 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             else incluidosNovos.push(c);
           });
 
-          const efetivarGravacaoPlanilha = async () => {
+          const efetivarGravacaoPlanilha = async (decisaoAusentes = null) => {
+            const acaoAusentes = (!isModoIncremental && decisaoAusentes && decisaoAusentes.acao === 'manter') ? 'manter' : 'arquivar';
+            const motivoDecisao = String(decisaoAusentes?.motivo || '').trim();
+            const manterAusentes = !isModoIncremental && acaoAusentes === 'manter';
+
             // Revalida casos finalizados hoje caso alguma guia tenha sido concluída enquanto a prévia estava aberta
             const listaPlanilha = [];
             listaPlanilhaInicial.forEach(c => {
@@ -5244,14 +5335,15 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               if (lg) logsPendentesNuvem.push(lg);
             });
 
-            // Aplica Baixa Automática nos retirados somente após confirmação (e ignorando quem foi finalizado no intervalo)
-            const casosRetiradosEfetivos = !isModoIncremental
+            // Aplica Baixa Automática nos retirados somente após confirmação e quando a decisão for "arquivar"
+            const casosRetiradosEfetivos = (!isModoIncremental && !manterAusentes)
               ? casosQueSumiram.filter(c => !isCasoJaConcluidoNoCofre(c))
               : [];
 
             if (casosRetiradosEfetivos.length > 0) {
               const agora = new Date();
               const agoraStr = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+              const sufixoMotivo = motivoDecisao ? ` Motivo: ${motivoDecisao}` : '';
 
               casosRetiradosEfetivos.forEach(c => {
                 salvarSnapshotPorSenhaNoCaso(c);
@@ -5268,7 +5360,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                   c,
                   'Sistema (Conciliação Planilha)',
                   agoraStr,
-                  '📋 [BAIXA AUTOMÁTICA]: Caso retirado da esteira pois não constava na nova planilha carregada.',
+                  `📋 [BAIXA AUTOMÁTICA]: Caso retirado da esteira pois não constava na nova planilha carregada.${sufixoMotivo}`,
                   { desfecho: c.DESFECHO, sigo: '' },
                   true
                 );
@@ -5364,14 +5456,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               if (resAtivos.erros === 0) {
                 const idsPlanilhaSet = new Set(listaPlanilhaEfetiva.map(c => obterIdUnicoCaso(c)).filter(Boolean));
                 let pksParaRemover = [];
-                if (!isModoIncremental) {
+                if (!isModoIncremental && !manterAusentes) {
                   pksParaRemover = [...new Set(
                     activeCases
                       .map(c => obterChaveNuvemCaso(c))
                       .filter(pk => pk && !idsPlanilhaSet.has(pk))
                   )];
                 } else {
-                  // Em modo incremental, limpa apenas eventual chave legada (CD_USUARIO) migrada para CD_AUTORIZACAO_SENHA
+                  // Em modo incremental ou mantendo ausentes, limpa apenas eventual chave legada (CD_USUARIO) migrada para CD_AUTORIZACAO_SENHA
                   pksParaRemover = [...new Set(
                     activeCases
                       .filter(c => idsPlanilhaSet.has(obterIdUnicoCaso(c)) && obterChaveNuvemCaso(c) !== obterIdUnicoCaso(c))
@@ -5428,12 +5520,30 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               saveState();
               render();
               alert(`✅ Carga Incremental Concluída!\n\n• Incluídos / Atualizados: ${listaPlanilhaEfetiva.length}${resumoIgnorados}\n• Total atual na Esteira Ativa: ${activeCases.length}\n• 🛡️ Nenhum caso anterior da esteira foi retirado!\n${isCloudConnected ? (totalErrosNuvem === 0 ? '☁️ Sincronizados na Nuvem em lote para todos!' : '⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.') : '⚠️ Salvos localmente.'}`);
+            } else if (manterAusentes) {
+              // Carga Completa com opção "Manter ausentes ativos na esteira"
+              const mapaFinal = new Map();
+              activeCases.forEach(c => {
+                const idUnico = obterIdUnicoCaso(c);
+                if (idUnico && !mapaIgnoradosConcluidos.has(idUnico) && !isCasoJaConcluidoNoCofre(c)) {
+                  mapaFinal.set(idUnico, c);
+                }
+              });
+              listaPlanilhaEfetiva.forEach(c => {
+                const idUnico = obterIdUnicoCaso(c);
+                if (idUnico) mapaFinal.set(idUnico, c);
+              });
+              activeCases = Array.from(mapaFinal.values());
+              saveState();
+              render();
+              const qtdAusentesMantidos = casosQueSumiram.filter(c => !isCasoJaConcluidoNoCofre(c)).length;
+              alert("✅ Carga Concluída (Ausentes Mantidos Ativos)!\n\n• Total na Esteira Ativa: " + activeCases.length + " (Incluídos: " + incluidosNovos.length + " | Atualizados: " + mantidosAtualizados.length + " | Ausentes mantidos: " + qtdAusentesMantidos + ")" + resumoIgnorados + (motivoDecisao ? "\n• Motivo registrado: " + motivoDecisao : "") + "\n• 🛡️ Nenhum caso anterior foi retirado por Baixa Automática.\n" + (isCloudConnected ? (totalErrosNuvem === 0 ? "☁️ Sincronizados na Nuvem em lote!" : "⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.") : "⚠️ Salvos localmente."));
             } else {
               // Carga Completa (Conciliação diária confirmada na prévia)
               activeCases = listaPlanilhaEfetiva;
               saveState();
               render();
-              alert("✅ Carga Completa (Conciliação) Concluída!\n\n• Casos na Esteira Ativa: " + activeCases.length + " (Incluídos: " + incluidosNovos.length + " | Mantidos/Atualizados: " + mantidosAtualizados.length + ")" + resumoIgnorados + "\n• Retirados (Baixa Automática): " + casosRetiradosEfetivos.length + " caso(s) arquivado(s) no Cofre\n" + (isCloudConnected ? (totalErrosNuvem === 0 ? "☁️ Sincronizados na Nuvem em lote!" : "⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.") : "⚠️ Salvos localmente."));
+              alert("✅ Carga Completa (Conciliação) Concluída!\n\n• Casos na Esteira Ativa: " + activeCases.length + " (Incluídos: " + incluidosNovos.length + " | Mantidos/Atualizados: " + mantidosAtualizados.length + ")" + resumoIgnorados + "\n• Retirados (Baixa Automática): " + casosRetiradosEfetivos.length + " caso(s) arquivado(s) no Cofre" + (motivoDecisao ? "\n• Motivo registrado: " + motivoDecisao : "") + "\n" + (isCloudConnected ? (totalErrosNuvem === 0 ? "☁️ Sincronizados na Nuvem em lote!" : "⚠️ Sincronizado com avisos na Nuvem — verifique o alerta no topo.") : "⚠️ Salvos localmente."));
             }
           };
 
@@ -5531,19 +5641,109 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         ].join('');
       }
 
+      const boxDecisao = document.getElementById('previaCargaDecisaoAusentes');
+      const elQtdAusentesTxt = document.getElementById('previaAusentesQtdTexto');
+      const elMotivo = document.getElementById('previaMotivoAusentes');
+      const radiosDecisao = document.querySelectorAll('input[name="previaDecisaoAusentes"]');
+      radiosDecisao.forEach(r => { r.checked = false; r.disabled = false; });
+      if (elMotivo) { elMotivo.value = ''; elMotivo.disabled = false; }
+
+      if (boxDecisao) {
+        if (casosQueSumiram.length > 0) {
+          if (elQtdAusentesTxt) elQtdAusentesTxt.textContent = String(casosQueSumiram.length);
+          boxDecisao.classList.remove('hidden');
+        } else {
+          boxDecisao.classList.add('hidden');
+        }
+      }
+
       const btnConf = document.getElementById('btnConfirmarPreviaCarga');
       const btnCanc = document.getElementById('btnCancelarPreviaCarga');
       const btnFechar = document.getElementById('btnFecharPreviaCarga');
-      if (btnConf) {
-        btnConf.disabled = false;
-        btnConf.innerHTML = '<i class="fa-solid fa-check-double text-[11px]"></i> Confirmar Carga Completa';
-      }
       if (btnCanc) btnCanc.disabled = false;
       if (btnFechar) btnFechar.disabled = false;
+      if (btnConf) {
+        if (casosQueSumiram.length > 0) {
+          btnConf.disabled = true;
+          btnConf.innerHTML = '<i class="fa-solid fa-hand-pointer text-[11px]"></i> Escolha o destino dos ausentes';
+        } else {
+          btnConf.disabled = false;
+          btnConf.innerHTML = '<i class="fa-solid fa-check-double text-[11px]"></i> Confirmar Carga Completa';
+        }
+      }
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       modal.style.display = 'flex';
+    }
+
+    function atualizarEstadoDecisaoPreviaCarga() {
+      if (!planoCargaPendente || executandoConfirmacaoCarga) return;
+      const { incluidosNovos, mantidosAtualizados, casosQueSumiram } = planoCargaPendente;
+      const selecionado = document.querySelector('input[name="previaDecisaoAusentes"]:checked');
+      const acao = selecionado ? selecionado.value : '';
+      const elFilaDepois = document.getElementById('previaFilaDepois');
+      const btnConf = document.getElementById('btnConfirmarPreviaCarga');
+
+      if (elFilaDepois) {
+        if (acao === 'manter') {
+          elFilaDepois.textContent = String(incluidosNovos.length + mantidosAtualizados.length + casosQueSumiram.length);
+        } else {
+          elFilaDepois.textContent = String(incluidosNovos.length + mantidosAtualizados.length);
+        }
+      }
+
+      if (btnConf) {
+        if (!acao && casosQueSumiram.length > 0) {
+          btnConf.disabled = true;
+          btnConf.innerHTML = '<i class="fa-solid fa-hand-pointer text-[11px]"></i> Escolha o destino dos ausentes';
+        } else if (acao === 'manter') {
+          btnConf.disabled = false;
+          btnConf.innerHTML = `<i class="fa-solid fa-shield-halved text-[11px]"></i> Confirmar (Manter ${casosQueSumiram.length} ativos)`;
+        } else if (acao === 'arquivar') {
+          btnConf.disabled = false;
+          btnConf.innerHTML = `<i class="fa-solid fa-check-double text-[11px]"></i> Confirmar (Arquivar ${casosQueSumiram.length} ausentes)`;
+        } else {
+          btnConf.disabled = false;
+          btnConf.innerHTML = '<i class="fa-solid fa-check-double text-[11px]"></i> Confirmar Carga Completa';
+        }
+      }
+    }
+
+    function baixarListaAusentesPreviaCarga() {
+      if (!planoCargaPendente || !Array.isArray(planoCargaPendente.casosQueSumiram) || planoCargaPendente.casosQueSumiram.length === 0) {
+        alert('Não há casos ausentes nesta prévia para exportar.');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        alert('Biblioteca XLSX indisponível para gerar a planilha.');
+        return;
+      }
+      const linhas = planoCargaPendente.casosQueSumiram.map(c => ({
+        'CD_USUARIO': c.CD_USUARIO || '',
+        'CD_AUTORIZACAO_SENHA': c.CD_AUTORIZACAO_SENHA || '',
+        'NM_USUARIO': c.NM_USUARIO || '',
+        'GERENTE_MEDICO': c.GERENTE_MEDICO ? resolverNomeGerente(c.GERENTE_MEDICO) : '',
+        'ASSUMIU_POR': c.ASSUMIU_POR || '',
+        'ADMINISTRATIVO': c.ADMINISTRATIVO || '',
+        'PROCEDIMENTO_AGRUPADO': c.PROCEDIMENTO_AGRUPADO || '',
+        'CD_PROCEDIMENTO': c.CD_PROCEDIMENTO || '',
+        'NM_PRESTADOR': c.NM_PRESTADOR || '',
+        'NM_EMPRESA': c.NM_EMPRESA || '',
+        'CANAL_VENDA': c.CANAL_VENDA || c['CANAL DE VENDA'] || '',
+        'BASE': c.BASE || '',
+        'FILIAL': c.NM_FILIAL || c.FILIAL || '',
+        'DIAS_AUTORIZACAO': c.DIAS_AUTORIZACAO !== undefined && c.DIAS_AUTORIZACAO !== null ? c.DIAS_AUTORIZACAO : '',
+        'DIAS_SETOR': c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null ? c.DIAS_SETOR : '',
+        'TIPO_PENDENCIA': c.TIPO_PENDENCIA || '',
+        'TIPO_DEMANDA': c.TIPO_DEMANDA || '',
+        'OBSERVACAO': c.OBSERVACAO || ''
+      }));
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(linhas);
+      XLSX.utils.book_append_sheet(wb, ws, 'Ausentes_Previa');
+      const dataStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Casos_Ausentes_Previa_${dataStr}.xlsx`);
     }
 
     function fecharModalPreviaCarga() {
@@ -5559,6 +5759,16 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     async function confirmarPreviaCargaCompleta() {
       if (!planoCargaPendente || executandoConfirmacaoCarga) return;
+      const temAusentes = Array.isArray(planoCargaPendente.casosQueSumiram) && planoCargaPendente.casosQueSumiram.length > 0;
+      const radioSelecionado = document.querySelector('input[name="previaDecisaoAusentes"]:checked');
+      if (temAusentes && !radioSelecionado) {
+        alert('Selecione se deseja Arquivar (Baixa Automática) ou Manter ativos os casos ausentes antes de confirmar.');
+        return;
+      }
+      const decisaoAusentes = {
+        acao: radioSelecionado ? radioSelecionado.value : 'arquivar',
+        motivo: (document.getElementById('previaMotivoAusentes')?.value || '').trim()
+      };
       const acao = planoCargaPendente.onConfirmar;
       if (typeof acao !== 'function') {
         fecharModalPreviaCarga();
@@ -5568,6 +5778,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const btnConf = document.getElementById('btnConfirmarPreviaCarga');
       const btnCanc = document.getElementById('btnCancelarPreviaCarga');
       const btnFechar = document.getElementById('btnFecharPreviaCarga');
+      document.querySelectorAll('input[name="previaDecisaoAusentes"]').forEach(r => { r.disabled = true; });
+      const elMotivo = document.getElementById('previaMotivoAusentes');
+      if (elMotivo) elMotivo.disabled = true;
       if (btnConf) {
         btnConf.disabled = true;
         btnConf.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]"></i> Gravando na Nuvem…';
@@ -5576,7 +5789,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (btnFechar) btnFechar.disabled = true;
 
       try {
-        await acao();
+        await acao(decisaoAusentes);
       } catch (err) {
         console.error(err);
         alert('Erro ao gravar Carga Completa: ' + (err?.message || err));
@@ -5627,6 +5840,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             'TIPO_PENDENCIA': c.TIPO_PENDENCIA || '-',
             'DIAS_AUTORIZACAO': c.DIAS_AUTORIZACAO || 0,
             'DIAS_SETOR': c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null ? c.DIAS_SETOR : '',
+            'DT_AUTON': formatarDataCivilBR(c.DT_AUTON) || c.DT_AUTON || '',
             'TIPO_DEMANDA': c.TIPO_DEMANDA || '',
             'PRAZO_FINAL_DEMANDA': c.PRAZO_FINAL_DEMANDA || '',
             'TIPO_DEMANDA_ALTERADO_POR': c.TIPO_DEMANDA_ALTERADO_POR || '',
@@ -5644,6 +5858,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             'STATUS_ADM': c.STATUS_ADM || '',
             'OBS_ADM': c.OBS_ADM || '',
             'OBSERVACAO': c.OBSERVACAO || '',
+            'INFO_GNMED': c.INFO_GNMED || '',
+            'INFO_GNMED_POR': c.INFO_GNMED_POR || '',
+            'INFO_GNMED_EM': c.INFO_GNMED_EM || '',
             'STATUS_ORCAMENTO': c.STATUS_ORCAMENTO || '',
             'VALOR_INICIAL': c.VALOR_INICIAL || '',
             'ORIGEM_VALOR_INICIAL': c.ORIGEM_VALOR_INICIAL || '',
@@ -5652,6 +5869,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             'VALOR_RESOLUCAO': c.VALOR_RESOLUCAO || '',
             'QUAL_PACOTE': c['QUAL PACOTE?'] || '',
             'PRESTADOR_PACOTE': c.PRESTADOR_PACOTE || '',
+            'SINISTRALIDADE': c.SINISTRALIDADE || '',
+            'NUMERO_VIDAS': c.NUMERO_VIDAS || '',
             'PROCEDIMENTO_AGRUPADO': c.PROCEDIMENTO_AGRUPADO || '',
             'CD_PROCEDIMENTO': c.CD_PROCEDIMENTO || '',
             'NM_PRESTADOR': c.NM_PRESTADOR || '',
@@ -6337,6 +6556,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (c.ADMINISTRATIVO) contextoSemantico += ` administrativo adm ${c.ADMINISTRATIVO}`;
       if (c.GERENTE_MEDICO) contextoSemantico += ` gerente medico dr dra ${c.GERENTE_MEDICO}`;
       if (c.TIPO_DEMANDA) contextoSemantico += ` demanda especial sac nip ouvidoria liminar ${c.TIPO_DEMANDA}`;
+      if (c.INFO_GNMED) contextoSemantico += ` gnmed informacao gnmed ${c.INFO_GNMED}`;
       if (c.PRAZO_FINAL_DEMANDA) contextoSemantico += ` prazo final demanda ${c.PRAZO_FINAL_DEMANDA}`;
       if (c.OBSERVACAO) contextoSemantico += ` observacao obs nota ${c.OBSERVACAO}`;
       if (c.ENCAMINHAR) contextoSemantico += ` encaminhar encaminhamento ${c.ENCAMINHAR}`;
@@ -6362,6 +6582,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         c.ASSUMIU_POR,
         c.ADMINISTRATIVO,
         c.OBSERVACAO,
+        c.INFO_GNMED,
         c.ENCAMINHAR,
         c.ENF,
         c.OBS_ENF,
@@ -6377,6 +6598,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         c.VALOR_INICIAL,
         c.MENOR_VALOR,
         c['VALOR PACOTE'],
+        c.SINISTRALIDADE,
+        c.NUMERO_VIDAS,
         c.AREA,
         c.MACRO_DESFECHO,
         c.MICRO_DESFECHO,
@@ -7365,8 +7588,18 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const elProc = document.getElementById('singleDetailProcedure');
       if (elProc) elProc.innerText = currentCase.PROCEDIMENTO_AGRUPADO || '-';
 
+      const elDtAutonVal = document.getElementById('singleDetailDtAutonVal');
+      if (elDtAutonVal) {
+        const dtAutonFmt = currentCase.DT_AUTON
+          ? (formatarDataCivilBR(currentCase.DT_AUTON) || pdfFormatarDataApenas(currentCase.DT_AUTON) || String(currentCase.DT_AUTON))
+          : '—';
+        elDtAutonVal.innerText = dtAutonFmt;
+      }
+
       const elTuss = document.getElementById('singleDetailTUSS');
       if (elTuss) elTuss.innerText = 'C\u00f3d. TUSS: ' + (currentCase.CD_PROCEDIMENTO || '-');
+
+      atualizarBotaoGnmedCaso();
 
       const elProv = document.getElementById('singleDetailProvider');
       if (elProv) elProv.innerText = currentCase.NM_PRESTADOR || '-';
@@ -7413,6 +7646,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       const elPrestPac = document.getElementById('editCasePrestadorPacote');
       if (elPrestPac) elPrestPac.value = currentCase.PRESTADOR_PACOTE || '';
+
+      const elSinistralidade = document.getElementById('editCaseSinistralidade');
+      if (elSinistralidade) elSinistralidade.value = currentCase.SINISTRALIDADE || '';
+
+      const elNumeroVidas = document.getElementById('editCaseNumeroVidas');
+      if (elNumeroVidas) elNumeroVidas.value = currentCase.NUMERO_VIDAS || '';
 
       // Equipe
       const elMedResp = document.getElementById('singleDetailMedResponsavel');
@@ -7861,6 +8100,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       ficha.VALOR_RESOLUCAO = document.getElementById('editCaseValorResolucao')?.value || '';
       ficha['QUAL PACOTE?'] = document.getElementById('editCaseQualPacote')?.value || '';
       ficha.PRESTADOR_PACOTE = document.getElementById('editCasePrestadorPacote')?.value || '';
+      if (document.getElementById('editCaseSinistralidade')) {
+        ficha.SINISTRALIDADE = document.getElementById('editCaseSinistralidade').value;
+      }
+      if (document.getElementById('editCaseNumeroVidas')) {
+        ficha.NUMERO_VIDAS = document.getElementById('editCaseNumeroVidas').value;
+      }
 
       if (document.getElementById('editCaseObservacao')) {
         ficha.OBSERVACAO = document.getElementById('editCaseObservacao').value;
@@ -8224,6 +8469,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (hasVal(canalVendaTxtCopiar)) {
         cabecalho.push(`- Canal de Venda: ${String(canalVendaTxtCopiar).trim()}`);
       }
+      const sinistralidadeCopiar = ((ehCasoAberto ? document.getElementById('editCaseSinistralidade')?.value : null) || c.SINISTRALIDADE || '').trim();
+      if (hasVal(sinistralidadeCopiar)) {
+        cabecalho.push(`- Sinistralidade: ${sinistralidadeCopiar}`);
+      }
+      const numeroVidasCopiar = ((ehCasoAberto ? document.getElementById('editCaseNumeroVidas')?.value : null) || c.NUMERO_VIDAS || '').trim();
+      if (hasVal(numeroVidasCopiar)) {
+        cabecalho.push(`- Número de Vidas: ${numeroVidasCopiar}`);
+      }
       if (hasVal(c.BASE)) {
         cabecalho.push(`- Base: ${c.BASE.trim()}`);
       }
@@ -8287,6 +8540,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       if (hasVal(telClinica)) {
         linhasProc.push(`* Tel. Clínica / Secretária: ${telClinica}`);
       }
+      const dtAutonCopiar = c.DT_AUTON ? (formatarDataCivilBR(c.DT_AUTON) || String(c.DT_AUTON).trim()) : '';
+      if (hasVal(dtAutonCopiar)) {
+        linhasProc.push(`* Dt. Auton: ${dtAutonCopiar}`);
+      }
 
       if (linhasProc.length > 0) {
         secoes.push(['DADOS DO PROCEDIMENTO & PRESTADOR', ...linhasProc].join('\n'));
@@ -8315,6 +8572,13 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const observacaoInput = ((ehCasoAberto ? document.getElementById('editCaseObservacao')?.value : null) || c.OBSERVACAO || '').trim();
       if (hasVal(observacaoInput)) {
         secoes.push(`Observação:\n${observacaoInput}`);
+      }
+
+      // 4b. INFORMAÇÃO GNMED (se houver)
+      const infoGnmedCopiar = String(c.INFO_GNMED || '').trim();
+      if (hasVal(infoGnmedCopiar)) {
+        const metaGnmed = [c.INFO_GNMED_POR, c.INFO_GNMED_EM].filter(Boolean).join(' em ');
+        secoes.push(`Informação GNMED${metaGnmed ? ` (${metaGnmed})` : ''}:\n${infoGnmedCopiar}`);
       }
 
       // 5. ENCAMINHAR (se houver)
@@ -8614,8 +8878,11 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               </div>
             ` : ''}
             <h3 class="font-bold text-slate-800 text-xs leading-snug group-hover:text-indigo-600 transition mb-1" title="${c.NM_USUARIO || ''}">${mascararNomeBeneficiario(c.NM_USUARIO)}</h3>
-            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 font-extrabold text-[10px]">
-              Pendência: <strong>${c.TIPO_PENDENCIA || '-'}</strong>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 font-extrabold text-[10px]">
+                Pendência: <strong>${c.TIPO_PENDENCIA || '-'}</strong>
+              </div>
+              ${renderBadgeGnmedDiscreto(c)}
             </div>
             <p class="text-[11px] text-slate-500 truncate mt-1">${c.PROCEDIMENTO_AGRUPADO || '-'}</p>
           </div>
@@ -8687,6 +8954,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                       <i class="fa-solid fa-triangle-exclamation text-[8px]"></i> ${c.TIPO_DEMANDA || 'DEMANDA'}${c.PRAZO_FINAL_DEMANDA ? ' (' + formatarDataBR(c.PRAZO_FINAL_DEMANDA) + ')' : ''}
                     </span>
                   ` : ''}
+                  ${renderBadgeGnmedDiscreto(c)}
                 </div>
               </td>
               <td class="py-3 px-4 text-slate-700 font-medium truncate max-w-xs" title="${c.PROCEDIMENTO_AGRUPADO || ''}">${c.PROCEDIMENTO_AGRUPADO || '-'}</td>
@@ -8772,6 +9040,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                       <i class="fa-solid fa-triangle-exclamation text-[8px]"></i> ${c.TIPO_DEMANDA || 'DEMANDA'}${c.PRAZO_FINAL_DEMANDA ? ' (' + formatarDataBR(c.PRAZO_FINAL_DEMANDA) + ')' : ''}
                     </span>
                   ` : ''}
+                  ${renderBadgeGnmedDiscreto(c)}
                 </div>
               </td>
               <td class="py-3 px-4 text-slate-600 truncate max-w-xs">${c.PROCEDIMENTO_AGRUPADO || '-'}</td>
@@ -8848,7 +9117,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 </span>
               </td>
               <td class="py-3 px-4 font-mono font-bold text-slate-800">${c.CD_USUARIO}</td>
-              <td class="py-3 px-4 font-bold text-slate-900" title="${c.NM_USUARIO || ''}">${mascararNomeBeneficiario(c.NM_USUARIO)}</td>
+              <td class="py-3 px-4 font-bold text-slate-900">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span title="${c.NM_USUARIO || ''}">${mascararNomeBeneficiario(c.NM_USUARIO)}</span>
+                  ${renderBadgeGnmedDiscreto(c)}
+                </div>
+              </td>
               <td class="py-3 px-4 text-slate-600 truncate max-w-xs">${c.PROCEDIMENTO_AGRUPADO || '-'}</td>
               <td class="py-3 px-4 text-xs">
                 <div class="flex flex-col gap-0.5">
@@ -8914,6 +9188,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                       <i class="fa-solid fa-triangle-exclamation text-[8px]"></i> ${c.TIPO_DEMANDA || 'DEMANDA'}
                     </span>
                   ` : ''}
+                  ${renderBadgeGnmedDiscreto(c)}
                 </div>
               </td>
               <td class="py-3 px-4 text-slate-700 truncate max-w-xs font-medium">${c.PROCEDIMENTO_AGRUPADO || '-'}</td>
@@ -8982,6 +9257,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                       <i class="fa-solid fa-triangle-exclamation text-[8px]"></i> ${c.TIPO_DEMANDA || 'DEMANDA'}
                     </span>
                   ` : ''}
+                  ${renderBadgeGnmedDiscreto(c)}
                 </div>
               </td>
               <td class="py-3 px-4 text-slate-700 truncate max-w-xs font-semibold">
@@ -9054,6 +9330,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                       <i class="fa-solid fa-triangle-exclamation text-[8px]"></i> ${c.TIPO_DEMANDA || 'DEMANDA'}
                     </span>
                   ` : ''}
+                  ${renderBadgeGnmedDiscreto(c)}
                 </div>
               </td>
               <td class="py-3 px-4 text-slate-700 truncate max-w-xs font-semibold">
@@ -9186,6 +9463,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                       <i class="fa-solid fa-triangle-exclamation text-[8px]"></i> ${c.TIPO_DEMANDA || 'DEMANDA'}
                     </span>
                   ` : ''}
+                  ${renderBadgeGnmedDiscreto(c)}
                 </div>
               </td>
               <td class="py-3 px-4 text-slate-700 truncate max-w-xs font-medium">
@@ -9588,6 +9866,921 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       try { sessionStorage.setItem(SESSION_LOGIN_TS_KEY, String(Date.now())); } catch (_) {}
     }
 
+    // =========================================================================
+    // GERADOR DE PDF DA FICHA EM A4 (EXECUTIVO, RESUMO 1 PÁGINA, AUDITORIA)
+    // =========================================================================
+    function abrirModalPdfCaso() {
+      if (!currentCase) {
+        alert('Abra uma ficha de caso antes de gerar o PDF.');
+        return;
+      }
+      const modal = document.getElementById('modal-gerar-pdf');
+      if (!modal) return;
+      const sub = document.getElementById('pdfModalCasoResumo');
+      if (sub) {
+        const nome = currentCase.NM_USUARIO || '-';
+        const cart = currentCase.CD_USUARIO || '-';
+        sub.textContent = `${nome} • Carteira ${cart}`;
+      }
+      const btnConfirmar = document.getElementById('btnConfirmarGerarPdf');
+      if (btnConfirmar) {
+        btnConfirmar.disabled = false;
+        btnConfirmar.innerHTML = '<i class="fa-solid fa-file-pdf"></i> Gerar PDF (A4)';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.style.display = 'flex';
+    }
+
+    function fecharModalPdfCaso() {
+      const modal = document.getElementById('modal-gerar-pdf');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modal.style.display = 'none';
+    }
+
+    function pdfEscaparHtml(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function pdfMascararNomeBeneficiario(nome) {
+      const limpo = String(nome || '').trim();
+      if (!limpo) return '—';
+      return limpo.split(/\s+/).map(p => {
+        if (p.length <= 2) return p;
+        return p[0].toUpperCase() + '.';
+      }).join(' ');
+    }
+
+    function pdfFormatarDataHoraCurta(valor) {
+      if (!valor) return '—';
+      const s = String(valor).trim();
+      const mBR = s.match(/(\d{1,2}\/\d{1,2})(?:\/\d{2,4})?(?:\s*(?:às|as|,|-)?\s*(\d{2}:\d{2}))?/i);
+      if (mBR && /^\d{1,2}\//.test(s)) {
+        return mBR[2] ? `${mBR[1]}, ${mBR[2]}` : mBR[1];
+      }
+      const d = new Date(valor);
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleString('pt-BR', {
+          timeZone: 'America/Sao_Paulo',
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      }
+      return s;
+    }
+
+    function pdfFormatarDataHoraCompleta(valor) {
+      if (!valor) return '';
+      const s = String(valor).trim();
+      if (/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(s)) return s;
+      const d = new Date(valor);
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleString('pt-BR', {
+          timeZone: 'America/Sao_Paulo',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      }
+      return s;
+    }
+
+    function pdfFormatarDataApenas(valor) {
+      if (!valor) return '';
+      const s = String(valor).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const [y, m, d] = s.split('-');
+        return `${d}/${m}/${y}`;
+      }
+      if (/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(s)) return s.slice(0, 10);
+      const dt = new Date(valor);
+      if (!isNaN(dt.getTime())) {
+        return dt.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+      }
+      return s;
+    }
+
+    function pdfFormatarMoedaBR(num) {
+      if (!Number.isFinite(num)) return '—';
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function pdfCarregarHistoricoCaso(caso) {
+      const logs = obterLogsCompletosBeneficiario(caso) || [];
+      const linhas = logs.map(l => ({
+        dataCurta: pdfFormatarDataHoraCurta(l.date),
+        operador: l.author || 'Sistema',
+        descricao: l.text || ''
+      }));
+      const incluidaEm = caso?.ENTRADA_FIDELIZACAO || caso?.DATA_IMPORTACAO || '';
+      const ultimaAtualizacaoEm = (logs[0] && logs[0].date) || caso?.ULTIMA_ATUALIZACAO || caso?.DATA_ATUALIZACAO || '';
+      const ultimaAtualizacaoPor = (logs[0] && logs[0].author) || '';
+      return { linhas, incluidaEm, ultimaAtualizacaoEm, ultimaAtualizacaoPor };
+    }
+
+    function pdfCapturarDadosAtuaisCaso() {
+      const c = currentCase || {};
+      const valDom = (id, fallback) => {
+        const el = document.getElementById(id);
+        if (!el) return String(fallback || '').trim();
+        const v = (el.value !== undefined) ? el.value : el.textContent;
+        return String(v || '').trim();
+      };
+
+      const filialNome = c.NM_FILIAL || c.NOME_FILIAL || c.FILIAL_OPERADORA || c.FILIAL || '';
+      const filialCod = c.CD_FILIAL || '';
+      const filial = filialNome || filialCod || '—';
+      const cidadeUf = [c.CIDADE, c.UF].filter(v => v && v !== '-').join(' - ');
+      const filialCidadeUf = [filial !== '—' ? filial : '', cidadeUf].filter(Boolean).join(' · ') || '—';
+
+      const valorInicialTxt = valDom('editCaseValorInicial', c.VALOR_INICIAL);
+      const valorNegociadoTxt = valDom('editCaseMenorValor', c.MENOR_VALOR);
+      const valorPacoteTxt = valDom('editCaseValorPacote', c['VALOR PACOTE']);
+      const valorResolucaoTxt = valDom('editCaseValorResolucao', c.VALOR_RESOLUCAO);
+      const origemValor = valDom('editCaseOrigemValorInicial', c.ORIGEM_VALOR_INICIAL);
+      const qualPacote = valDom('editCaseQualPacote', c['QUAL PACOTE?']);
+      const prestadorPacote = valDom('editCasePrestadorPacote', c.PRESTADOR_PACOTE);
+
+      const numInicial = parseMoedaBR(valorInicialTxt);
+      const numNegociado = parseMoedaBR(valorNegociadoTxt);
+      const numPacote = parseMoedaBR(valorPacoteTxt);
+      const numResolucao = parseMoedaBR(valorResolucaoTxt);
+      const baseComparacao = numNegociado > 0 ? numNegociado : (numPacote > 0 ? numPacote : (numResolucao > 0 ? numResolucao : 0));
+      const temEconomia = numInicial > 0 && baseComparacao > 0;
+      const diferenca = temEconomia ? (numInicial - baseComparacao) : null;
+      const pctEconomia = (temEconomia && numInicial > 0) ? ((diferenca / numInicial) * 100) : null;
+
+      const statusCofreRaw = String(c.STATUS_COFRE || '').toUpperCase();
+      const estaAtivo = activeCases.some(a => mesmoCaso(a, c));
+      let statusLabel = 'Em andamento';
+      let statusTipo = 'ativa';
+      if (statusCofreRaw.includes('BAIXA') || c.BAIXA_AUTOMATICA) {
+        statusLabel = 'Arquivado (Baixa Automática)';
+        statusTipo = 'arquivada';
+      } else if (statusCofreRaw.includes('CONCLU') || statusCofreRaw.includes('FINALIZ') || (!estaAtivo && (c.DESFECHO || c.DATA_FINALIZACAO))) {
+        statusLabel = 'Finalizado';
+        statusTipo = 'finalizada';
+      } else if (statusCofreRaw.includes('ARQUIV')) {
+        statusLabel = 'Arquivado';
+        statusTipo = 'arquivada';
+      }
+
+      const senhaPrincipal = obterSenhaAutorizacao(c) || c.CD_AUTORIZACAO_SENHA || '—';
+      const ajusteAuton = typeof obterAjusteAutonDias === 'function' ? obterAjusteAutonDias(c) : 0;
+      const historicoGerente = Array.isArray(c.HISTORICO_GERENTE) ? c.HISTORICO_GERENTE : [];
+      const analisesEspeciais = [];
+      if (c.ANALISADO_IMUNO) analisesEspeciais.push(`Imunobiológico (${c.ANALISADO_IMUNO_POR || 'Analisado'}${c.ANALISADO_IMUNO_EM ? ' · ' + c.ANALISADO_IMUNO_EM : ''})`);
+      if (c.ANALISADO_ONCO) analisesEspeciais.push(`Oncologia (${c.ANALISADO_ONCO_POR || 'Analisado'}${c.ANALISADO_ONCO_EM ? ' · ' + c.ANALISADO_ONCO_EM : ''})`);
+      if (c.ANALISADO_JUNTA) analisesEspeciais.push(`Junta Médica (${c.ANALISADO_JUNTA_POR || 'Analisado'}${c.ANALISADO_JUNTA_EM ? ' · ' + c.ANALISADO_JUNTA_EM : ''})`);
+
+      const desfechoRaw = valDom('singleSelectDesfecho', c.DESFECHO || c.MICRO_DESFECHO || c.ULTIMO_DESFECHO);
+      const sigoRaw = valDom('singleInputNota', c.FINALIZACAO_SIGO);
+
+      return {
+        chaveCaso: obterIdUnicoCaso(c) || c.CD_USUARIO || '—',
+        statusLabel,
+        statusTipo,
+        nome: c.NM_USUARIO || '—',
+        carteira: c.CD_USUARIO || '—',
+        senhaPrincipal,
+        filialCidadeUf,
+        filial,
+        cidadeUf: cidadeUf || '—',
+        base: c.BASE || 'NDI',
+        plano: c.NM_PLANO || '—',
+        classificacaoPlano: String(c.CLASSIFICACAO_PLANO || c.CLASSIFICACAO || '').trim() || '—',
+        empresa: c.NM_EMPRESA || '—',
+        canalVenda: c.CANAL_VENDA || c['CANAL DE VENDA'] || '—',
+        dtAutorizacao: c.DT_AUTORIZACAO ? (formatarDataCivilBR(c.DT_AUTORIZACAO) || pdfFormatarDataApenas(c.DT_AUTORIZACAO)) : '',
+        dtAuton: c.DT_AUTON ? (formatarDataCivilBR(c.DT_AUTON) || pdfFormatarDataApenas(c.DT_AUTON)) : '',
+        ajusteAuton,
+        diasAutorizacao: extrairNumeroDias(c.DIAS_AUTORIZACAO),
+        diasSetor: (c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '') ? String(c.DIAS_SETOR) : '',
+        tipoPendencia: c.TIPO_PENDENCIA || '',
+        tipoDemanda: valDom('editCaseTipoDemanda', c.TIPO_DEMANDA),
+        prazoFinalDemanda: valDom('editCasePrazoDemanda', c.PRAZO_FINAL_DEMANDA),
+        procedimento: c.PROCEDIMENTO_AGRUPADO || c.DS_PROCEDIMENTO || '—',
+        tuss: c.CD_PROCEDIMENTO || '—',
+        prestador: c.NM_PRESTADOR || '—',
+        solicitante: valDom('editCaseSolicitante', c.NM_SOLICITANTE || c.SOLICITANTE) || '—',
+        telPessoal: valDom('editCaseTelPessoal', c.TEL_PESSOAL || c.CELULAR),
+        telClinica: valDom('editCaseTelClinica', c.TEL_CLINICA || c.TELEFONE || c.TEL_SECRETARIA),
+        gerenteMedico: valDom('singleDetailMedResponsavel', resolverNomeGerente(c.GERENTE_MEDICO) || c.GERENTE_MEDICO) || 'Não atribuído',
+        equipeTecnica: valDom('editCaseAssumiuPor', c.ASSUMIU_POR) || 'Não atribuído',
+        administrativo: valDom('editCaseAdministrativo', c.ADMINISTRATIVO) || 'Não atribuído',
+        origemValor: origemValor || '',
+        valorInicial: numInicial > 0 ? pdfFormatarMoedaBR(numInicial) : (valorInicialTxt || '—'),
+        valorNegociado: numNegociado > 0 ? pdfFormatarMoedaBR(numNegociado) : (valorNegociadoTxt || '—'),
+        valorPacote: numPacote > 0 ? pdfFormatarMoedaBR(numPacote) : (valorPacoteTxt || ''),
+        valorResolucao: numResolucao > 0 ? pdfFormatarMoedaBR(numResolucao) : (valorResolucaoTxt || ''),
+        qualPacote: qualPacote || '',
+        prestadorPacote: prestadorPacote || '',
+        temBlocoPacote: Boolean(numPacote > 0 || valorPacoteTxt || qualPacote || prestadorPacote),
+        diferencaNum: diferenca,
+        diferencaTexto: diferenca !== null ? pdfFormatarMoedaBR(diferenca) : '—',
+        pctEconomiaTexto: pctEconomia !== null ? `${pctEconomia >= 0 ? '-' : '+'}${Math.abs(pctEconomia).toFixed(1).replace('.', ',')}%` : '',
+        sinistralidade: valDom('editCaseSinistralidade', c.SINISTRALIDADE) || '—',
+        numeroVidas: valDom('editCaseNumeroVidas', c.NUMERO_VIDAS) || '—',
+        observacao: valDom('editCaseObservacao', c.OBSERVACAO),
+        infoGnmed: String(c.INFO_GNMED || '').trim(),
+        infoGnmedPor: String(c.INFO_GNMED_POR || '').trim(),
+        infoGnmedEm: String(c.INFO_GNMED_EM || '').trim(),
+        encaminhar: valDom('singleSelectEncaminhar', c.ENCAMINHAR),
+        desfecho: isTextoNaoFinalizado(desfechoRaw) ? '' : desfechoRaw,
+        sigo: isTextoNaoFinalizado(sigoRaw) ? '' : sigoRaw,
+        dataFinalizacao: c.DATA_FINALIZACAO ? pdfFormatarDataHoraCompleta(c.DATA_FINALIZACAO) : '',
+        historicoGerente,
+        analisesEspeciais
+      };
+    }
+
+    function montarHtmlFichaPdf(dados, hist, opcoes) {
+      const modelo = opcoes.modelo || 'executivo'; // 'executivo' | 'resumo' | 'auditoria'
+      const ocultarNome = Boolean(opcoes.ocultarNome);
+      const nomeExibicao = ocultarNome ? pdfMascararNomeBeneficiario(dados.nome) : dados.nome;
+      const nomeOperadorExport = (typeof operadorAtual !== 'undefined' && operadorAtual) ? operadorAtual : 'Operador';
+      const agoraStr = new Date().toLocaleString('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+
+      const tituloModelo = modelo === 'resumo'
+        ? 'Resumo executivo do caso'
+        : (modelo === 'auditoria' ? 'Dossiê completo de auditoria' : 'Ficha do caso');
+
+      const nomeSeguroArq = String(ocultarNome ? dados.carteira : dados.nome)
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'Caso';
+      const tituloDocumento = `Ficha_${modelo === 'resumo' ? 'Resumo' : (modelo === 'auditoria' ? 'Auditoria' : 'Caso')}_${String(dados.carteira || '').replace(/[^a-zA-Z0-9_-]/g, '')}_${nomeSeguroArq}`;
+
+      const chips = [];
+      const chipStatusClass = dados.statusTipo === 'finalizada'
+        ? 'chip-green'
+        : (dados.statusTipo === 'arquivada' ? 'chip-slate' : 'chip-blue');
+      chips.push(`<span class="chip ${chipStatusClass}">${pdfEscaparHtml(dados.statusLabel)}</span>`);
+      chips.push(`<span class="chip chip-neutral">Prazo: <strong>${dados.diasAutorizacao}d</strong>${dados.diasSetor ? ` · Setor: <strong>${pdfEscaparHtml(dados.diasSetor)}d</strong>` : ''}${dados.ajusteAuton > 0 ? ` · AUTON <strong>+${dados.ajusteAuton}d</strong>` : ''}</span>`);
+      if (dados.tipoPendencia) chips.push(`<span class="chip chip-neutral">Pendência: <strong>#${pdfEscaparHtml(dados.tipoPendencia)}</strong></span>`);
+      if (dados.tipoDemanda) {
+        const prazoStr = dados.prazoFinalDemanda ? ` · Limite ${pdfFormatarDataApenas(dados.prazoFinalDemanda)}` : '';
+        chips.push(`<span class="chip chip-alert">${pdfEscaparHtml(dados.tipoDemanda)}${pdfEscaparHtml(prazoStr)}</span>`);
+      }
+      if (hist.incluidaEm) {
+        chips.push(`<span class="chip chip-neutral">Entrada: <strong>${pdfEscaparHtml(pdfFormatarDataApenas(hist.incluidaEm))}</strong></span>`);
+      }
+
+      const ultimaAtualStr = hist.ultimaAtualizacaoEm
+        ? `${pdfFormatarDataHoraCompleta(hist.ultimaAtualizacaoEm)}${hist.ultimaAtualizacaoPor ? ' · ' + hist.ultimaAtualizacaoPor : ''}`
+        : '';
+
+      const contatosSolic = [
+        dados.telPessoal ? `Pessoal: ${dados.telPessoal}` : '',
+        dados.telClinica ? `Clínica/Secr.: ${dados.telClinica}` : ''
+      ].filter(Boolean).join(' · ');
+
+      const datasProcSub = [
+        `Cód. TUSS: ${dados.tuss}`,
+        dados.dtAutorizacao ? `Dt. Aut.: ${dados.dtAutorizacao}` : '',
+        dados.dtAuton ? `Dt. Auton: ${dados.dtAuton}` : ''
+      ].filter(Boolean).join(' · ');
+
+      const temDesfechoOuSigo = Boolean(dados.desfecho || dados.sigo);
+      const difCorClass = dados.diferencaNum !== null
+        ? (dados.diferencaNum > 0 ? 'fin-val-green' : (dados.diferencaNum < 0 ? 'fin-val-red' : 'fin-val-blue'))
+        : 'fin-val-muted';
+
+      const blocoAuditoria = (modelo === 'auditoria')
+        ? `
+          <section class="sec">
+            <h2 class="sec-title">RASTREABILIDADE &amp; AUDITORIA</h2>
+            <div class="grid-3 meta-audit">
+              <div class="field"><div class="lbl">CHAVE DO CASO</div><div class="val mono">${pdfEscaparHtml(dados.chaveCaso)}</div></div>
+              <div class="field"><div class="lbl">SENHA DE AUTORIZAÇÃO</div><div class="val mono">${pdfEscaparHtml(dados.senhaPrincipal)}</div></div>
+              <div class="field"><div class="lbl">DT. AUTORIZAÇÃO / AUTON</div><div class="val">${pdfEscaparHtml([dados.dtAutorizacao, dados.dtAuton].filter(Boolean).join(' · ') || '—')}</div></div>
+            </div>
+            ${dados.analisesEspeciais.length ? `
+              <div class="last-upd" style="margin-top:0;margin-bottom:8px;">
+                Análises de esteira concluídas: <strong>${pdfEscaparHtml(dados.analisesEspeciais.join(' | '))}</strong>
+              </div>
+            ` : ''}
+            ${dados.historicoGerente.length ? `
+              <table class="tbl tbl-compact">
+                <thead>
+                  <tr>
+                    <th style="width:22%">Data / Hora</th>
+                    <th style="width:24%">Alterado por</th>
+                    <th style="width:27%">Gerente Anterior</th>
+                    <th style="width:27%">Novo Gerente</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${dados.historicoGerente.map(h => `
+                    <tr>
+                      <td class="muted nowrap">${pdfEscaparHtml(pdfFormatarDataHoraCurta(h.em || ''))}</td>
+                      <td class="op-col">${pdfEscaparHtml(h.por || 'Operador')}</td>
+                      <td>${pdfEscaparHtml(h.de || 'Não atribuído')}</td>
+                      <td><strong>${pdfEscaparHtml(h.para || '—')}</strong></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            ` : ''}
+          </section>
+        ` : '';
+
+      const blocoHistorico = (modelo !== 'resumo')
+        ? `
+          <section class="sec">
+            <h2 class="sec-title">HISTÓRICO BLINDADO (${hist.linhas.length})</h2>
+            ${hist.linhas.length ? `
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th style="width:18%">Data / Hora</th>
+                    <th style="width:28%">Operador / Origem</th>
+                    <th style="width:54%">Registro / Alteração</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${hist.linhas.map(l => `
+                    <tr>
+                      <td class="muted nowrap">${pdfEscaparHtml(l.dataCurta || '—')}</td>
+                      <td class="op-col">${pdfEscaparHtml(l.operador || 'Sistema')}</td>
+                      <td class="desc-col">${pdfEscaparHtml(l.descricao || '—')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            ` : `<p class="empty-msg">Nenhum registro encontrado na linha do tempo blindada deste caso.</p>`}
+          </section>
+        ` : '';
+
+      const classeCompacta = modelo === 'resumo' ? 'modo-resumo' : '';
+      const finColsClass = dados.temBlocoPacote ? 'fin-grid-4' : 'fin-grid-3';
+
+      return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>${pdfEscaparHtml(tituloDocumento)}</title>
+<style>
+  @page { size: A4 portrait; margin: ${modelo === 'resumo' ? '11mm 12mm 12mm 12mm' : '14mm 14mm 16mm 14mm'}; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; background: #eef2f7; color: #1e293b; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; font-size: 10.5pt; line-height: 1.42; }
+  .toolbar { position: sticky; top: 0; z-index: 50; background: #1e1b4b; color: #fff; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.18); }
+  .toolbar-info { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .toolbar-badge { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+  .toolbar-actions { display: flex; align-items: center; gap: 8px; }
+  .btn-print { background: #f97316; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .btn-print:hover { background: #ea580c; }
+  .btn-close { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .btn-close:hover { background: rgba(255,255,255,0.24); }
+  .sheet { max-width: 210mm; margin: 18px auto 28px auto; background: #ffffff; padding: 15mm 15mm 14mm 15mm; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.12); border-radius: 6px; }
+  .modo-resumo.sheet { padding: 11mm 12mm 10mm 12mm; font-size: 9.6pt; line-height: 1.35; }
+  .hdr { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 10px; border-bottom: 2.5px solid #3730a3; }
+  .hdr-sub { font-size: 9.5pt; color: #64748b; font-weight: 600; margin-bottom: 2px; }
+  .hdr-title { font-size: 19pt; font-weight: 800; color: #1e1b4b; margin: 0; letter-spacing: -0.3px; line-height: 1.15; }
+  .modo-resumo .hdr-title { font-size: 16.5pt; }
+  .hdr-meta { text-align: right; font-size: 8.5pt; color: #64748b; line-height: 1.4; max-width: 52%; overflow-wrap: anywhere; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 6px; font-size: 8.5pt; font-weight: 600; border: 1px solid #cbd5e1; }
+  .chip-blue { background: #eef2ff; color: #312e81; border-color: #a5b4fc; font-weight: 700; }
+  .chip-green { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; font-weight: 700; }
+  .chip-slate { background: #f1f5f9; color: #334155; border-color: #cbd5e1; font-weight: 700; }
+  .chip-neutral { background: #ffffff; color: #334155; border-color: #cbd5e1; }
+  .chip-alert { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; font-weight: 700; }
+  .last-upd { margin-top: 8px; padding: 6px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 8.5pt; color: #475569; overflow-wrap: anywhere; }
+  .last-upd strong { color: #1e1b4b; }
+  .sec { margin-top: 14px; }
+  .modo-resumo .sec { margin-top: 10px; }
+  .sec-title { font-size: 9.5pt; font-weight: 800; color: #3730a3; letter-spacing: 0.6px; text-transform: uppercase; margin: 0 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; }
+  .modo-resumo .sec-title { margin-bottom: 6px; font-size: 9pt; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 14px; }
+  .modo-resumo .grid-3, .modo-resumo .grid-2 { gap: 6px 12px; }
+  .span-2 { grid-column: span 2; }
+  .span-3 { grid-column: span 3; }
+  .field { min-width: 0; }
+  .lbl { font-size: 7.4pt; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; }
+  .val { font-size: 9.8pt; color: #0f172a; font-weight: 500; overflow-wrap: anywhere; word-break: break-word; }
+  .val-strong { font-weight: 700; color: #0f172a; }
+  .val-sub { font-size: 8.3pt; color: #64748b; margin-top: 2px; overflow-wrap: anywhere; }
+  .mono { font-family: Consolas, "Courier New", monospace; }
+  .fin-wrap { margin-top: 12px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
+  .fin-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fin-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fin-box { padding: 10px 11px; border-right: 1px solid #e2e8f0; min-width: 0; }
+  .fin-box:last-child { border-right: none; }
+  .fin-val { font-size: 12.5pt; font-weight: 800; margin-top: 3px; overflow-wrap: anywhere; }
+  .fin-grid-4 .fin-val { font-size: 11pt; }
+  .modo-resumo .fin-val { font-size: 11pt; }
+  .fin-val-blue { color: #1e1b4b; }
+  .fin-val-green { color: #15803d; }
+  .fin-val-red { color: #b91c1c; }
+  .fin-val-muted { color: #64748b; }
+  .fin-extra { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #e2e8f0; background: #f8fafc; }
+  .fin-extra-item { padding: 7px 12px; border-right: 1px solid #e2e8f0; min-width: 0; }
+  .fin-extra-item:last-child { border-right: none; }
+  .obs-box { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 9.6pt; color: #1e293b; line-height: 1.5; background: #ffffff; }
+  .modo-resumo .obs-box { font-size: 9.1pt; line-height: 1.38; }
+  .desfecho-card { margin-top: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid #c7d2fe; background: #eef2ff; break-inside: avoid; page-break-inside: avoid; }
+  .desfecho-card.finalizado { border-color: #a7f3d0; background: #ecfdf5; }
+  .desfecho-title { font-size: 8.2pt; font-weight: 800; text-transform: uppercase; color: #312e81; letter-spacing: 0.4px; margin-bottom: 4px; }
+  .desfecho-card.finalizado .desfecho-title { color: #065f46; }
+  .desfecho-main { font-size: 9.8pt; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+  .desfecho-sigo { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(15, 23, 42, 0.1); font-size: 9.3pt; color: #1e293b; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .meta-audit { margin-bottom: 8px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
+  .tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.8pt; }
+  .tbl thead { display: table-header-group; }
+  .tbl th { text-align: left; font-size: 7.6pt; font-weight: 700; text-transform: uppercase; color: #64748b; padding: 6px 8px; border-bottom: 1.5px solid #cbd5e1; background: #f8fafc; }
+  .tbl td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
+  .tbl tr { break-inside: avoid; page-break-inside: avoid; }
+  .tbl-compact td { padding: 5px 8px; }
+  .muted { color: #64748b; }
+  .nowrap { white-space: nowrap; }
+  .op-col { font-weight: 600; color: #1e293b; }
+  .desc-col { color: #334155; white-space: pre-wrap; }
+  .empty-msg { font-size: 9.2pt; color: #64748b; font-style: italic; margin: 4px 0 0 0; }
+  .footer-wrap { margin-top: 18px; break-inside: avoid; page-break-inside: avoid; }
+  .modo-resumo .footer-wrap { margin-top: 12px; }
+  .conf-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; font-size: 8pt; color: #64748b; background: #f8fafc; }
+  .footer-line { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; padding-top: 6px; border-top: 1px solid #e2e8f0; font-size: 8pt; color: #64748b; }
+  @media print {
+    html, body { background: #ffffff; }
+    .no-print { display: none !important; }
+    .sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
+    .modo-resumo.sheet { padding: 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <div class="toolbar-info">
+      <span>Pré-visualização A4</span>
+      <span class="toolbar-badge">${pdfEscaparHtml(tituloModelo)}</span>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn-print" onclick="window.print()">Salvar como PDF / Imprimir</button>
+      <button type="button" class="btn-close" onclick="window.close()">Fechar</button>
+    </div>
+  </div>
+
+  <main class="sheet ${classeCompacta}">
+    <header class="hdr">
+      <div>
+        <div class="hdr-sub">Fidelização Rede Credenciada · Hapvida NDI</div>
+        <h1 class="hdr-title">${pdfEscaparHtml(tituloModelo)}</h1>
+      </div>
+      <div class="hdr-meta">
+        <div>Exportado em ${pdfEscaparHtml(agoraStr)}</div>
+        <div>por ${pdfEscaparHtml(nomeOperadorExport)}</div>
+      </div>
+    </header>
+
+    <div class="chips">${chips.join('')}</div>
+
+    ${ultimaAtualStr ? `
+      <div class="last-upd">
+        Última atualização: <strong>${pdfEscaparHtml(ultimaAtualStr)}</strong>
+      </div>
+    ` : ''}
+
+    <section class="sec">
+      <h2 class="sec-title">BENEFICIÁRIO</h2>
+      <div class="grid-3">
+        <div class="field">
+          <div class="lbl">NOME</div>
+          <div class="val val-strong">${pdfEscaparHtml(nomeExibicao)}</div>
+        </div>
+        <div class="field">
+          <div class="lbl">CARTEIRA / CÓD. UTENTE</div>
+          <div class="val mono">${pdfEscaparHtml(dados.carteira)}</div>
+        </div>
+        <div class="field">
+          <div class="lbl">BASE / REGIONAL</div>
+          <div class="val">${pdfEscaparHtml(dados.base)}</div>
+        </div>
+        <div class="field">
+          <div class="lbl">FILIAL · CIDADE · UF</div>
+          <div class="val">${pdfEscaparHtml(dados.filialCidadeUf)}</div>
+        </div>
+        <div class="field span-2">
+          <div class="lbl">PLANO / CLASSIFICAÇÃO</div>
+          <div class="val">${pdfEscaparHtml(dados.plano)}${dados.classificacaoPlano && dados.classificacaoPlano !== '—' ? ` · ${pdfEscaparHtml(dados.classificacaoPlano)}` : ''}</div>
+        </div>
+        <div class="field span-2">
+          <div class="lbl">EMPRESA</div>
+          <div class="val">${pdfEscaparHtml(dados.empresa)}</div>
+        </div>
+        <div class="field">
+          <div class="lbl">CANAL DE VENDA</div>
+          <div class="val">${pdfEscaparHtml(dados.canalVenda)}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2 class="sec-title">SOLICITAÇÃO &amp; EQUIPE</h2>
+      <div class="grid-3">
+        <div class="field span-2">
+          <div class="lbl">PROCEDIMENTO CIRÚRGICO</div>
+          <div class="val val-strong">${pdfEscaparHtml(dados.procedimento)}</div>
+          <div class="val-sub mono">${pdfEscaparHtml(datasProcSub)}</div>
+        </div>
+        <div class="field">
+          <div class="lbl">PRESTADOR SOLICITANTE</div>
+          <div class="val">${pdfEscaparHtml(dados.prestador)}</div>
+          <div class="val-sub">${pdfEscaparHtml(dados.cidadeUf)}</div>
+        </div>
+        <div class="field">
+          <div class="lbl">MÉDICO SOLICITANTE</div>
+          <div class="val">${pdfEscaparHtml(dados.solicitante)}</div>
+          ${contatosSolic ? `<div class="val-sub">${pdfEscaparHtml(contatosSolic)}</div>` : ''}
+        </div>
+        <div class="field">
+          <div class="lbl">GERENTE MÉDICO</div>
+          <div class="val val-strong">${pdfEscaparHtml(dados.gerenteMedico)}</div>
+        </div>
+        <div class="field">
+          <div class="lbl">EQUIPE TÉCNICA / ADMINISTRATIVO</div>
+          <div class="val">${pdfEscaparHtml(dados.equipeTecnica)}</div>
+          <div class="val-sub">Adm.: ${pdfEscaparHtml(dados.administrativo)}</div>
+        </div>
+      </div>
+
+      <div class="fin-wrap">
+        <div class="${finColsClass}">
+          <div class="fin-box">
+            <div class="lbl">VALOR INICIAL</div>
+            <div class="fin-val fin-val-blue">${pdfEscaparHtml(dados.valorInicial)}</div>
+            ${dados.origemValor ? `<div class="val-sub">Origem: ${pdfEscaparHtml(dados.origemValor)}</div>` : ''}
+          </div>
+          <div class="fin-box">
+            <div class="lbl">VALOR NEGOCIADO</div>
+            <div class="fin-val fin-val-blue">${pdfEscaparHtml(dados.valorNegociado)}</div>
+            ${dados.valorResolucao ? `<div class="val-sub">Resolução: ${pdfEscaparHtml(dados.valorResolucao)}</div>` : ''}
+          </div>
+          ${dados.temBlocoPacote ? `
+            <div class="fin-box">
+              <div class="lbl">VALOR PACOTE</div>
+              <div class="fin-val fin-val-blue">${pdfEscaparHtml(dados.valorPacote || '—')}</div>
+              ${dados.qualPacote ? `<div class="val-sub">${pdfEscaparHtml(dados.qualPacote)}</div>` : ''}
+              ${dados.prestadorPacote ? `<div class="val-sub">Prest.: ${pdfEscaparHtml(dados.prestadorPacote)}</div>` : ''}
+            </div>
+          ` : ''}
+          <div class="fin-box">
+            <div class="lbl">DIFERENÇA / ECONOMIA</div>
+            <div class="fin-val ${difCorClass}">${pdfEscaparHtml(dados.diferencaTexto)}</div>
+            ${dados.pctEconomiaTexto ? `<div class="val-sub">Variação: ${pdfEscaparHtml(dados.pctEconomiaTexto)}</div>` : ''}
+          </div>
+        </div>
+        <div class="fin-extra">
+          <div class="fin-extra-item">
+            <div class="lbl">SINISTRALIDADE</div>
+            <div class="val val-strong">${pdfEscaparHtml(dados.sinistralidade)}</div>
+          </div>
+          <div class="fin-extra-item">
+            <div class="lbl">NÚMERO DE VIDAS</div>
+            <div class="val val-strong">${pdfEscaparHtml(dados.numeroVidas)}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2 class="sec-title">FIDELIZAÇÃO E DECISÃO</h2>
+      <div class="lbl">RESUMO DA TRATATIVA / OBSERVAÇÃO</div>
+      <div class="obs-box">${dados.observacao ? pdfEscaparHtml(dados.observacao) : '<span class="empty-msg">Nenhuma observação registrada.</span>'}</div>
+      ${dados.infoGnmed ? `
+        <div class="desfecho-card" style="margin-top:8px;border-color:#c7d2fe;background:#eef2ff;">
+          <div class="desfecho-title">INFORMAÇÃO GNMED${(dados.infoGnmedPor || dados.infoGnmedEm) ? ` · ${pdfEscaparHtml([dados.infoGnmedPor, dados.infoGnmedEm].filter(Boolean).join(' · '))}` : ''}</div>
+          <div class="obs-box" style="background:transparent;">${pdfEscaparHtml(dados.infoGnmed)}</div>
+        </div>
+      ` : ''}
+      ${dados.encaminhar ? `<div class="last-upd">Encaminhamento: <strong>${pdfEscaparHtml(dados.encaminhar)}</strong></div>` : ''}
+
+      ${temDesfechoOuSigo ? `
+        <div class="desfecho-card ${dados.statusTipo === 'finalizada' ? 'finalizado' : ''}">
+          <div class="desfecho-title">PARECER &amp; DESFECHO${dados.dataFinalizacao ? ` · FINALIZADO EM ${pdfEscaparHtml(dados.dataFinalizacao)}` : ''}</div>
+          ${dados.desfecho ? `<div class="desfecho-main">${pdfEscaparHtml(dados.desfecho)}</div>` : ''}
+          ${dados.sigo ? `<div class="desfecho-sigo"><strong>Finalização SIGO:</strong>\n${pdfEscaparHtml(dados.sigo)}</div>` : ''}
+        </div>
+      ` : ''}
+    </section>
+
+    ${blocoAuditoria}
+    ${blocoHistorico}
+
+    <footer class="footer-wrap">
+      <div class="conf-box">
+        Documento interno e confidencial — contém dados de saúde de beneficiário protegidos pela LGPD. Não compartilhar fora da operação.
+      </div>
+      <div class="footer-line">
+        <span>Fidelização Rede Credenciada · Hapvida NDI</span>
+        <span>${pdfEscaparHtml(tituloModelo)}</span>
+      </div>
+    </footer>
+  </main>
+
+  <!--CRED_AUTO_PRINT_START--><script>
+    (function () {
+      var disparado = false;
+      function dispararPrint() {
+        if (disparado) return;
+        disparado = true;
+        setTimeout(function () { window.print(); }, 250);
+      }
+      if (document.readyState === 'complete') dispararPrint();
+      else window.addEventListener('load', dispararPrint);
+    })();
+  <\/script><!--CRED_AUTO_PRINT_END-->
+</body>
+</html>`;
+    }
+
+    function pdfImprimirPorIframeFallback(html) {
+      const id = 'cred-pdf-print-iframe';
+      const antigo = document.getElementById(id);
+      if (antigo) antigo.remove();
+      const iframe = document.createElement('iframe');
+      iframe.id = id;
+      iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+      document.body.appendChild(iframe);
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(html.replace(/<!--CRED_AUTO_PRINT_START-->[\s\S]*?<!--CRED_AUTO_PRINT_END-->/, ''));
+      doc.close();
+      setTimeout(() => {
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (e) {
+          console.error('Erro ao imprimir PDF via iframe:', e);
+        }
+      }, 300);
+    }
+
+    function gerarPdfCasoSelecionado() {
+      if (!currentCase) return;
+      const selecionado = document.querySelector('input[name="modeloPdfCaso"]:checked');
+      const modelo = selecionado ? selecionado.value : 'executivo';
+      const ocultarNome = Boolean(document.getElementById('chkPdfOcultarNome')?.checked);
+
+      const btn = document.getElementById('btnConfirmarGerarPdf');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparando PDF...';
+      }
+
+      // Abre a aba de forma síncrona durante o clique para evitar bloqueio de pop-up
+      let win = null;
+      try {
+        win = window.open('', '_blank');
+        if (win) {
+          win.document.open();
+          win.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Preparando PDF...</title></head><body style="font-family:Segoe UI,Arial,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#1e1b4b;background:#f8fafc;"><div><strong>Preparando ficha do caso em formato A4...</strong></div></body></html>');
+          win.document.close();
+        }
+      } catch (_) {
+        win = null;
+      }
+
+      try {
+        const dados = pdfCapturarDadosAtuaisCaso();
+        const hist = pdfCarregarHistoricoCaso(currentCase);
+        const html = montarHtmlFichaPdf(dados, hist, { modelo, ocultarNome });
+        fecharModalPdfCaso();
+        if (win && !win.closed) {
+          win.document.open();
+          win.document.write(html);
+          win.document.close();
+          win.focus();
+        } else {
+          pdfImprimirPorIframeFallback(html);
+        }
+      } catch (err) {
+        console.error('Erro ao gerar PDF da ficha:', err);
+        if (win && !win.closed) { try { win.close(); } catch (_) {} }
+        alert('Não foi possível gerar o PDF desta ficha: ' + (err?.message || err));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-file-pdf"></i> Gerar PDF (A4)';
+        }
+      }
+    }
+
+    // =========================================================================
+    // INFORMAÇÃO GNMED (BOTÃO + POPUP + ALERTA DISCRETO NA ESTEIRA)
+    // =========================================================================
+    function temInfoGnmed(c) {
+      return Boolean(c && String(c.INFO_GNMED || '').trim());
+    }
+
+    function renderBadgeGnmedDiscreto(c) {
+      if (!temInfoGnmed(c)) return '';
+      const texto = String(c.INFO_GNMED || '').trim();
+      const resumo = texto.length > 180 ? texto.slice(0, 180) + '…' : texto;
+      const autorData = [
+        c.INFO_GNMED_POR ? `Por: ${c.INFO_GNMED_POR}` : '',
+        c.INFO_GNMED_EM ? `Em: ${c.INFO_GNMED_EM}` : ''
+      ].filter(Boolean).join(' • ');
+      const titleEsc = pdfEscaparHtml(`Informação GNMED${autorData ? ' (' + autorData + ')' : ''}:\n${resumo}`);
+      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/90 font-bold text-[9.5px] leading-tight" title="${titleEsc}"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>GNMED</span>`;
+    }
+
+    function atualizarBotaoGnmedCaso() {
+      const tem = temInfoGnmed(currentCase);
+      const btn = document.getElementById('btnInfoGnmedCaso');
+      const lbl = document.getElementById('lblBtnInfoGnmedCaso');
+      const topBadge = document.getElementById('singleDetailGnmedTopBadge');
+
+      if (btn) {
+        if (tem) {
+          const texto = String(currentCase.INFO_GNMED || '').trim();
+          const resumo = texto.length > 160 ? texto.slice(0, 160) + '…' : texto;
+          btn.className = 'flex-1 sm:flex-none justify-center bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-700 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition shadow-xs active:scale-[0.98] cursor-pointer';
+          btn.title = `Informação GNMED registrada:\n${resumo}`;
+          if (lbl) lbl.innerHTML = 'GNMED <span class="inline-block w-2 h-2 rounded-full bg-amber-300 ring-2 ring-indigo-400/60 align-middle ml-0.5"></span>';
+          const ico = btn.querySelector('i');
+          if (ico) ico.className = 'fa-solid fa-stethoscope text-indigo-100';
+        } else {
+          btn.className = 'flex-1 sm:flex-none justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition shadow-xs active:scale-[0.98] cursor-pointer';
+          btn.title = 'Adicionar informação referente ao GNMED';
+          if (lbl) lbl.textContent = 'GNMED';
+          const ico = btn.querySelector('i');
+          if (ico) ico.className = 'fa-solid fa-stethoscope text-indigo-600';
+        }
+      }
+
+      if (topBadge) {
+        if (tem) {
+          topBadge.classList.remove('hidden');
+          topBadge.classList.add('inline-flex');
+          const texto = String(currentCase.INFO_GNMED || '').trim();
+          topBadge.title = 'GNMED: ' + (texto.length > 160 ? texto.slice(0, 160) + '…' : texto);
+        } else {
+          topBadge.classList.add('hidden');
+          topBadge.classList.remove('inline-flex');
+        }
+      }
+    }
+
+    function abrirModalGnmedCaso() {
+      if (!currentCase) {
+        alert('Abra uma ficha de caso primeiro.');
+        return;
+      }
+      const modal = document.getElementById('modal-info-gnmed');
+      if (!modal) return;
+
+      const sub = document.getElementById('gnmedModalCasoResumo');
+      if (sub) sub.textContent = `${currentCase.NM_USUARIO || '-'} • Carteira ${currentCase.CD_USUARIO || '-'}`;
+
+      const meta = document.getElementById('gnmedModalMeta');
+      const tem = temInfoGnmed(currentCase);
+      if (meta) {
+        if (tem && (currentCase.INFO_GNMED_POR || currentCase.INFO_GNMED_EM)) {
+          meta.textContent = `Último registro${currentCase.INFO_GNMED_POR ? ' por ' + currentCase.INFO_GNMED_POR : ''}${currentCase.INFO_GNMED_EM ? ' em ' + currentCase.INFO_GNMED_EM : ''}`;
+          meta.classList.remove('hidden');
+        } else {
+          meta.textContent = '';
+          meta.classList.add('hidden');
+        }
+      }
+
+      const txt = document.getElementById('inputInfoGnmed');
+      if (txt) txt.value = String(currentCase.INFO_GNMED || '');
+
+      const btnLimpar = document.getElementById('btnLimparInfoGnmed');
+      if (btnLimpar) {
+        if (tem) btnLimpar.classList.remove('hidden');
+        else btnLimpar.classList.add('hidden');
+      }
+
+      const btnSalvar = document.getElementById('btnSalvarInfoGnmed');
+      if (btnSalvar) {
+        btnSalvar.disabled = false;
+        btnSalvar.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Salvar GNMED';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.style.display = 'flex';
+      setTimeout(() => { try { txt?.focus(); } catch (_) {} }, 60);
+    }
+
+    function fecharModalGnmedCaso() {
+      const modal = document.getElementById('modal-info-gnmed');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modal.style.display = 'none';
+    }
+
+    async function salvarInfoGnmedCaso(limpar = false) {
+      if (!currentCase) return;
+      const ficha = currentCase;
+      const txtEl = document.getElementById('inputInfoGnmed');
+      const novoValor = limpar ? '' : String(txtEl?.value || '').trim();
+      const btnSalvar = document.getElementById('btnSalvarInfoGnmed');
+      const btnLimpar = document.getElementById('btnLimparInfoGnmed');
+
+      const anterior = {
+        INFO_GNMED: ficha.INFO_GNMED || '',
+        INFO_GNMED_POR: ficha.INFO_GNMED_POR || '',
+        INFO_GNMED_EM: ficha.INFO_GNMED_EM || ''
+      };
+
+      const agoraStr = new Date().toLocaleString('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+      const quem = (typeof operadorAtual !== 'undefined' && operadorAtual) ? operadorAtual : 'Operador';
+
+      ficha.INFO_GNMED = novoValor;
+      ficha.INFO_GNMED_POR = novoValor ? quem : '';
+      ficha.INFO_GNMED_EM = novoValor ? agoraStr : '';
+      ficha.DATA_ATUALIZACAO = new Date().toISOString();
+      salvarSnapshotPorSenhaNoCaso(ficha);
+
+      if (btnSalvar) {
+        btnSalvar.disabled = true;
+        btnSalvar.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
+      }
+      if (btnLimpar) btnLimpar.disabled = true;
+
+      const idx = activeCases.findIndex(c => mesmoCaso(c, ficha));
+      if (idx !== -1) activeCases[idx] = { ...ficha };
+      const precisaAtivo = idx !== -1 && !isCasoComDesfechoOuFinalizado(ficha);
+      const status = document.getElementById('statusSalvamentoFicha');
+      if (status) status.textContent = 'Salvando…';
+
+      try {
+        if (!isAmbienteLocal) {
+          if (!isCloudConnected || !supabaseClient) throw new Error('Sem conexão com o Supabase.');
+          if (precisaAtivo) {
+            const resAtivo = await atualizarCasoAtivoSeExistirNuvem(ficha);
+            if (!resAtivo.ok) throw resAtivo.error || new Error('Gravação não confirmada.');
+            if (!resAtivo.existe) {
+              removerCasoObsoletoLocalmente(ficha);
+              fecharModalGnmedCaso();
+              return;
+            }
+          }
+        }
+        const cofreSalvo = await syncToVault(ficha, true);
+        if (!cofreSalvo) throw new Error('Gravação não confirmada no cofre.');
+
+        if (novoValor !== anterior.INFO_GNMED) {
+          const msgLog = novoValor
+            ? `🩺 [GNMED]: ${novoValor}`
+            : '🩺 [GNMED]: Informação GNMED removida da ficha.';
+          addImmutableLog(ficha, `${quem} (GNMED)`, agoraStr, msgLog);
+        }
+
+        saveState();
+        if (status && currentCase === ficha) status.textContent = isAmbienteLocal ? 'Modo de teste local' : 'Salvo no Supabase';
+        atualizarBotaoGnmedCaso();
+        renderSingleTimeline();
+        render();
+        fecharModalGnmedCaso();
+      } catch (err) {
+        ficha.INFO_GNMED = anterior.INFO_GNMED;
+        ficha.INFO_GNMED_POR = anterior.INFO_GNMED_POR;
+        ficha.INFO_GNMED_EM = anterior.INFO_GNMED_EM;
+        if (idx !== -1) activeCases[idx] = { ...ficha };
+        saveState();
+        if (status && currentCase === ficha) status.textContent = 'Salvamento não confirmado';
+        console.error('Erro ao salvar informação GNMED:', err);
+        alert('Não foi possível salvar a informação GNMED: ' + (err?.message || err));
+      } finally {
+        if (btnSalvar) {
+          btnSalvar.disabled = false;
+          btnSalvar.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Salvar GNMED';
+        }
+        if (btnLimpar) btnLimpar.disabled = false;
+      }
+    }
+
+    function limparInfoGnmedCaso() {
+      if (!currentCase || !temInfoGnmed(currentCase)) return;
+      if (!confirm('Remover a informação GNMED desta ficha e retirar o alerta?')) return;
+      salvarInfoGnmedCaso(true);
+    }
+
     // Suporte a Arrastar e Soltar (Drag & Drop) de planilhas
     window.addEventListener('dragover', (e) => {
       e.preventDefault();
@@ -9609,6 +10802,120 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
     });
   </script>
+
+  <!-- MODAL INFORMAÇÃO GNMED -->
+  <div id="modal-info-gnmed" style="display: none;" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-[9999] overflow-y-auto" onclick="if(event.target===this) fecharModalGnmedCaso()">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border-t-4 border-t-indigo-600 border-x border-b border-indigo-200 space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-stethoscope"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-indigo-950 flex items-center gap-2">
+              Informação GNMED
+              <span class="text-[9.5px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Alerta Discreto</span>
+            </h3>
+            <p id="gnmedModalCasoResumo" class="text-[11px] font-semibold text-slate-500 truncate max-w-[300px] sm:max-w-[360px]">-</p>
+          </div>
+        </div>
+        <button type="button" onclick="fecharModalGnmedCaso()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg transition cursor-pointer" title="Fechar">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <p id="gnmedModalMeta" class="hidden text-[11px] font-semibold text-indigo-700 bg-indigo-50/70 border border-indigo-200/80 rounded-lg px-3 py-1.5"></p>
+
+      <div class="space-y-1.5">
+        <label for="inputInfoGnmed" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 block">
+          Registro / Parecer / Alinhamento GNMED:
+        </label>
+        <textarea id="inputInfoGnmed" rows="6" placeholder="Digite aqui as informações referentes ao GNMED (opção terapêutica, parecer, orientação, status do pedido, etc.)..." class="w-full text-xs font-medium p-3 rounded-xl border-2 border-indigo-200 bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"></textarea>
+        <p class="text-[10.5px] text-slate-500">Quando preenchido, este caso exibirá um alerta discreto <strong>GNMED</strong> na esteira e na ficha.</p>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button id="btnLimparInfoGnmed" type="button" onclick="limparInfoGnmedCaso()" class="hidden px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-trash-can text-[11px]"></i> Remover
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="fecharModalGnmedCaso()" class="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition cursor-pointer">
+            Cancelar
+          </button>
+          <button id="btnSalvarInfoGnmed" type="button" onclick="salvarInfoGnmedCaso(false)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer">
+            <i class="fa-solid fa-floppy-disk"></i> Salvar GNMED
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SELETOR DE MODELO DE PDF DA FICHA -->
+  <div id="modal-gerar-pdf" style="display: none;" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-[9999] overflow-y-auto" onclick="if(event.target===this) fecharModalPdfCaso()">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border-t-4 border-t-orange-500 border-x border-b border-indigo-200 space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-file-pdf"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-indigo-950">Gerar PDF da Ficha</h3>
+            <p id="pdfModalCasoResumo" class="text-[11px] font-semibold text-slate-500 truncate max-w-[300px] sm:max-w-[360px]">-</p>
+          </div>
+        </div>
+        <button type="button" onclick="fecharModalPdfCaso()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg transition cursor-pointer" title="Fechar">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2.5">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Escolha o modelo de documento (A4):</p>
+
+        <label class="flex items-start gap-3 p-3 rounded-xl border-2 border-indigo-200 bg-indigo-50/40 hover:bg-indigo-50 cursor-pointer transition">
+          <input type="radio" name="modeloPdfCaso" value="executivo" checked class="mt-1 accent-indigo-600 cursor-pointer">
+          <div class="text-xs">
+            <div class="font-extrabold text-indigo-950 flex items-center gap-1.5">
+              Executivo Completo (Com Histórico)
+              <span class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Padrão</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-0.5">Beneficiário, solicitação, equipe, valores e pacote com economia calculada, sinistralidade, nº de vidas, tratativa, desfecho e histórico blindado.</p>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer transition">
+          <input type="radio" name="modeloPdfCaso" value="resumo" class="mt-1 accent-indigo-600 cursor-pointer">
+          <div class="text-xs">
+            <div class="font-extrabold text-slate-900">Resumo Executivo (1 Página)</div>
+            <p class="text-[11px] text-slate-600 mt-0.5">Versão compacta em 1 folha A4 sem a tabela longa de histórico — ideal para reunião de pauta, Diretoria ou envio rápido.</p>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer transition">
+          <input type="radio" name="modeloPdfCaso" value="auditoria" class="mt-1 accent-indigo-600 cursor-pointer">
+          <div class="text-xs">
+            <div class="font-extrabold text-slate-900">Dossiê Completo de Auditoria</div>
+            <p class="text-[11px] text-slate-600 mt-0.5">Inclui todos os blocos do modelo completo + rastreabilidade, senha de autorização, trocas de gerente médico e histórico detalhado.</p>
+          </div>
+        </label>
+      </div>
+
+      <div class="pt-1 border-t border-slate-100">
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+          <input type="checkbox" id="chkPdfOcultarNome" class="rounded accent-indigo-600 cursor-pointer">
+          <span>Ocultar nome completo do beneficiário (exibir apenas iniciais — LGPD)</span>
+        </label>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="fecharModalPdfCaso()" class="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btnConfirmarGerarPdf" type="button" onclick="gerarPdfCasoSelecionado()" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-extrabold text-xs flex items-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer">
+          <i class="fa-solid fa-file-pdf"></i> Gerar PDF (A4)
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- POPOVER SELETOR DE CORES DO SINAL (CORES PRIMÁRIAS E SECUNDÁRIAS LIVRES) -->
   <div id="popoverSeletorCor" style="display: none;" class="fixed hidden z-[99999] bg-white border border-slate-300 shadow-2xl rounded-2xl p-2.5 flex items-center gap-2">
