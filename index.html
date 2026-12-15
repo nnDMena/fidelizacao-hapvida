@@ -1169,12 +1169,14 @@
                   <option value="">-- Selecione o Desfecho --</option>
                   <option value="JUNTA M&#201;DICA">JUNTA M&#201;DICA</option>
                   <option value="GNMED - Consulta agendada, sem cancelamento do pedido">GNMED - Consulta agendada, sem cancelamento do pedido</option>
+                  <option value="GNMED - Dentro da DUT, em conformidade com a bula, alternativa do nosso protocolo é Off-label e fora da DUT">GNMED - Dentro da DUT, em conformidade com a bula, alternativa do nosso protocolo é Off-label e fora da DUT</option>
                   <option value="Cong&#234;nere">Cong&#234;nere</option>
                   <option value="P1 (Finalizado com consenso integral)">P1 (Finalizado com consenso integral)</option>
                   <option value="P1 (Devolvido AMM)">P1 (Devolvido AMM)</option>
                   <option value="P3 (Finalizado com carta de rede)">P3 (Finalizado com carta de rede)</option>
                   <option value="P18 (Enviado por pedido realizado em hospital ou ambulat&#243;rio da Rede Pr&#243;pria)">P18 (Enviado por pedido realizado em hospital ou ambulat&#243;rio da Rede Pr&#243;pria)</option>
                   <option value="P28 (GNMED finalizado com consenso integral)">P28 (GNMED finalizado com consenso integral)</option>
+                  <option value="P28 - GNMED - Medicação dentro do protocolo, não sendo a linha de tratamento prevista">P28 - GNMED - Medicação dentro do protocolo, não sendo a linha de tratamento prevista</option>
                   <option value="P39 (Novo Formato enviado para Rede Pr&#243;pria, por aus&#234;ncia de Rede Credenciada local)">P39 (Novo Formato enviado para Rede Pr&#243;pria, por aus&#234;ncia de Rede Credenciada local)</option>
                   <option value="P50 (Guia cancelada com benefici&#225;rio)">P50 (Guia cancelada com benefici&#225;rio)</option>
                   <option value="P50 (Guia cancelada com solicitante)">P50 (Guia cancelada com solicitante)</option>
@@ -8202,12 +8204,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     const modelosFinalizacaoSIGO = {
       "JUNTA M\u00c9DICA": "DE ACORDO COM AUDITORIA, CASO COM DIVERG\u00caNCIA COM RELA\u00c7\u00c3O A INDICA\u00c7\u00c3O, AINDA DENTRO DO PRAZO REGULAT\u00d3RIO. SINALIZAMOS PARA ABERTURA DE JM. SUGERIMOS O(S) ACOLHEDOR(ES) [ESPECIALIDADE]  [M\u00c9DICO/CL\u00cdNICA 00 00000000] QUE TEM CADASTRO NO PRESTADOR DE ORIGEM",
       "GNMED - Consulta agendada, sem cancelamento do pedido": "CONSULTA AGENDADA  COM [NOME] EM [LOCAL] [DATA] [HORA]",
+      "GNMED - Dentro da DUT, em conformidade com a bula, alternativa do nosso protocolo é Off-label e fora da DUT": "CASO ENVIADO PARA FIDELIZAÇÃO COM PRESCRIÇÃO MEDICAMENTOSA DENTRO DA DUT, EM CONFORMIDADE COM A BULA E A ALTERNATIVA DO PROTOCOLO DO GNMED É OFF-LABEL E FORA DA DUT. ENVIO PARA GNMED PARA REAVALIAÇÃO SOBRE AUTORIZAÇÃO E/OU RESOLUÇÃO.",
       "Cong\u00eanere": "REALIZADO CONTATO COM EQUIPE DO CONG\u00caNERE SOBRE O CASO. EMAIL ENVIADO [T\u00cdTULO DO E-MAIL]",
       "P1 (Finalizado com consenso integral)": "SOLICITANTE ACEITOU ADEQUA\u00c7\u00c3O COMPLETA SUGERIDA PELA AUDITORIA [QUAIS C\u00d3DIGOS E/OU OPME ADEQUADOS].",
       "P1 (Devolvido AMM)": "[PROVA DESCRITA DAS INCONSIST\u00caNCIAS ENCONTRADAS]. DEVOLVIDO PARA REVIS\u00c3O PELA AUDITORIA, PARA REAVALIA\u00c7\u00c3O DE POSSIVEIS DIVERG\u00caNCIAS NA AN\u00c1LISE.",
       "P3 (Finalizado com carta de rede)": "CASO ACORDADO COM CREDENCIAMENTO E AUDITORIA PARA SEGUIR COM AUTORIZA\u00c7\u00c3O E PAGAMENTO VIA EMISS\u00c3O DE CARTA DE REDE. E-MAIL ENVIADO PARA FORMALIZAR O PEDIDO DA CARTA DE REDE [T\u00cdTULO DO E-MAIL]",
       "P18 (Enviado por pedido realizado em hospital ou ambulat\u00f3rio da Rede Pr\u00f3pria)": "PEDIDO REALIZADO EM HOSPITAL E/OU AMBULAT\u00d3RIO DA REDE PR\u00d3PRIA.",
       "P28 (GNMED finalizado com consenso integral)": "SOLICITANTE ACEITOU ADEQUA\u00c7\u00c3O DE MEDICAMENTO SUGERIDA PELA OPERADORA [QUAL MEDICAMENTO ADEQUADOS].",
+      "P28 - GNMED - Medicação dentro do protocolo, não sendo a linha de tratamento prevista": "CASO ENVIADO PARA FIDELIZAÇÃO COM PRESCRIÇÃO MEDICAMENTOSA DENTRO DO PROTOCOLO, APENAS NÃO SENDO A LINHA DE TRATAMENTO PREVISTA. ABORDAGEM PARA CANCELAMENTO COM SOLICITANTE INFRUTÍFERA, ASSIM COMO RECUSA DO BENEFICIÁRIO SOBRE CANCELAMENTO DA GUIA.",
       "P39 (Novo Formato enviado para Rede Pr\u00f3pria, por aus\u00eancia de Rede Credenciada local)": "POR ORIENTA\u00c7\u00c3O DA EQUIPE DE ACOLHIMENTO, ENCAMINHAMOS \u00c0 P39 DEVIDO \u00c0 AUS\u00caNCIA DE M\u00c9DICO ACOLHEDOR FIDELIZADO NA REDE CREDENCIADA LOCAL. DIANTE DISSO, SUGERIMOS ACOLHIMENTO NA REDE PR\u00d3PRIA, COM TRANSLADO. SUGERIMOS O(S) SEGUINTE(S) M\u00c9DICO(S) DA ESPECIALIDADE COM NECESSIDADE DE ACOLHIMENTO: [NOME DO M\u00c9DICO]. ESPECIALIDADE: [ESPECIALIDADE], DA CIDADE [CIDADE] .",
       "P50 (Guia cancelada com benefici\u00e1rio)": "DE ACORDO COM PROVAS EM ANEXO, BENEFICI\u00c1RIO DE ACORDO COM CANCELAMENTO DO PEDIDO.",
       "P50 (Guia cancelada com solicitante)": "DE ACORDO COM PROVAS EM ANEXO, SOLICITANTE DE ACORDO COM CANCELAMENTO DO PEDIDO",
