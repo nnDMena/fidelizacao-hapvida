@@ -387,10 +387,10 @@
                 <optgroup label="👔 Gerentes Médicos">
                   <option value="Dra Amanda">Dra Amanda</option>
                   <option value="Dr Diego">Dr Diego</option>
+                  <option value="Dra Fernanda">Dra Fernanda</option>
                   <option value="Dr João Henrique">Dr João Henrique</option>
                   <option value="Dra Marcela Gutierre">Dra Marcela Gutierre</option>
                   <option value="Dr Murilo Fernandes">Dr Murilo Fernandes</option>
-                  <option value="Dr Rubens">Dr Rubens</option>
                 </optgroup>
                 <optgroup label="⚙️ Equipe Técnica">
                   <option value="Amanda Regina Marques Lira">Amanda Regina Marques Lira</option>
@@ -491,6 +491,7 @@
                 <optgroup label="👔 Gerentes Médicos">
                   <option value="Dra Amanda">Dra Amanda</option>
                   <option value="Dr Diego">Dr Diego</option>
+                  <option value="Dra Fernanda">Dra Fernanda</option>
                   <option value="Dr João Henrique">Dr João Henrique</option>
                   <option value="Dra Lorena Santana">Dra Lorena Santana</option>
                   <option value="Dra Marcela Gutierre">Dra Marcela Gutierre</option>
@@ -4123,10 +4124,10 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     const LISTA_GERENTES_MEDICOS_OFICIAL = [
       "Dra Amanda",
       "Dr Diego",
+      "Dra Fernanda",
       "Dr João Henrique",
       "Dra Marcela Gutierre",
-      "Dr Murilo Fernandes",
-      "Dr Rubens"
+      "Dr Murilo Fernandes"
     ];
     const LISTA_GERENTES_MEDICOS_6_OPCOES = LISTA_GERENTES_MEDICOS_OFICIAL;
 
@@ -4141,6 +4142,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       if (limpo.includes('amanda')) return 'Dra Amanda';
       if (limpo.includes('diego')) return 'Dr Diego';
+      if (limpo.includes('fernanda') || limpo.includes('sertorio') || limpo.includes('bartolli')) return 'Dra Fernanda';
       if (limpo.includes('joao') || limpo.includes('henrique')) return 'Dr João Henrique';
       if (limpo.includes('lorena') || limpo.includes('santana')) return 'Dra Lorena Santana';
       if (limpo.includes('marcela') || limpo.includes('gutierre')) return 'Dra Marcela Gutierre';
