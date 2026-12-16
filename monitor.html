@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Monitor do Sistema • Fidelização Hapvida</title>
+  <title>Monitor do Sistema - Rede Credenciada • Fidelização Hapvida</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -26,7 +26,7 @@
           <i class="fa-solid fa-satellite-dish text-lg"></i>
         </div>
         <div>
-          <h1 class="text-lg font-extrabold text-white leading-tight">Monitor do Sistema</h1>
+          <h1 class="text-lg font-extrabold text-white leading-tight">Monitor do Sistema - Rede Credenciada</h1>
           <p class="text-xs text-slate-400">Acesso restrito • Fidelização Hapvida</p>
         </div>
       </div>
@@ -78,7 +78,7 @@
         </div>
         <div>
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-sm sm:text-base font-extrabold text-white">Monitor do Sistema</h1>
+            <h1 class="text-sm sm:text-base font-extrabold text-white">Monitor do Sistema - Rede Credenciada</h1>
             <span id="badge-conexao" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
               Conectando...
             </span>
@@ -436,6 +436,8 @@
     let linhasLogsHoje = [];      // [{ cd_usuario, updated_at, itens }]
     let timerRender = null;
     let timerRelogioReport = null;
+    let timerAutoRefresh5m = null;
+    const INTERVALO_AUTO_REFRESH_MS = 5 * 60 * 1000;
     let carregando = false;
     const SNAPSHOT_KEY_PREFIX = 'hapvida_monitor_report_1h_';
     const HORAS_REPORT_FIXAS = [9, 10, 11, 13, 14, 15, 16, 17, 18];
@@ -589,6 +591,10 @@
         clearInterval(timerRelogioReport);
         timerRelogioReport = null;
       }
+      if (timerAutoRefresh5m) {
+        clearInterval(timerAutoRefresh5m);
+        timerAutoRefresh5m = null;
+      }
       sb = null;
       usuarioLogado = '';
       aplicarVisibilidadePerfilMonitor();
@@ -634,6 +640,15 @@
       await carregarDadosHoje(false);
       iniciarRealtime();
       iniciarRelogioReport1h();
+      iniciarAutoRefresh5Min();
+    }
+
+    function iniciarAutoRefresh5Min() {
+      if (timerAutoRefresh5m) clearInterval(timerAutoRefresh5m);
+      timerAutoRefresh5m = setInterval(() => {
+        if (!sb || carregando) return;
+        carregarDadosHoje(true);
+      }, INTERVALO_AUTO_REFRESH_MS);
     }
 
     async function buscarTabelaPaginada(tabela, colunas, filtroGteUpdatedAt = '') {
@@ -672,7 +687,7 @@
 
         setStatusConexao('ok', 'Conectado • Tempo Real');
         document.getElementById('lbl-ultima-sync').textContent =
-          `Última sincronização: ${hojeBrasiliaBR()} às ${formatarHoraBR(Date.now())}`;
+          `Última sincronização: ${hojeBrasiliaBR()} às ${formatarHoraBR(Date.now())} • Atualiza a cada 5 min`;
         renderTudo();
       } catch (err) {
         console.error('Erro ao carregar monitor:', err);
