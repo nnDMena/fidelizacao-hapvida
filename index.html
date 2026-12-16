@@ -792,7 +792,9 @@
             <span id="singleDetailClassificacaoPlanoTopBadge" class="hidden text-[9.5px] sm:text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300 items-center gap-1" title="Classificação do Plano">
               <i class="fa-solid fa-layer-group text-[8.5px]"></i> <span id="labelClassificacaoPlanoTop">-</span>
             </span>
-            <button type="button" id="btnAjusteDiferencaAuton" onclick="alternarAjusteDiferencaAuton()" title="Diferença em dias entre Dt. Autorização e Dt. Auton" class="text-[9.5px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300 shadow-2xs">AUTON —</button>
+            <span id="badgeAutonTopoFicha" class="hidden text-[9.5px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 items-center gap-1 shadow-2xs" title="Prazo calculado automaticamente pela Dt. Auton (dias úteis)">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> AUTON
+            </span>
             <span id="singleDetailDemandaTopBadge" class="hidden text-[9.5px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs flex items-center gap-1 animate-pulse">
               <i class="fa-solid fa-triangle-exclamation text-[8.5px]"></i> <span id="labelDemandaTop">-</span>
             </span>
@@ -911,7 +913,11 @@
               <div>
                 <span class="text-[9.5px] sm:text-[10px] font-bold uppercase text-slate-400 tracking-wider">Procedimento Cirúrgico</span>
                 <p id="singleDetailProcedure" class="text-xs font-bold text-slate-800 mt-1 leading-snug">-</p>
-                <p id="singleDetailDtAuton" class="text-xs text-slate-700 mt-2"><strong class="font-extrabold text-slate-900">Dt. Auton:</strong> <span id="singleDetailDtAutonVal">—</span></p>
+                <div id="singleDetailDatasProc" class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 pt-2 border-t border-slate-200/60 text-[11px] text-slate-700">
+                  <p class="whitespace-nowrap"><strong class="font-bold text-slate-900">Dt. Auton:</strong> <span id="singleDetailDtAutonVal">—</span></p>
+                  <p class="whitespace-nowrap"><strong class="font-bold text-slate-900">Dt. Autorização:</strong> <span id="singleDetailDtAutorizacaoVal">—</span></p>
+                  <p class="whitespace-nowrap"><strong class="font-bold text-slate-900">Dt. Fidelização:</strong> <span id="singleDetailDtFidelizacaoVal">—</span></p>
+                </div>
               </div>
               <p id="singleDetailTUSS" class="text-[11px] font-mono text-slate-500 mt-2 pt-2 border-t border-slate-200/60">C&oacute;d. TUSS: -</p>
             </div>
@@ -4623,7 +4629,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
                 pontos += 3;
                 return;
               }
-              if (norm === 'entradafidelizacao' || norm === 'dtentradafidelizacao' || norm === 'dataentradafidelizacao') {
+              if (norm === 'entradafidelizacao' || norm === 'dtentradafidelizacao' || norm === 'dataentradafidelizacao' || norm === 'dtfidelizacao' || norm === 'datafidelizacao') {
                 mapTentativo['ENTRADA_FIDELIZACAO'] = colIdx;
                 pontos += 3;
                 return;
@@ -4957,19 +4963,17 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               if (normNm) nomesAtualizadosSet.add(normNm);
               codigosNaNovaPlanilha.add(casoExistente.CD_USUARIO || codUsuario);
 
-              // 1. Atualiza prazos, datas e SLAs diários (preservando ajuste AUTON sobre a nova base)
+              // 1. Atualiza prazos, datas e SLAs diários (quando houver Dt. Auton, conta automaticamente os dias úteis desde Dt. Auton)
               const dtAutPlan = mapeamentoColunas.DT_AUTORIZACAO !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.DT_AUTORIZACAO]) : '';
               const dtAutonPlan = mapeamentoColunas.DT_AUTON !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.DT_AUTON]) : '';
+              const dtEntradaFidPlan = mapeamentoColunas.ENTRADA_FIDELIZACAO !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.ENTRADA_FIDELIZACAO]) : '';
               if (dtAutPlan) casoExistente.DT_AUTORIZACAO = dtAutPlan;
               if (dtAutonPlan) casoExistente.DT_AUTON = dtAutonPlan;
+              if (dtEntradaFidPlan) casoExistente.ENTRADA_FIDELIZACAO = dtEntradaFidPlan;
               casoExistente.DIAS_AUTORIZACAO_BASE = diasSla;
-              let ajusteAutonAtual = obterAjusteAutonDias(casoExistente);
-              if (ajusteAutonAtual > 0) {
-                const novaDiffAuton = calcularDiferencaDiasAuton(casoExistente);
-                if (novaDiffAuton !== null && novaDiffAuton > 0) ajusteAutonAtual = novaDiffAuton;
-              }
-              casoExistente.AJUSTE_AUTON_DIAS = ajusteAutonAtual;
-              casoExistente.DIAS_AUTORIZACAO = diasSla + ajusteAutonAtual;
+              casoExistente.AJUSTE_AUTON_DIAS = 0;
+              const diasAutonExist = calcularDiasUteisDesdeAuton({ ...casoExistente, STATUS_COFRE: 'EM ANDAMENTO', DATA_FINALIZACAO: '' });
+              casoExistente.DIAS_AUTORIZACAO = (diasAutonExist !== null) ? diasAutonExist : diasSla;
               if (diasSetor !== null) casoExistente.DIAS_SETOR = diasSetor;
 
               // 2. Preenche campos cadastrais se estiverem vazios no sistema
@@ -5129,17 +5133,20 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             const filialCodNovo = getVal('CD_FILIAL');
             const filialFinalNovo = filialNomeNovo || filialCodNovo || '';
 
+            const dtAutonNovo = mapeamentoColunas.DT_AUTON !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.DT_AUTON]) : '';
+            const diasAutonNovo = dtAutonNovo ? calcularDiasUteisDesdeAuton({ DT_AUTON: dtAutonNovo }) : null;
+
             const novoCaso = {
               CD_USUARIO: codUsuario,
               CD_AUTORIZACAO_SENHA: senhaPlan || '',
               NM_USUARIO: nmUsuario,
-              DIAS_AUTORIZACAO: diasSla,
+              DIAS_AUTORIZACAO: diasAutonNovo !== null ? diasAutonNovo : diasSla,
               DIAS_AUTORIZACAO_BASE: diasSla,
               AJUSTE_AUTON_DIAS: 0,
               DIAS_SETOR: diasSetor !== null ? diasSetor : null,
               DT_AUTORIZACAO: mapeamentoColunas.DT_AUTORIZACAO !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.DT_AUTORIZACAO]) : '',
               ENTRADA_FIDELIZACAO: mapeamentoColunas.ENTRADA_FIDELIZACAO !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.ENTRADA_FIDELIZACAO]) : '',
-              DT_AUTON: mapeamentoColunas.DT_AUTON !== undefined ? normalizarDataPlanilhaISO(row[mapeamentoColunas.DT_AUTON]) : '',
+              DT_AUTON: dtAutonNovo,
               ASSUMIU_POR: resolverNomeOperador(getVal('ASSUMIU_POR'), 'equipe'),
               ADMINISTRATIVO: resolverNomeOperador(getVal('ADMINISTRATIVO'), 'adm'),
               BASE: getVal('BASE', 'NDI'),
@@ -5735,7 +5742,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         'CANAL_VENDA': c.CANAL_VENDA || c['CANAL DE VENDA'] || '',
         'BASE': c.BASE || '',
         'FILIAL': c.NM_FILIAL || c.FILIAL || '',
-        'DIAS_AUTORIZACAO': c.DIAS_AUTORIZACAO !== undefined && c.DIAS_AUTORIZACAO !== null ? c.DIAS_AUTORIZACAO : '',
+        'DIAS_AUTORIZACAO': obterDiasPrazoEfetivo(c),
         'DIAS_SETOR': c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null ? c.DIAS_SETOR : '',
         'TIPO_PENDENCIA': c.TIPO_PENDENCIA || '',
         'TIPO_DEMANDA': c.TIPO_DEMANDA || '',
@@ -5840,7 +5847,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             'NM_USUARIO': c.NM_USUARIO || '-',
             'BASE': c.BASE || 'NDI',
             'TIPO_PENDENCIA': c.TIPO_PENDENCIA || '-',
-            'DIAS_AUTORIZACAO': c.DIAS_AUTORIZACAO || 0,
+            'DIAS_AUTORIZACAO': obterDiasPrazoEfetivo(c),
             'DIAS_SETOR': c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null ? c.DIAS_SETOR : '',
             'DT_AUTON': formatarDataCivilBR(c.DT_AUTON) || c.DT_AUTON || '',
             'TIPO_DEMANDA': c.TIPO_DEMANDA || '',
@@ -6633,9 +6640,9 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     }
 
     function compararDiasEsteira(a, b) {
-      // 1. Dias de autorização (do maior para o menor: 10d antes de 9d, 8d antes de 7d...)
-      const diasA = extrairNumeroDias(a.DIAS_AUTORIZACAO);
-      const diasB = extrairNumeroDias(b.DIAS_AUTORIZACAO);
+      // 1. Dias de autorização / AUTON (do maior para o menor: 10d antes de 9d, 8d antes de 7d...)
+      const diasA = obterDiasPrazoEfetivo(a);
+      const diasB = obterDiasPrazoEfetivo(b);
       if (diasB !== diasA) return diasB - diasA;
 
       // 2. Desempate por Demanda Crítica (se houver demanda crítica ou prazo final, vem na frente no mesmo dia)
@@ -6660,7 +6667,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const ta = da ? da.getTime() : 0;
       const tb = db ? db.getTime() : 0;
       if (tb !== ta) return tb - ta; // Mais recentes primeiro (descendente)
-      return (b.DIAS_AUTORIZACAO || 0) - (a.DIAS_AUTORIZACAO || 0);
+      return obterDiasPrazoEfetivo(b) - obterDiasPrazoEfetivo(a);
     }
 
     let filtroDataFinalizados = '';
@@ -6805,12 +6812,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         }
 
         if (medFiltro && !gerenteCorrespondeFiltro(c.GERENTE_MEDICO, medFiltro)) return false;
-        if (filtroUrgencia === 'critico' && !(extrairNumeroDias(c.DIAS_AUTORIZACAO) > 10)) return false;
+        const dEf = obterDiasPrazoEfetivo(c);
+        if (filtroUrgencia === 'critico' && !(dEf > 10)) return false;
         if (filtroUrgencia === 'atencao') {
-          const d = extrairNumeroDias(c.DIAS_AUTORIZACAO);
-          if (!(d >= 7 && d <= 10)) return false;
+          if (!(dEf >= 7 && dEf <= 10)) return false;
         }
-        if (filtroUrgencia === 'regular' && !(extrairNumeroDias(c.DIAS_AUTORIZACAO) <= 6)) return false;
+        if (filtroUrgencia === 'regular' && !(dEf <= 6)) return false;
         if (filtroUrgencia === 'sem_responsavel' && !isSemResponsavel(c)) return false;
         return casoCorrespondeBusca(c, q);
       }).sort(compararDiasEsteira);
@@ -7278,6 +7285,48 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       return !feriados.has(utcMs);
     }
 
+    function calcularDiasUteisDesdeAuton(caso) {
+      if (!caso || !caso.DT_AUTON) return null;
+      const msAuton = parseDataCivilUtcMs(caso.DT_AUTON);
+      if (msAuton === null) return null;
+
+      let msFim = null;
+      const ehFinalizado = isCasoComDesfechoOuFinalizado(caso) && !activeCases.some(a => mesmoCaso(a, caso));
+      if (ehFinalizado && caso.DATA_FINALIZACAO) {
+        msFim = parseDataCivilUtcMs(caso.DATA_FINALIZACAO);
+      }
+      if (msFim === null) {
+        const hojeIso = typeof getHojeBrasiliaISO === 'function' ? getHojeBrasiliaISO() : '';
+        msFim = hojeIso ? parseDataCivilUtcMs(hojeIso) : null;
+      }
+      if (msFim === null) {
+        const now = new Date();
+        msFim = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      if (msAuton >= msFim) return 0;
+
+      const DIA_MS = 86400000;
+      const totalCorridos = Math.round((msFim - msAuton) / DIA_MS);
+      if (totalCorridos > 3660) return null; // Proteção contra datas inválidas na planilha
+
+      let diasUteis = 0;
+      for (let t = msAuton + DIA_MS; t <= msFim; t += DIA_MS) {
+        if (ehDiaUtilNacionalBR(t)) diasUteis++;
+      }
+      return diasUteis;
+    }
+
+    function obterDiasPrazoEfetivo(caso) {
+      if (!caso) return 0;
+      const diasAuton = calcularDiasUteisDesdeAuton(caso);
+      if (diasAuton !== null) return diasAuton;
+      if (caso.DIAS_AUTORIZACAO_BASE !== undefined && caso.DIAS_AUTORIZACAO_BASE !== null && caso.DIAS_AUTORIZACAO_BASE !== '') {
+        return extrairNumeroDias(caso.DIAS_AUTORIZACAO_BASE);
+      }
+      return extrairNumeroDias(caso.DIAS_AUTORIZACAO);
+    }
+
     function calcularDiferencaDiasAuton(caso) {
       if (!caso) return null;
       const msAut = parseDataCivilUtcMs(caso.DT_AUTORIZACAO);
@@ -7289,7 +7338,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       const DIA_MS = 86400000;
       const totalCorridos = Math.round((fim - inicio) / DIA_MS);
-      if (totalCorridos > 3660) return 0; // Proteção contra datas inválidas na planilha
+      if (totalCorridos > 3660) return 0;
 
       let diasUteis = 0;
       for (let t = inicio + DIA_MS; t <= fim; t += DIA_MS) {
@@ -7300,20 +7349,18 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
     function obterBaseDiasAutorizacao(caso) {
       if (!caso) return 0;
-      const ajuste = obterAjusteAutonDias(caso);
       if (caso.DIAS_AUTORIZACAO_BASE !== undefined && caso.DIAS_AUTORIZACAO_BASE !== null && caso.DIAS_AUTORIZACAO_BASE !== '') {
         return extrairNumeroDias(caso.DIAS_AUTORIZACAO_BASE);
       }
-      return Math.max(0, extrairNumeroDias(caso.DIAS_AUTORIZACAO) - ajuste);
+      return extrairNumeroDias(caso.DIAS_AUTORIZACAO);
     }
 
     function atualizarUIAutonCaso() {
       if (!currentCase) return;
-      const ajuste = obterAjusteAutonDias(currentCase);
+      const diasAuton = calcularDiasUteisDesdeAuton(currentCase);
+      const usandoAuton = diasAuton !== null;
       const base = obterBaseDiasAutorizacao(currentCase);
-      const dias = base + ajuste;
-      const diffDatas = calcularDiferencaDiasAuton(currentCase);
-      const dtAutBR = formatarDataCivilBR(currentCase.DT_AUTORIZACAO);
+      const dias = obterDiasPrazoEfetivo(currentCase);
       const dtAutonBR = formatarDataCivilBR(currentCase.DT_AUTON);
 
       const slaBadge = document.getElementById('singleDetailSLA');
@@ -7321,98 +7368,32 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         slaBadge.innerText = dias + 'd';
         slaBadge.className = 'text-[9.5px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full ' +
           (dias > 10 ? 'bg-rose-100 text-rose-700' : (dias >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'));
-        slaBadge.title = ajuste > 0
-          ? `Base planilha: ${base}d | Ajuste ativo: +${ajuste}d (Dt. Autorização ${dtAutBR || '-'} vs Dt. Auton ${dtAutonBR || '-'}) → ${dias}d`
-          : `Dias de autorização: ${dias}d (Normal)`;
+        slaBadge.title = usandoAuton
+          ? `Contagem automática por Dt. Auton (${dtAutonBR}): ${dias} dia(s) útil(eis) até hoje (Planilha: ${base}d)`
+          : `Dias de autorização: ${dias}d`;
       }
 
-      const btn = document.getElementById('btnAjusteDiferencaAuton');
-      if (!btn) return;
-      const clsBase = 'text-[9.5px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full border transition shadow-2xs ';
-      const deltaDisponivel = (diffDatas !== null && diffDatas > 0) ? diffDatas : (ajuste > 0 ? ajuste : 0);
-
-      if (deltaDisponivel > 0) {
-        const ativo = ajuste > 0;
-        btn.disabled = false;
-        btn.textContent = `AUTON +${ativo ? ajuste : deltaDisponivel}`;
-        btn.className = clsBase + (ativo
-          ? 'cursor-pointer bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700'
-          : 'cursor-pointer bg-white text-indigo-700 border-indigo-300 hover:bg-indigo-50');
-        btn.setAttribute('aria-pressed', ativo ? 'true' : 'false');
-        btn.title = ativo
-          ? `Ajuste +${ajuste}d útil(eis) aplicado (${base}d → ${dias}d). Dt. Autorização: ${dtAutBR || '-'} | Dt. Auton: ${dtAutonBR || '-'} (sem fds/feriados nacionais). Clique para voltar ao normal.`
-          : `Diferença em dias úteis entre Dt. Autorização (${dtAutBR || '-'}) e Dt. Auton (${dtAutonBR || '-'}): +${deltaDisponivel} dia(s) (descontando fds e feriados nacionais). Clique para somar no prazo (${base}d → ${base + deltaDisponivel}d).`;
-      } else if (diffDatas === 0) {
-        btn.disabled = true;
-        btn.textContent = 'AUTON +0';
-        btn.className = clsBase + 'cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200';
-        btn.setAttribute('aria-pressed', 'false');
-        btn.title = `Sem dias úteis de diferença entre Dt. Autorização (${dtAutBR}) e Dt. Auton (${dtAutonBR}) (descontando fds e feriados nacionais).`;
-      } else {
-        btn.disabled = true;
-        btn.textContent = 'AUTON —';
-        btn.className = clsBase + 'cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200';
-        btn.setAttribute('aria-pressed', 'false');
-        btn.title = 'Sem Dt. Autorização e/ou Dt. Auton preenchida nesta guia.';
-      }
-    }
-
-    async function alternarAjusteDiferencaAuton() {
-      if (!currentCase) return;
-      const ficha = currentCase;
-      const ajusteAnterior = obterAjusteAutonDias(ficha);
-      const diffDatas = calcularDiferencaDiasAuton(ficha);
-      const base = obterBaseDiasAutorizacao(ficha);
-
-      if (ajusteAnterior === 0 && (diffDatas === null || diffDatas <= 0)) return;
-      const novoAjuste = ajusteAnterior > 0 ? 0 : diffDatas;
-
-      ficha.DIAS_AUTORIZACAO_BASE = base;
-      ficha.AJUSTE_AUTON_DIAS = novoAjuste;
-      ficha.DIAS_AUTORIZACAO = base + novoAjuste;
-      ficha.DATA_ATUALIZACAO = new Date().toISOString();
-
-      const idx = activeCases.findIndex(c => mesmoCaso(c, ficha));
-      if (idx !== -1) {
-        activeCases[idx] = { ...ficha };
-      }
-
-      atualizarUIAutonCaso();
-      saveState();
-      render();
-
-      const status = document.getElementById('statusSalvamentoFicha');
-      if (status && currentCase === ficha) status.textContent = 'Salvando…';
-      try {
-        const ok = await sincronizarCasoComNuvem(ficha);
-        if (status && currentCase === ficha) {
-          status.textContent = ok
-            ? (novoAjuste > 0 ? `AUTON +${novoAjuste} aplicado (${ficha.DIAS_AUTORIZACAO}d)` : `Prazo restaurado (${ficha.DIAS_AUTORIZACAO}d)`)
-            : 'Salvamento não confirmado';
+      const badgeAuton = document.getElementById('badgeAutonTopoFicha');
+      if (badgeAuton) {
+        if (usandoAuton) {
+          badgeAuton.classList.remove('hidden');
+          badgeAuton.classList.add('inline-flex');
+          badgeAuton.title = `Prazo contado pela Dt. Auton (${dtAutonBR}): ${dias} dia(s) útil(eis) (Planilha: ${base}d)`;
+        } else {
+          badgeAuton.classList.add('hidden');
+          badgeAuton.classList.remove('inline-flex');
         }
-      } catch (err) {
-        if (status && currentCase === ficha) status.textContent = 'Salvamento não confirmado';
-        console.warn('Erro ao sincronizar ajuste AUTON:', err);
       }
     }
 
     function renderBadgeAutonEsteira(c) {
       if (!c) return '';
-      const ajuste = obterAjusteAutonDias(c);
-      if (ajuste > 0) {
-        const base = obterBaseDiasAutorizacao(c);
-        const dtAutBR = formatarDataCivilBR(c.DT_AUTORIZACAO);
-        const dtAutonBR = formatarDataCivilBR(c.DT_AUTON);
-        const detalhe = (dtAutBR && dtAutonBR) ? ` (${dtAutBR} → ${dtAutonBR})` : '';
-        return `<span class="text-[9.5px] font-black px-1.5 py-0.5 rounded-full bg-indigo-600 text-white border border-indigo-700 shadow-2xs whitespace-nowrap" title="AUTON +${ajuste} aplicado (Base ${base}d → ${c.DIAS_AUTORIZACAO || (base + ajuste)}d)${detalhe}">AUTON+${ajuste}</span>`;
-      }
-      const diff = calcularDiferencaDiasAuton(c);
-      if (diff !== null && diff > 0) {
-        const dtAutBR = formatarDataCivilBR(c.DT_AUTORIZACAO);
-        const dtAutonBR = formatarDataCivilBR(c.DT_AUTON);
-        return `<span class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-300 border-dashed whitespace-nowrap" title="Diferença útil disponível: +${diff} dia(s) entre Dt. Autorização (${dtAutBR}) e Dt. Auton (${dtAutonBR}) — abra a ficha para aplicar">AUTON+${diff}</span>`;
-      }
-      return '';
+      const diasAuton = calcularDiasUteisDesdeAuton(c);
+      if (diasAuton === null) return '';
+      const base = obterBaseDiasAutorizacao(c);
+      const dtAutonBR = formatarDataCivilBR(c.DT_AUTON);
+      const titleEsc = `Prazo contado automaticamente pela Dt. Auton (${dtAutonBR}): ${diasAuton} dia(s) útil(eis) (Planilha: ${base}d)`;
+      return `<span class="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap" title="${titleEsc}"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>AUTON</span>`;
     }
 
     async function openCaseDetail(cod) {
@@ -7596,6 +7577,23 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
           ? (formatarDataCivilBR(currentCase.DT_AUTON) || pdfFormatarDataApenas(currentCase.DT_AUTON) || String(currentCase.DT_AUTON))
           : '—';
         elDtAutonVal.innerText = dtAutonFmt;
+      }
+
+      const elDtAutorizVal = document.getElementById('singleDetailDtAutorizacaoVal');
+      if (elDtAutorizVal) {
+        const dtAutorizFmt = currentCase.DT_AUTORIZACAO
+          ? (formatarDataCivilBR(currentCase.DT_AUTORIZACAO) || pdfFormatarDataApenas(currentCase.DT_AUTORIZACAO) || String(currentCase.DT_AUTORIZACAO))
+          : '—';
+        elDtAutorizVal.innerText = dtAutorizFmt;
+      }
+
+      const elDtFidVal = document.getElementById('singleDetailDtFidelizacaoVal');
+      if (elDtFidVal) {
+        const rawFid = currentCase.ENTRADA_FIDELIZACAO || currentCase.DT_FIDELIZACAO || currentCase.DATA_FIDELIZACAO;
+        const dtFidFmt = rawFid
+          ? (formatarDataCivilBR(rawFid) || pdfFormatarDataApenas(rawFid) || String(rawFid))
+          : '—';
+        elDtFidVal.innerText = dtFidFmt;
       }
 
       const elTuss = document.getElementById('singleDetailTUSS');
@@ -8489,7 +8487,11 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         cabecalho.push(`- Filial: ${filialTxtCopiar.trim()}`);
       }
 
-      const diasAuto = c.DIAS_AUTORIZACAO !== undefined && c.DIAS_AUTORIZACAO !== null && c.DIAS_AUTORIZACAO !== '' ? `${c.DIAS_AUTORIZACAO}d` : '';
+      const diasEfetivosCopiar = obterDiasPrazoEfetivo(c);
+      const usandoAutonCopiar = calcularDiasUteisDesdeAuton(c) !== null;
+      const diasAuto = (c.DIAS_AUTORIZACAO !== undefined && c.DIAS_AUTORIZACAO !== null && c.DIAS_AUTORIZACAO !== '') || usandoAutonCopiar
+        ? `${diasEfetivosCopiar}d${usandoAutonCopiar ? ' (AUTON)' : ''}`
+        : '';
       const diasSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '' ? `Setor: ${c.DIAS_SETOR}d` : '';
       const pendencia = hasVal(c.TIPO_PENDENCIA) ? `(Pendência: #${c.TIPO_PENDENCIA})` : '';
 
@@ -8797,12 +8799,12 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         return casoCorrespondeBusca(c, q);
       }).sort(compararDiasEsteira);
 
-      const criticos = baseCasosMostrador.filter(c => extrairNumeroDias(c.DIAS_AUTORIZACAO) > 10).sort(compararDiasEsteira);
+      const criticos = baseCasosMostrador.filter(c => obterDiasPrazoEfetivo(c) > 10).sort(compararDiasEsteira);
       const atencao = baseCasosMostrador.filter(c => {
-        const d = extrairNumeroDias(c.DIAS_AUTORIZACAO);
+        const d = obterDiasPrazoEfetivo(c);
         return d >= 7 && d <= 10;
       }).sort(compararDiasEsteira);
-      const regular = baseCasosMostrador.filter(c => extrairNumeroDias(c.DIAS_AUTORIZACAO) <= 6).sort(compararDiasEsteira);
+      const regular = baseCasosMostrador.filter(c => obterDiasPrazoEfetivo(c) <= 6).sort(compararDiasEsteira);
       const semResponsavel = baseCasosMostrador.filter(isSemResponsavel).sort(compararDiasEsteira);
 
       const cases = getFilteredCases();
@@ -8862,6 +8864,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const buildCard = (c) => {
         const qtdLogs = obterLogsDoCaso(c).length;
         const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
+        const diasEf = obterDiasPrazoEfetivo(c);
         const idAttr = obterIdAttrCaso(c);
         return `
         <div onclick="openCaseDetail('${idAttr}')" class="bg-white p-4 rounded-xl border border-slate-200 hover:border-indigo-500 hover:shadow-md transition cursor-pointer space-y-2.5 group">
@@ -8869,7 +8872,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono">${c.CD_USUARIO}</span>
             <div class="flex items-center gap-1 flex-wrap justify-end">
               ${qtdLogs > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200" title="Registros no Cofre"><i class="fa-solid fa-clock-rotate-left"></i> ${qtdLogs}</span>` : ''}
-              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${diasEf > 10 ? 'bg-rose-100 text-rose-700' : (diasEf >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${diasEf}d</span>
               ${renderBadgeAutonEsteira(c)}
               ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
             </div>
@@ -8979,7 +8982,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               <td class="py-3 px-4 text-slate-500 truncate max-w-xs">${c.NM_PRESTADOR}</td>
               <td class="py-3 px-4 text-center">
                 <div class="inline-flex items-center gap-1 justify-center flex-wrap">
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${obterDiasPrazoEfetivo(c) > 10 ? 'bg-rose-100 text-rose-700' : (obterDiasPrazoEfetivo(c) >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${obterDiasPrazoEfetivo(c)}d</span>
                   ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
                 </div>
@@ -9065,7 +9068,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               </td>
               <td class="py-3 px-4 text-center">
                 <div class="inline-flex items-center gap-1 justify-center">
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${obterDiasPrazoEfetivo(c) > 10 ? 'bg-rose-100 text-rose-700' : (obterDiasPrazoEfetivo(c) >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${obterDiasPrazoEfetivo(c)}d</span>
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
                 </div>
               </td>
@@ -9199,7 +9202,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               <td class="py-3 px-4 text-slate-600 truncate max-w-xs">${prestador}</td>
               <td class="py-3 px-4 text-center">
                 <div class="inline-flex items-center gap-1 justify-center flex-wrap">
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${obterDiasPrazoEfetivo(c) > 10 ? 'bg-rose-100 text-rose-700' : (obterDiasPrazoEfetivo(c) >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${obterDiasPrazoEfetivo(c)}d</span>
                   ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
                 </div>
@@ -9274,7 +9277,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               </td>
               <td class="py-3 px-4 text-center">
                 <div class="inline-flex items-center gap-1 justify-center flex-wrap">
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${obterDiasPrazoEfetivo(c) > 10 ? 'bg-rose-100 text-rose-700' : (obterDiasPrazoEfetivo(c) >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${obterDiasPrazoEfetivo(c)}d</span>
                   ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
                 </div>
@@ -9294,7 +9297,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
       // 5. Renderizar Esteira Médica: Casos Críticos na Esteira (>10 dias)
       const totalCriticosDrRubens = activeCases.filter(c => {
-        const isCrit = (c.DIAS_AUTORIZACAO || 0) > 10;
+        const isCrit = obterDiasPrazoEfetivo(c) > 10;
         if (!isCrit) return false;
         if (medFiltro && !gerenteCorrespondeFiltro(c.GERENTE_MEDICO, medFiltro)) return false;
         return true;
@@ -9305,7 +9308,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       const tbodyCriticos = document.getElementById('rubens-criticos-tbody');
       if (tbodyCriticos && currentView === 'rubens_criticos') {
         const listaRubensCriticos = activeCases.filter(c => {
-          const isCrit = (c.DIAS_AUTORIZACAO || 0) > 10;
+          const isCrit = obterDiasPrazoEfetivo(c) > 10;
           if (!isCrit) return false;
           if (medFiltro && !gerenteCorrespondeFiltro(c.GERENTE_MEDICO, medFiltro)) return false;
           return casoCorrespondeBusca(c, q);
@@ -9313,13 +9316,14 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
 
         tbodyCriticos.innerHTML = listaRubensCriticos.length ? listaRubensCriticos.map(c => {
           const temSetor = c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '';
+          const diasEfCrit = obterDiasPrazoEfetivo(c);
           const idAttr = obterIdAttrCaso(c);
           return `
             <tr onclick="openCaseDetail('${idAttr}')" class="hover:bg-red-50/60 cursor-pointer transition">
               <td class="py-3 px-4 text-center">
                 <div class="inline-flex items-center gap-1 justify-center flex-wrap">
                   <span class="text-[10.5px] font-black px-2.5 py-1 rounded-full bg-rose-600 text-white shadow-xs animate-pulse flex items-center gap-1">
-                    <i class="fa-solid fa-triangle-exclamation text-[9px]"></i> ${c.DIAS_AUTORIZACAO || 0} dias
+                    <i class="fa-solid fa-triangle-exclamation text-[9px]"></i> ${diasEfCrit} dias
                   </span>
                   ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Setor: ${c.DIAS_SETOR}d</span>` : ''}
@@ -9480,7 +9484,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
               </td>
               <td class="py-3 px-4 text-center whitespace-nowrap">
                 <div class="inline-flex items-center gap-1 justify-center flex-wrap">
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.DIAS_AUTORIZACAO > 10 ? 'bg-rose-100 text-rose-700' : (c.DIAS_AUTORIZACAO >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${c.DIAS_AUTORIZACAO || 0}d</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${obterDiasPrazoEfetivo(c) > 10 ? 'bg-rose-100 text-rose-700' : (obterDiasPrazoEfetivo(c) >= 7 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${obterDiasPrazoEfetivo(c)}d</span>
                   ${renderBadgeAutonEsteira(c)}
                   ${temSetor ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${c.DIAS_SETOR}d</span>` : ''}
                 </div>
@@ -10041,7 +10045,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       }
 
       const senhaPrincipal = obterSenhaAutorizacao(c) || c.CD_AUTORIZACAO_SENHA || '—';
-      const ajusteAuton = typeof obterAjusteAutonDias === 'function' ? obterAjusteAutonDias(c) : 0;
+      const usandoAuton = calcularDiasUteisDesdeAuton(c) !== null;
       const historicoGerente = Array.isArray(c.HISTORICO_GERENTE) ? c.HISTORICO_GERENTE : [];
       const analisesEspeciais = [];
       if (c.ANALISADO_IMUNO) analisesEspeciais.push(`Imunobiológico (${c.ANALISADO_IMUNO_POR || 'Analisado'}${c.ANALISADO_IMUNO_EM ? ' · ' + c.ANALISADO_IMUNO_EM : ''})`);
@@ -10068,8 +10072,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         canalVenda: c.CANAL_VENDA || c['CANAL DE VENDA'] || '—',
         dtAutorizacao: c.DT_AUTORIZACAO ? (formatarDataCivilBR(c.DT_AUTORIZACAO) || pdfFormatarDataApenas(c.DT_AUTORIZACAO)) : '',
         dtAuton: c.DT_AUTON ? (formatarDataCivilBR(c.DT_AUTON) || pdfFormatarDataApenas(c.DT_AUTON)) : '',
-        ajusteAuton,
-        diasAutorizacao: extrairNumeroDias(c.DIAS_AUTORIZACAO),
+        usandoAuton,
+        diasAutorizacao: obterDiasPrazoEfetivo(c),
         diasSetor: (c.DIAS_SETOR !== undefined && c.DIAS_SETOR !== null && c.DIAS_SETOR !== '') ? String(c.DIAS_SETOR) : '',
         tipoPendencia: c.TIPO_PENDENCIA || '',
         tipoDemanda: valDom('editCaseTipoDemanda', c.TIPO_DEMANDA),
@@ -10134,7 +10138,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
         ? 'chip-green'
         : (dados.statusTipo === 'arquivada' ? 'chip-slate' : 'chip-blue');
       chips.push(`<span class="chip ${chipStatusClass}">${pdfEscaparHtml(dados.statusLabel)}</span>`);
-      chips.push(`<span class="chip chip-neutral">Prazo: <strong>${dados.diasAutorizacao}d</strong>${dados.diasSetor ? ` · Setor: <strong>${pdfEscaparHtml(dados.diasSetor)}d</strong>` : ''}${dados.ajusteAuton > 0 ? ` · AUTON <strong>+${dados.ajusteAuton}d</strong>` : ''}</span>`);
+      chips.push(`<span class="chip chip-neutral">Prazo: <strong>${dados.diasAutorizacao}d</strong>${dados.usandoAuton ? ' · <strong>AUTON</strong>' : ''}${dados.diasSetor ? ` · Setor: <strong>${pdfEscaparHtml(dados.diasSetor)}d</strong>` : ''}</span>`);
       if (dados.tipoPendencia) chips.push(`<span class="chip chip-neutral">Pendência: <strong>#${pdfEscaparHtml(dados.tipoPendencia)}</strong></span>`);
       if (dados.tipoDemanda) {
         const prazoStr = dados.prazoFinalDemanda ? ` · Limite ${pdfFormatarDataApenas(dados.prazoFinalDemanda)}` : '';
