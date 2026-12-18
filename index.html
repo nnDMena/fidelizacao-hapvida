@@ -423,6 +423,7 @@
                   <option value="Jose Alailton Reinaldo da Silva">Jose Alailton Reinaldo da Silva</option>
                   <option value="Larissa Araujo Dos Santos">Larissa Araujo Dos Santos</option>
                   <option value="Luciene de Paulo Borges">Luciene de Paulo Borges</option>
+                  <option value="Rithely Ferreira">Rithely Ferreira</option>
                   <option value="Viviane Maconego Pereira Flauzino">Viviane Maconego Pereira Flauzino</option>
                   <option value="Willian Lima Fogaça">Willian Lima Fogaça</option>
                 </optgroup>
@@ -530,6 +531,7 @@
                   <option value="Jose Alailton Reinaldo da Silva">Jose Alailton Reinaldo da Silva</option>
                   <option value="Larissa Araujo Dos Santos">Larissa Araujo Dos Santos</option>
                   <option value="Luciene de Paulo Borges">Luciene de Paulo Borges</option>
+                  <option value="Rithely Ferreira">Rithely Ferreira</option>
                   <option value="Viviane Maconego Pereira Flauzino">Viviane Maconego Pereira Flauzino</option>
                   <option value="Willian Lima Fogaça">Willian Lima Fogaça</option>
                 </optgroup>
@@ -1541,6 +1543,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
       "Jose Alailton Reinaldo da Silva",
       "Larissa Araujo Dos Santos",
       "Luciene de Paulo Borges",
+      "Rithely Ferreira",
       "Viviane Maconego Pereira Flauzino",
       "Willian Lima Fogaça"
     ];
@@ -1556,7 +1559,8 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     const OPERADORES_GESTAO = [
       "Rubens Augusto Zapponi Nathan",
       "Talita Costa Freire de Oliveira",
-      "Vinicius Nunes Azevedo"
+      "Vinicius Nunes Azevedo",
+      "Rithely Ferreira"
     ];
 
     // Lista unificada para login e autenticação (inclui desenvolvedores, gestão e equipe fidelização em ordem alfabética)
@@ -1706,7 +1710,7 @@ create policy "Acesso livre cofre_logs" on cofre_logs for all using (true) with 
     function isDrVinicius() {
       if (!operadorAtual) return false;
       const op = normalizarNomePerfil(operadorAtual);
-      return op === normalizarNomePerfil('Vinicius Nunes Azevedo') || isOperadorAdmin();
+      return op === normalizarNomePerfil('Vinicius Nunes Azevedo') || op === normalizarNomePerfil('Rithely Ferreira') || isOperadorAdmin();
     }
 
     function isDraTalita() {
